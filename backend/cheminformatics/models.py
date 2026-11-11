@@ -190,6 +190,10 @@ class FingerprintDatasetSummary(BaseModel):
         default=None,
         description="Relative storage path of serialized fingerprint artifact",
     )
+    provenance_note: Optional[str] = Field(
+        default=None,
+        description="Audit provenance and configuration migration notes",
+    )
 
 
 # =============================================================================

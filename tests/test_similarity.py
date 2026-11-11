@@ -937,6 +937,51 @@ class TestEGFRDatasetSimilarityScreening:
         assert hashlib.sha256(proc_csv_path.read_bytes()).hexdigest() == "e90468a7f56d3ad31b94dc0b3fc95cd5351766ff65449682949651915df01792"
         assert hashlib.sha256(proc_rep_path.read_bytes()).hexdigest() == "1bbf1fd31f521f85ab7516ef8af5d4cad18de67b0fad8291e2aa36cb01c5c364"
         assert hashlib.sha256(fp_csv_path.read_bytes()).hexdigest() == "7e012c0cb5938ffc6a5d589892399e11134e0dc0e0cd4ef302912380eadbc702"
-        assert hashlib.sha256(fp_meta_path.read_bytes()).hexdigest() == "aecceb576efa15611e205bac95ea06cc1266b8a0fbc231fd4f0367ac7eddcfcf"
+        # Fingerprint metadata SHA-256 updated intentionally following documented Plan 3.2 migration
+        assert hashlib.sha256(fp_meta_path.read_bytes()).hexdigest() == "d5d80f511c2ce17eb619839b2764324eccff64f2b25984b2045956227f8e0a2c"
         assert hashlib.sha256(rec_map_path.read_bytes()).hexdigest() == "3c15e1e4634273ecc016f97ff81047a4f69704eadf5b52cf194ba51b82e8d402"
         assert hashlib.sha256(rec_meta_path.read_bytes()).hexdigest() == "1efaa6982a4c63be8790521edabb50832da9f4db62afcaf3e8928b60d32b17df"
+
+    def test_migrated_persisted_egfr_metadata_loads_successfully(self):
+        """1. Migrated persisted EGFR metadata loads and passes strict configuration validation."""
+        fp_config, hashes, fps, fp_df, record_map = self.service._load_and_validate_library("egfr")
+        assert fp_config.algorithm == "Morgan"
+        assert fp_config.sub_type == "ECFP4"
+        assert fp_config.radius == 2
+        assert fp_config.n_bits == 2048
+        assert fp_config.include_chirality is True
+        assert fp_config.use_bond_types is True
+        assert fp_config.include_ring_membership is True
+        assert type(fp_config.use_bond_types) is bool
+        assert type(fp_config.include_ring_membership) is bool
+        assert len(hashes) == 5531
+        assert len(fps) == 5531
+        assert len(fp_df) == 5531
+        assert len(record_map) == 5531
+
+    def test_all_5531_fingerprint_vectors_remain_identical_post_migration(self):
+        """6. Re-generating all 5,531 Morgan fingerprints reproduces stored vectors bit-for-bit."""
+        std_df = pd.read_csv("data/processed/egfr/EGFR_compounds_standardized.csv")
+        unique_structures = std_df.drop_duplicates(subset=["structure_hash"])
+        assert len(unique_structures) == 5531
+
+        bitvect_map = self.service.fingerprint_service.get_bitvect_map("egfr")
+        assert len(bitvect_map) == 5531
+
+        gen = MorganFingerprintGenerator(
+            FingerprintConfig(
+                algorithm="Morgan",
+                radius=2,
+                n_bits=2048,
+                include_chirality=True,
+                use_bond_types=True,
+                include_ring_membership=True,
+            )
+        )
+
+        for _, row in unique_structures.iterrows():
+            shash = row["structure_hash"]
+            smiles = row["standardized_smiles"]
+            fresh_fp = gen.generate_bitvect(smiles)
+            stored_fp = bitvect_map[shash]
+            assert fresh_fp == stored_fp, f"Mismatch in structure {shash}"
