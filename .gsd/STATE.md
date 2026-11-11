@@ -8,24 +8,22 @@ updated: 2026-11-11T22:55:00+05:30
 
 **Milestone:** v1.0 — Python Backend & ML Pipeline
 **Phase:** 1 - Foundation, Target Registry, CSV Storage & Initial FastAPI App
-**Status:** planning
-**Plan:** None (Phase 1 plans revised and awaiting user confirmation)
+**Status:** executing
+**Plan:** Plan 1.1 Complete; Plan 1.2 Ready
 
 ## Last Action
 
-Updated project specification, requirements, and roadmap reflecting user refinements:
-1. Moved initial FastAPI setup into Phase 1 (`backend/main.py`, `/health`, `/api/targets`).
-2. Added Python environment compatibility check on Windows with dedicated `.venv`.
-3. Added explicit requirement to distinguish experimental assay records from unique compounds and log all structural standardizations.
-4. Specified reference compound selection is flexible (chosen from dataset or custom SMILES; Gefitinib as default example).
-5. Enforced strict train/validation/test separation via Bemis-Murcko scaffold splitting with comprehensive metrics (MAE, RMSE, $R^2$, Pearson $r$).
-6. Ensured predicted pIC50, estimated IC50, and Tanimoto similarity are separate output fields, retaining original SMILES.
-7. Mandated beginner-friendly structure for each plan with execution and verification instructions.
+Completed Plan 1.1:
+1. Created isolated `.venv` at project root using Python 3.13.7.
+2. Installed and verified all dependencies in 4 logical groups (Foundation, Cheminformatics & Vision, ML & Visualization, API & Testing).
+3. Verified RDKit structure parsing on benzene (`c1ccccc1`) returning 6 atoms, molecular weight 78.11 g/mol, and canonical SMILES `c1ccccc1`.
+4. Verified OpenCV version `5.0.0.93`.
+5. Pinned exact versions in `requirements.txt` and verified via `scripts/verify_env.py`.
 
 ## Next Steps
 
-1. User reviews the revised Phase 1 plan breakdown.
-2. Upon user approval, begin Plan 1.1 execution.
+1. User reviews Plan 1.1 verification results.
+2. Execute Plan 1.2: Storage Abstraction Layer (`BaseStorageAdapter` & `CSVStorageAdapter`).
 
 ## Active Decisions
 
