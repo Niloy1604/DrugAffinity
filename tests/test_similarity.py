@@ -57,6 +57,18 @@ class TestReferenceValidationAndStandardization:
         assert ref.standardized_smiles == "O=C(O)c1ccccc1"
         assert len(ref.transformations_applied) > 0
 
+    def test_reference_standardization_visibility_and_audit(self):
+        """Standardization transformations and status changes are fully visible in the reference model."""
+        service = SimilarityScreeningService()
+        # Hydrochloride salt with counterion
+        ref = service.validate_and_standardize_reference("CCN.Cl")
+        assert ref.submitted_smiles == "CCN.Cl"
+        assert ref.standardized_smiles == "CCN"
+        assert ref.standardization_status == "SUCCESS_WITH_CHANGES"
+        assert len(ref.transformations_applied) >= 1
+        # Explicitly verify that submitted and standardized representations are not identical
+        assert ref.submitted_smiles != ref.standardized_smiles
+
     def test_empty_and_whitespace_smiles_rejected(self):
         """Empty or whitespace SMILES raises ReferenceMoleculeValidationError."""
         service = SimilarityScreeningService()
@@ -178,6 +190,48 @@ class TestFingerprintCompatibilityChecks:
         sim_service = SimilarityScreeningService(fingerprint_service=svc)
 
         with pytest.raises(IncompatibleFingerprintConfigError, match="chirality"):
+            sim_service._load_and_validate_library("test_target")
+
+    def test_incompatible_bond_types_rejected(self, tmp_path: Path):
+        """Library generated with use_bond_types=False raises IncompatibleFingerprintConfigError."""
+        storage = CSVStorageAdapter(base_dir=tmp_path)
+        mock_df = pd.DataFrame([{"structure_hash": "h1", "fp_bytes_b64": "abc"}])
+        meta = {
+            "config": {
+                "algorithm": "Morgan",
+                "radius": 2,
+                "n_bits": 2048,
+                "include_chirality": True,
+                "use_bond_types": False,
+            }
+        }
+        storage.save_fingerprints("test_target", "test_target_compounds_fingerprints", mock_df, meta)
+
+        svc = FingerprintService(storage=storage)
+        sim_service = SimilarityScreeningService(fingerprint_service=svc)
+
+        with pytest.raises(IncompatibleFingerprintConfigError, match="bond type"):
+            sim_service._load_and_validate_library("test_target")
+
+    def test_incompatible_ring_membership_rejected(self, tmp_path: Path):
+        """Library generated with include_ring_membership=False raises IncompatibleFingerprintConfigError."""
+        storage = CSVStorageAdapter(base_dir=tmp_path)
+        mock_df = pd.DataFrame([{"structure_hash": "h1", "fp_bytes_b64": "abc"}])
+        meta = {
+            "config": {
+                "algorithm": "Morgan",
+                "radius": 2,
+                "n_bits": 2048,
+                "include_chirality": True,
+                "include_ring_membership": False,
+            }
+        }
+        storage.save_fingerprints("test_target", "test_target_compounds_fingerprints", mock_df, meta)
+
+        svc = FingerprintService(storage=storage)
+        sim_service = SimilarityScreeningService(fingerprint_service=svc)
+
+        with pytest.raises(IncompatibleFingerprintConfigError, match="ring membership"):
             sim_service._load_and_validate_library("test_target")
 
 
@@ -302,6 +356,93 @@ class TestTanimotoMathAndRankingOrder:
         assert resp.results[1].structure_hash == h_zeta
         assert resp.results[0].rank == 1
         assert resp.results[1].rank == 2
+
+    def test_tanimoto_1_point_0_without_exact_structure_hash_is_not_exact_match(self, tmp_path: Path):
+        """
+        Prove that Tanimoto score 1.0 alone does NOT constitute an exact structural match.
+        If a molecule has an identical fingerprint (e.g. bit collision or identical fragment)
+        but a different structure_hash:
+        - is_exact_match MUST be False.
+        - distribution.exact_matches_found MUST be 0.
+        - exclude_exact_matches=True MUST NOT exclude this record.
+        """
+        storage = CSVStorageAdapter(base_dir=tmp_path)
+        gen = MorganFingerprintGenerator()
+        query_fp = gen.generate_bitvect("c1ccccc1")  # Benzene
+
+        # A collision structure with identical bit vector representation but a different structure hash
+        collision_hash = "collision_hash_different_chemical_structure_00000000000000000000"
+        b64 = gen.to_base64(query_fp)
+
+        mock_df = pd.DataFrame([
+            {
+                "structure_hash": collision_hash,
+                "standardized_smiles": "c1ccccc1",  # Mocked collision
+                "bit_count_on": query_fp.GetNumOnBits(),
+                "on_bits": json.dumps(list(query_fp.GetOnBits())),
+                "fp_bytes_b64": b64,
+                "associated_chembl_ids": json.dumps(["CHEMBL_COLLISION"]),
+                "replicate_count": 1,
+                "duplicate_group_id": None,
+                "fingerprint_status": "SUCCESS",
+            },
+        ])
+        meta = {
+            "config": {
+                "algorithm": "Morgan",
+                "radius": 2,
+                "n_bits": 2048,
+                "include_chirality": True,
+            }
+        }
+        storage.save_fingerprints("test_target", "test_target_compounds_fingerprints", mock_df, meta)
+
+        map_df = pd.DataFrame([
+            {
+                "record_uid": "uid_collision",
+                "source_record_id": 0,
+                "source_row_index": 0,
+                "molecule_chembl_id": "CHEMBL_COLLISION",
+                "standardized_structure_hash": collision_hash,
+                "original_IC50": 10.0,
+                "original_units": "nM",
+                "measurement_relation": "=",
+                "original_pIC50": 8.0,
+                "IC50_nM": 10.0,
+                "calculated_pIC50": 8.0,
+                "pipeline_status": "READY_FOR_MODELING",
+                "is_model_ready": True,
+                "duplicate_group_id": None,
+            },
+        ])
+        storage.save_fingerprints("test_target", "test_target_compounds_record_map", map_df)
+
+        svc = FingerprintService(storage=storage)
+        sim_svc = SimilarityScreeningService(fingerprint_service=svc)
+
+        # 1. Screen with exclude_exact_matches=False
+        resp = sim_svc.screen_similarity(
+            ReferenceCompoundInput(smiles="c1ccccc1", target_id="test_target")
+        )
+        assert len(resp.results) == 1
+        res = resp.results[0]
+        # Score is 1.0 due to identical fingerprint
+        assert res.similarity_score == 1.0
+        # BUT structure_hash does NOT match reference structure_hash
+        assert res.structure_hash != resp.reference_compound.structure_hash
+        # Therefore is_exact_match MUST be False!
+        assert res.is_exact_match is False
+        assert resp.distribution.exact_matches_found == 0
+
+        # 2. Screen with exclude_exact_matches=True
+        # Because is_exact_match is False, this record MUST NOT be excluded!
+        resp_excluded = sim_svc.screen_similarity(
+            ReferenceCompoundInput(smiles="c1ccccc1", target_id="test_target"),
+            config=SimilaritySearchConfig(exclude_exact_matches=True),
+        )
+        assert len(resp_excluded.results) == 1
+        assert resp_excluded.results[0].structure_hash == collision_hash
+        assert resp_excluded.results[0].is_exact_match is False
 
 
 class TestEGFRDatasetSimilarityScreening:

@@ -213,6 +213,16 @@ class SimilarityScreeningService:
                 "Stored fingerprint library was generated without chirality preservation. "
                 "Similarity screening requires chirality-aware fingerprints."
             )
+        if cfg_dict.get("use_bond_types") is False:
+            raise IncompatibleFingerprintConfigError(
+                "Stored fingerprint library was generated without bond type invariants. "
+                "Similarity screening requires standard bond types."
+            )
+        if cfg_dict.get("include_ring_membership") is False:
+            raise IncompatibleFingerprintConfigError(
+                "Stored fingerprint library was generated without ring membership invariants. "
+                "Similarity screening requires standard ring membership."
+            )
 
         fp_config = FingerprintConfig(**cfg_dict)
 
