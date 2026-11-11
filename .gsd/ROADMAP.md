@@ -53,7 +53,7 @@ updated: 2026-11-11T22:55:00+05:30
 
 **Plans:**
 - [x] Plan 2.1: RDKit Molecular Cleaner & Standardization Engine (`backend/preprocessing/cleaner.py`)
-- [ ] Plan 2.2: Bioactivity Unit Harmonization & pIC50 Recalculation (`backend/preprocessing/activity.py`)
+- [x] Plan 2.2: Bioactivity Unit Harmonization & pIC50 Recalculation (`backend/preprocessing/activity.py`)
 - [ ] Plan 2.3: EGFR Full Dataset Preprocessing & Duplicate Structure Audit
 - [ ] Plan 2.4: Dataset Preprocessing API Endpoints & Preprocessing Report
 

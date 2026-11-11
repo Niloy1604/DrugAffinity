@@ -62,7 +62,13 @@ class MolecularCleaner:
             CleanedMoleculeResult: Structured result containing standardized SMILES,
                 structure hash, status, and transformation audit log.
         """
-        raw_smiles = str(smiles).strip() if smiles is not None else ""
+        if smiles is None or pd.isna(smiles):
+            raw_smiles = ""
+        else:
+            raw_smiles = str(smiles).strip()
+            if raw_smiles.lower() in ("nan", "none", "null"):
+                raw_smiles = ""
+
         if not raw_smiles:
             return CleanedMoleculeResult(
                 original_smiles=raw_smiles,
@@ -248,6 +254,7 @@ class MolecularCleaner:
         transformations_list: List[str] = []
         removed_frags_list: List[str] = []
         statuses: List[str] = []
+        errors_list: List[Optional[str]] = []
 
         for _, row in out_df.iterrows():
             raw_smi = row[smiles_column]
@@ -261,6 +268,7 @@ class MolecularCleaner:
             )
             removed_frags_list.append(json.dumps(result.removed_fragments))
             statuses.append(result.status.value)
+            errors_list.append(result.error_message)
 
         # Attach new standardized fields
         out_df["canonical_smiles"] = canonical_smiles_list
@@ -269,6 +277,7 @@ class MolecularCleaner:
         out_df["transformations_applied"] = transformations_list
         out_df["removed_fragments"] = removed_frags_list
         out_df["standardization_status"] = statuses
+        out_df["standardization_error"] = errors_list
 
         # Duplicate structure detection across the dataset
         valid_hashes = out_df["structure_hash"].dropna()

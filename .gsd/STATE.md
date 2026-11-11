@@ -9,23 +9,29 @@ updated: 2026-11-11T22:55:00+05:30
 **Milestone:** v1.0 — Python Backend & ML Pipeline
 **Phase:** 2 - Scientific Preprocessing, Structure Standardization & Activity Validation
 **Status:** executing
-**Plan:** Plan 2.1 Complete; Plan 2.2 Ready
+**Plan:** Plan 2.2 Complete; Plan 2.3 Ready
 
 ## Last Action
 
-Completed Plan 2.1:
-1. Implemented `backend/preprocessing/models.py` (`CleanedMoleculeResult`, `StandardizationStatus`, `TransformationRecord`).
-2. Implemented `backend/preprocessing/cleaner.py` (`MolecularCleaner`) using RDKit's `rdMolStandardize` (`LargestFragmentChooser` and `Uncharger`).
-3. Preserved `original_smiles`, `canonical_smiles`, `standardized_smiles`, and computed SHA-256 `structure_hash`.
-4. Logged exact removed fragments (e.g. `[Cl-]`) and charge neutralization deltas.
-5. Preserved stereochemistry (`@`/`@@` chiral markers and `E`/`Z` geometric isomers), verified that enantiomers produce distinct structure hashes.
-6. Handled DataFrame batch processing with duplicate structure detection while preserving all original rows and experimental activity measurements (`IC50`, `units`, `pIC50`).
-7. Authored comprehensive test suite in `tests/test_cleaner.py` (10 tests) — all 48 tests across the project passing.
+Completed Plan 2.2:
+1. Implemented Plan 2.1 carried-forward test suite improvements (zwitterions, stereochemistry with salt/charge transformations, and full DataFrame failure retention with descriptive error logging).
+2. Extended `backend/preprocessing/models.py` with `ActivityValidationStatus`, `ActivityWarningType`, and `ActivityRecordResult`.
+3. Implemented `backend/preprocessing/activity.py` (`ActivityHarmonizer`):
+   - Molar unit conversions to standard nM (M: $10^9$, mM: $10^6$, uM/µM: $10^3$, nM: $1$, pM: $10^{-3}$, fM: $10^{-6}$).
+   - Case/whitespace normalization and strict rejection of unsupported / mass-based units (e.g. mg/ml, %).
+   - Censored measurement parsing (`>`, `<`, `>=`, `<=`, `~`) flagged with `INVALID_QUALIFIED_VALUE_REQUIRES_SPECIAL_HANDLING` without point pIC50 derivation.
+   - Non-positive concentration rejection (`INVALID_NON_POSITIVE_VALUE`).
+   - Consistency check comparing reported pIC50 against calculated $\text{pIC}_{50} = 9 - \log_{10}(\text{IC}_{50}\text{ in nM})$ with configurable 0.01 tolerance (~2.3% concentration ratio).
+   - Extreme potency boundary warnings ($< 0.01\text{ nM}$ and $> 100,000\text{ nM}$).
+   - DataFrame batch harmonization preserving all input rows, original measurements, and duplicate entries without averaging.
+   - Comprehensive summary reporting (`get_summary_report`).
+4. Authored `tests/test_activity.py` (22 unit tests) testing unit conversions, edge cases, qualifiers, tolerance, extreme potencies, DataFrame batch processing, and empirical verification on the real 5,568-compound EGFR dataset (`data/raw/egfr/EGFR_compounds.csv`).
+5. Verified 100% test pass rate (73/73 tests passing across entire project) and raw EGFR CSV immutability via SHA-256 (`58205d3f80e2a3157a00ff4cfcca3a8a05e7d0e662c99e701497deb486b34016`).
 
 ## Next Steps
 
-1. User reviews Plan 2.1 results and scientific explanations.
-2. Execute Plan 2.2: Bioactivity Unit Harmonization & pIC50 Recalculation (`backend/preprocessing/activity.py`).
+1. User reviews Plan 2.2 results and scientific explanations.
+2. Execute Plan 2.3: EGFR Full Dataset Preprocessing & Duplicate Structure Audit.
 
 ## Active Decisions
 

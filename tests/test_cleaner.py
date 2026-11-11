@@ -189,3 +189,90 @@ class TestMolecularCleanerDataFrame:
         salt_trans = json.loads(cleaned_df.loc[1, "transformations_applied"])
         salt_steps = [t["step"] for t in salt_trans]
         assert "salt_stripping" in salt_steps
+
+    def test_zwitterion_charge_handling(self, cleaner: MolecularCleaner):
+        """
+        Zwitterions with net formal charge 0 (e.g. glycine zwitterion [NH3+]CC(=O)[O-])
+        retain net formal charge 0 and are successfully standardized.
+        """
+        zwitterion_smi = "[NH3+]CC([O-])=O"
+        res = cleaner.clean_smiles(zwitterion_smi)
+
+        assert res.status == StandardizationStatus.SUCCESS
+        assert res.formal_charge_before == 0
+        assert res.formal_charge_after == 0
+        assert res.standardized_smiles is not None
+        assert res.structure_hash is not None
+
+    def test_stereochemistry_preserved_after_salt_and_charge_transformations(
+        self, cleaner: MolecularCleaner
+    ):
+        """
+        Enantiomeric salts undergoing both salt stripping ([Cl-]) and amine neutralization
+        must retain their distinct (R) and (S) stereocenters and produce distinct hashes.
+        """
+        # (R) and (S) amphetamine hydrochloride salts
+        r_salt = "[Cl-].C[C@@H]([NH3+])Cc1ccccc1"
+        s_salt = "[Cl-].C[C@H]([NH3+])Cc1ccccc1"
+
+        res_r = cleaner.clean_smiles(r_salt)
+        res_s = cleaner.clean_smiles(s_salt)
+
+        assert res_r.status == StandardizationStatus.SUCCESS_WITH_CHANGES
+        assert res_s.status == StandardizationStatus.SUCCESS_WITH_CHANGES
+
+        # Counterions stripped
+        assert "[Cl-]" in res_r.removed_fragments
+        assert "[Cl-]" in res_s.removed_fragments
+
+        # Both neutralized to free amine
+        assert "[NH3+]" not in res_r.standardized_smiles
+        assert "[NH3+]" not in res_s.standardized_smiles
+
+        # Stereocenters preserved
+        assert "@@" in res_r.standardized_smiles
+        assert "@" in res_s.standardized_smiles
+
+        # Must have distinct hashes!
+        assert res_r.structure_hash != res_s.structure_hash
+
+    def test_clean_dataframe_retains_failed_rows_with_error_reasons(
+        self, cleaner: MolecularCleaner
+    ):
+        """
+        DataFrames containing invalid SMILES and valence errors must retain ALL rows,
+        preserve original measurements, assign correct failure statuses, and record
+        clear error messages in standardization_error.
+        """
+        mixed_df = pd.DataFrame({
+            "molecule_chembl_id": ["VALID_1", "INVALID_SYNTAX", "VALENCE_ERR", "EMPTY_SMI"],
+            "smiles": ["c1ccccc1", "NOT_A_SMILES_STRING", "C(=O)(=O)(=O)", ""],
+            "IC50": [10.5, 999.0, 42.0, None],
+            "units": ["nM", "nM", "nM", "nM"],
+            "pIC50": [7.979, 6.0, 7.377, None],
+        })
+
+        out_df = cleaner.clean_dataframe(mixed_df)
+
+        assert len(out_df) == 4
+        # Row 0: Valid
+        assert out_df.loc[0, "standardization_status"] == StandardizationStatus.SUCCESS.value
+        assert out_df.loc[0, "standardized_smiles"] == "c1ccccc1"
+        assert pd.isna(out_df.loc[0, "standardization_error"])
+
+        # Row 1: Invalid syntax
+        assert out_df.loc[1, "standardization_status"] == StandardizationStatus.FAILED_INVALID_SMILES.value
+        assert pd.isna(out_df.loc[1, "standardized_smiles"])
+        assert "parsing error" in out_df.loc[1, "standardization_error"].lower()
+        assert out_df.loc[1, "IC50"] == 999.0
+
+        # Row 2: Valence error
+        assert out_df.loc[2, "standardization_status"] == StandardizationStatus.FAILED_VALENCE_ERROR.value
+        assert pd.isna(out_df.loc[2, "standardized_smiles"])
+        assert "valence error" in out_df.loc[2, "standardization_error"].lower()
+        assert out_df.loc[2, "IC50"] == 42.0
+
+        # Row 3: Empty SMILES
+        assert out_df.loc[3, "standardization_status"] == StandardizationStatus.FAILED_INVALID_SMILES.value
+        assert pd.isna(out_df.loc[3, "standardized_smiles"])
+        assert "empty or missing" in out_df.loc[3, "standardization_error"].lower()

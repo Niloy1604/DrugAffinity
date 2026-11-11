@@ -17,6 +17,72 @@ class StandardizationStatus(str, Enum):
     FAILED_VALENCE_ERROR = "FAILED_VALENCE_ERROR"
 
 
+class ActivityValidationStatus(str, Enum):
+    """Validation classification for an experimental bioactivity record."""
+
+    VALID = "VALID"
+    VALID_WITH_WARNING = "VALID_WITH_WARNING"
+    INVALID_MISSING_VALUE = "INVALID_MISSING_VALUE"
+    INVALID_NON_NUMERIC_VALUE = "INVALID_NON_NUMERIC_VALUE"
+    INVALID_NON_POSITIVE_VALUE = "INVALID_NON_POSITIVE_VALUE"
+    INVALID_UNSUPPORTED_UNIT = "INVALID_UNSUPPORTED_UNIT"
+    INVALID_INCOMPATIBLE_ACTIVITY_TYPE = "INVALID_INCOMPATIBLE_ACTIVITY_TYPE"
+    INVALID_QUALIFIED_VALUE_REQUIRES_SPECIAL_HANDLING = (
+        "INVALID_QUALIFIED_VALUE_REQUIRES_SPECIAL_HANDLING"
+    )
+
+
+class ActivityWarningType(str, Enum):
+    """Standardized warning labels for bioactivity validation."""
+
+    WARNING_PIC50_DISCREPANCY = "WARNING_PIC50_DISCREPANCY"
+    WARNING_CALCULATED_PIC50_ONLY = "WARNING_CALCULATED_PIC50_ONLY"
+    WARNING_EXTREME_HIGH_POTENCY = "WARNING_EXTREME_HIGH_POTENCY"
+    WARNING_EXTREME_LOW_POTENCY = "WARNING_EXTREME_LOW_POTENCY"
+
+
+class ActivityRecordResult(BaseModel):
+    """Structured result of bioactivity unit conversion and validation."""
+
+    activity_type: str = Field(
+        default="IC50", description="Activity assay type (e.g. IC50, Ki, Kd)"
+    )
+    original_measurement_text: Optional[str] = Field(
+        default=None, description="Raw measurement text as string"
+    )
+    measurement_relation: str = Field(
+        default="=", description="Qualifier relation: =, >, <, >=, <=, ~"
+    )
+    original_ic50: Optional[float] = Field(
+        default=None, description="Extracted original IC50 numeric value"
+    )
+    original_units: Optional[str] = Field(
+        default=None, description="Original measurement unit string"
+    )
+    original_pic50: Optional[float] = Field(
+        default=None, description="Reported pIC50 value if present"
+    )
+    ic50_nm: Optional[float] = Field(
+        default=None, description="Harmonized IC50 in nanomolar (nM)"
+    )
+    calculated_pic50: Optional[float] = Field(
+        default=None, description="Calculated pIC50: 9 - log10(IC50_nM)"
+    )
+    pic50_difference: Optional[float] = Field(
+        default=None,
+        description="Absolute difference between reported and calculated pIC50",
+    )
+    status: ActivityValidationStatus = Field(
+        ..., description="Validation status classification"
+    )
+    errors: List[str] = Field(
+        default_factory=list, description="List of blocking validation error messages"
+    )
+    warnings: List[str] = Field(
+        default_factory=list, description="List of non-blocking warning messages"
+    )
+
+
 class TransformationRecord(BaseModel):
     """Detailed record of a specific chemical graph modification."""
 
@@ -40,3 +106,4 @@ class CleanedMoleculeResult(BaseModel):
     formal_charge_before: Optional[int] = Field(default=None, description="Total formal charge before standardization")
     formal_charge_after: Optional[int] = Field(default=None, description="Total formal charge after standardization")
     error_message: Optional[str] = Field(default=None, description="Descriptive error message if parsing/standardization failed")
+
