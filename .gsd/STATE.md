@@ -9,21 +9,21 @@ updated: 2026-11-11T22:55:00+05:30
 **Milestone:** v1.0 — Python Backend & ML Pipeline
 **Phase:** 1 - Foundation, Target Registry, CSV Storage & Initial FastAPI App
 **Status:** executing
-**Plan:** Plan 1.2 Complete; Plan 1.3 Ready
+**Plan:** Plan 1.3 Complete; Plan 1.4 Ready
 
 ## Last Action
 
-Completed Plan 1.2:
-1. Created `backend/storage/base.py` defining `BaseStorageAdapter` abstract interface.
-2. Implemented `backend/storage/csv_adapter.py` (`CSVStorageAdapter`) using Pandas with atomic writes via temporary files.
-3. Enforced raw experimental dataset immutability (`FileExistsError` on any attempt to overwrite existing raw data).
-4. Added `pytest.ini` for automatic `PYTHONPATH` resolution.
-5. Created comprehensive test suite in `tests/test_storage.py` (11 tests covering saving, loading, immutability, missing files, atomic writes, and metadata persistence) — all 11 passed.
+Completed Plan 1.3:
+1. Implemented storage safeguards: added path traversal prevention and transactional metadata rollback in `backend/storage/csv_adapter.py`.
+2. Created `backend/targets/models.py` defining `Target` Pydantic model with strict validation for UniProt accessions, ChEMBL identifiers, and URL-safe target IDs.
+3. Implemented `backend/targets/registry.py` (`TargetRegistry`) with pre-registered benchmark human EGFR (`P00533`, `CHEMBL203`).
+4. Designed registry for target-agnostic extensibility (`register_target`, `get_target`, `list_targets`, `target_exists`).
+5. Authored comprehensive test suite in `tests/test_targets.py` (12 tests covering valid instantiation, normalization, rejection of malformed IDs, lookup, duplicate prevention, and listing) — all 25 project tests passed.
 
 ## Next Steps
 
-1. User reviews Plan 1.2 implementation and test output.
-2. Execute Plan 1.3: Target Registry Module (`backend/targets/`) & Target Schemas.
+1. User reviews Plan 1.3 implementation and test output.
+2. Execute Plan 1.4: Dataset Ingestion & Validation for TeachOpenCADD T001 EGFR Dataset (`backend/datasets/`).
 
 ## Active Decisions
 
