@@ -461,22 +461,36 @@ class PreprocessingPipeline:
         pic50_stats: Dict[str, Any] = {}
 
         if not ready_df.empty:
-            ic50_vals = ready_df["IC50_nM"].dropna()
-            pic50_vals = ready_df["calculated_pIC50"].dropna()
+            # Use strictly the same population of finite valid measurements
+            valid_mask = (
+                ready_df["IC50_nM"].notnull()
+                & (ready_df["IC50_nM"] > 0)
+                & ready_df["calculated_pIC50"].notnull()
+            )
+            ic50_vals = ready_df.loc[valid_mask, "IC50_nM"].astype(float)
+            pic50_vals = ready_df.loc[valid_mask, "calculated_pIC50"].astype(float)
 
             if not ic50_vals.empty:
                 ic50_stats = {
+                    "count": int(len(ic50_vals)),
                     "min": round(float(ic50_vals.min()), 4),
-                    "max": round(float(ic50_vals.max()), 4),
+                    "q1_25pct": round(float(ic50_vals.quantile(0.25)), 4),
                     "median": round(float(ic50_vals.median()), 4),
                     "mean": round(float(ic50_vals.mean()), 4),
+                    "q3_75pct": round(float(ic50_vals.quantile(0.75)), 4),
+                    "max": round(float(ic50_vals.max()), 4),
+                    "std": round(float(ic50_vals.std()), 4),
                 }
             if not pic50_vals.empty:
                 pic50_stats = {
+                    "count": int(len(pic50_vals)),
                     "min": round(float(pic50_vals.min()), 4),
-                    "max": round(float(pic50_vals.max()), 4),
+                    "q1_25pct": round(float(pic50_vals.quantile(0.25)), 4),
                     "median": round(float(pic50_vals.median()), 4),
                     "mean": round(float(pic50_vals.mean()), 4),
+                    "q3_75pct": round(float(pic50_vals.quantile(0.75)), 4),
+                    "max": round(float(pic50_vals.max()), 4),
+                    "std": round(float(pic50_vals.std()), 4),
                 }
 
         report = {

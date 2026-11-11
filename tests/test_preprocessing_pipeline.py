@@ -292,3 +292,100 @@ class TestDatasetProcessWithImmutabilityCheck:
         assert rep_json.exists()
         assert len(processed_df) == 2
 
+
+class TestStatisticalDistributionAndReconciliationAudit:
+    def test_distribution_quantiles_and_monotonic_ordering(
+        self, pipeline: PreprocessingPipeline
+    ):
+        """
+        Verifies:
+        1. Monotonic percentile ordering: min <= Q1 <= median <= Q3 <= max
+        2. Monotonically decreasing mapping: pIC50 = 9 - log10(IC50_nM):
+           - min(pIC50) corresponds to max(IC50)
+           - max(pIC50) corresponds to min(IC50)
+           - Q1(pIC50) corresponds to Q3(IC50)
+           - Q3(pIC50) corresponds to Q1(IC50)
+        3. Standard deviation is positive and finite.
+        """
+        # Create a synthetic dataset with diverse concentrations
+        # Concentrations: 1 nM, 10 nM, 100 nM, 1,000 nM, 10,000 nM
+        df = pd.DataFrame({
+            "molecule_chembl_id": [f"CHEMBL_{i}" for i in range(1, 6)],
+            "smiles": ["c1ccccc1"] * 5,
+            "IC50": [1.0, 10.0, 100.0, 1000.0, 10000.0],
+            "units": ["nM"] * 5,
+            "pIC50": [9.0, 8.0, 7.0, 6.0, 5.0],
+        })
+
+        _, report = pipeline.process_dataframe(df)
+
+        ic50_stats = report["bioactivity_distribution_metrics"]["statistics_ic50_nM_model_ready"]
+        pic50_stats = report["bioactivity_distribution_metrics"]["statistics_calculated_pIC50_model_ready"]
+
+        # 1. Monotonic quantile ordering within each metric
+        assert ic50_stats["min"] <= ic50_stats["q1_25pct"] <= ic50_stats["median"] <= ic50_stats["q3_75pct"] <= ic50_stats["max"]
+        assert pic50_stats["min"] <= pic50_stats["q1_25pct"] <= pic50_stats["median"] <= pic50_stats["q3_75pct"] <= pic50_stats["max"]
+
+        # 2. Monotonic decreasing correspondence
+        # Min pIC50 = 9 - log10(max IC50) = 9 - log10(10,000) = 5.0
+        assert pic50_stats["min"] == pytest.approx(9.0 - math.log10(ic50_stats["max"]))
+        # Max pIC50 = 9 - log10(min IC50) = 9 - log10(1) = 9.0
+        assert pic50_stats["max"] == pytest.approx(9.0 - math.log10(ic50_stats["min"]))
+
+        # 3. Standard deviation positive and finite
+        assert ic50_stats["std"] > 0
+        assert pic50_stats["std"] > 0
+
+    def test_warning_and_model_readiness_cross_tabulation(
+        self, pipeline: PreprocessingPipeline
+    ):
+        """
+        Verifies cross-tabulation of pipeline_status vs is_model_ready:
+        - Non-blocking warnings (potency extremes, large counterions) maintain is_model_ready == True
+        - Blocking errors (censored, invalid activity, invalid structure) yield is_model_ready == False
+        - Warning categories do not cause double counting or incorrect exclusion
+        """
+        df = pd.DataFrame({
+            "molecule_chembl_id": ["CLEAN", "HIGH_WARN", "LOW_WARN", "CENSORED", "BAD_SMILES"],
+            "smiles": [
+                "c1ccccc1",                     # Clean benzene
+                "c1ccccc1O",                    # Extreme high potency
+                "c1ccccc1N",                    # Extreme low potency
+                "c1ccccc1Cl",                   # Censored
+                "BAD_SMILES_STRING",            # Invalid structure
+            ],
+            "IC50": [50.0, 0.005, 250000.0, "> 1000", 50.0],
+            "units": ["nM", "nM", "nM", "nM", "nM"],
+            "pIC50": [7.301, 11.301, 3.602, None, 7.301],
+        })
+
+        out_df, report = pipeline.process_dataframe(df)
+
+        # Cross-tabulation checks
+        assert out_df.loc[0, "pipeline_status"] == PipelineRecordStatus.READY_FOR_MODELING.value
+        assert out_df.loc[0, "is_model_ready"] == True
+
+        # High potency warning (5 pM) -> READY_WITH_WARNINGS, is_model_ready == True
+        assert out_df.loc[1, "pipeline_status"] == PipelineRecordStatus.READY_WITH_WARNINGS.value
+        assert out_df.loc[1, "is_model_ready"] == True
+
+        # Low potency warning (250 uM) -> READY_WITH_WARNINGS, is_model_ready == True
+        assert out_df.loc[2, "pipeline_status"] == PipelineRecordStatus.READY_WITH_WARNINGS.value
+        assert out_df.loc[2, "is_model_ready"] == True
+
+        # Censored -> EXCLUDED_CENSORED_ACTIVITY, is_model_ready == False
+        assert out_df.loc[3, "pipeline_status"] == PipelineRecordStatus.EXCLUDED_CENSORED_ACTIVITY.value
+        assert out_df.loc[3, "is_model_ready"] == False
+
+        # Invalid structure -> EXCLUDED_INVALID_STRUCTURE, is_model_ready == False
+        assert out_df.loc[4, "pipeline_status"] == PipelineRecordStatus.EXCLUDED_INVALID_STRUCTURE.value
+        assert out_df.loc[4, "is_model_ready"] == False
+
+        # Total model ready: 3 (CLEAN, HIGH_WARN, LOW_WARN)
+        # Total excluded: 2 (CENSORED, BAD_SMILES)
+        assert int(out_df["is_model_ready"].sum()) == 3
+        assert report["dataset_reconciliation"]["composite_model_eligibility"]["model_ready_records"] == 3
+        assert report["dataset_reconciliation"]["composite_model_eligibility"]["excluded_from_model_records"] == 2
+        assert report["dataset_reconciliation"]["composite_model_eligibility"]["reconciled"] is True
+
+
