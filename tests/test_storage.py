@@ -198,3 +198,42 @@ class TestCSVStorageAdapter:
         target_dir = temp_storage.base_dir / "processed" / "egfr"
         tmp_files = list(target_dir.glob("*.tmp"))
         assert len(tmp_files) == 0
+
+    def test_path_traversal_prevention(
+        self, temp_storage: CSVStorageAdapter, sample_compound_df: pd.DataFrame
+    ):
+        """Storage must reject paths attempting to escape target directory."""
+        with pytest.raises(ValueError) as exc_info:
+            temp_storage.save_processed_data(
+                target_id="../malicious", dataset_name="hack", df=sample_compound_df
+            )
+        assert "escape" in str(exc_info.value).lower()
+
+        with pytest.raises(ValueError) as exc_info2:
+            temp_storage.save_processed_data(
+                target_id="egfr", dataset_name="../../outside", df=sample_compound_df
+            )
+        assert "outside" in str(exc_info2.value).lower() or "escape" in str(exc_info2.value).lower()
+
+    def test_metadata_write_failure_rolls_back_csv(
+        self, temp_storage: CSVStorageAdapter, sample_compound_df: pd.DataFrame, monkeypatch
+    ):
+        """If metadata serialization fails, CSV write must be rolled back to avoid inconsistent state."""
+        # Monkeypatch _atomic_write_json to simulate failure
+        def failing_write_json(*args, **kwargs):
+            raise IOError("Simulated metadata write failure")
+
+        monkeypatch.setattr(temp_storage, "_atomic_write_json", failing_write_json)
+
+        with pytest.raises(IOError):
+            temp_storage.save_processed_data(
+                target_id="egfr",
+                dataset_name="inconsistent_test",
+                df=sample_compound_df,
+                metadata={"test": "data"},
+            )
+
+        # The CSV file should have been rolled back / unlinked
+        assert not temp_storage.exists("processed", "egfr", "inconsistent_test")
+
+

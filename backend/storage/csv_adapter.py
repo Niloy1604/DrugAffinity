@@ -3,7 +3,8 @@ CSV Storage Adapter Implementation.
 
 Implements BaseStorageAdapter using local CSV files managed by Pandas,
 with atomic file writes, automatic directory hierarchy management,
-and strict immutability enforcement for raw experimental data.
+path confinement to prevent directory traversal, and strict immutability
+enforcement for raw experimental data.
 """
 
 import json
@@ -40,21 +41,41 @@ class CSVStorageAdapter(BaseStorageAdapter):
             (self.base_dir / dtype).mkdir(parents=True, exist_ok=True)
 
     def _get_target_dir(self, data_type: str, target_id: str) -> Path:
-        """Resolve and ensure target-specific subdirectory exists."""
+        """Resolve and ensure target-specific subdirectory exists, preventing directory traversal."""
         if data_type not in self.VALID_DATA_TYPES:
             raise ValueError(
                 f"Invalid data_type '{data_type}'. Must be one of {self.VALID_DATA_TYPES}"
             )
-        target_dir = self.base_dir / data_type / target_id.strip().lower()
+        
+        # Sanitize target_id and ensure it cannot escape data_type root
+        dtype_root = (self.base_dir / data_type).resolve()
+        target_dir = (dtype_root / target_id.strip().lower()).resolve()
+
+        if not target_dir.is_relative_to(dtype_root):
+            raise ValueError(
+                f"Invalid target_id '{target_id}': attempts to escape designated data directory."
+            )
+
         target_dir.mkdir(parents=True, exist_ok=True)
         return target_dir
+
+    def _safe_resolve_file(self, data_type: str, target_id: str, filename: str) -> Path:
+        """Resolve target file path and guarantee it remains strictly within target directory."""
+        target_dir = self._get_target_dir(data_type, target_id)
+        file_path = (target_dir / filename).resolve()
+
+        if not file_path.is_relative_to(target_dir):
+            raise ValueError(
+                f"Security violation: filename '{filename}' attempts to write outside '{target_dir}'."
+            )
+        return file_path
 
     def _atomic_write_csv(self, df: pd.DataFrame, target_path: Path) -> None:
         """
         Write a DataFrame to CSV atomically using a temporary file.
 
         Prevents file corruption or partial reads if a process terminates
-        mid-write.
+        mid-write. Ensures temporary files are cleaned up if an error occurs.
         """
         target_path.parent.mkdir(parents=True, exist_ok=True)
         temp_path = target_path.with_name(
@@ -65,11 +86,14 @@ class CSVStorageAdapter(BaseStorageAdapter):
             temp_path.replace(target_path)
         except Exception:
             if temp_path.exists():
-                temp_path.unlink()
+                try:
+                    temp_path.unlink()
+                except OSError:
+                    pass
             raise
 
     def _atomic_write_json(self, data: Dict[str, Any], target_path: Path) -> None:
-        """Write metadata JSON atomically."""
+        """Write metadata JSON atomically with cleanup on failure."""
         target_path.parent.mkdir(parents=True, exist_ok=True)
         temp_path = target_path.with_name(
             f".{target_path.stem}_{uuid.uuid4().hex[:8]}.tmp"
@@ -80,8 +104,37 @@ class CSVStorageAdapter(BaseStorageAdapter):
             temp_path.replace(target_path)
         except Exception:
             if temp_path.exists():
-                temp_path.unlink()
+                try:
+                    temp_path.unlink()
+                except OSError:
+                    pass
             raise
+
+    def _write_data_and_metadata(
+        self,
+        file_path: Path,
+        df: pd.DataFrame,
+        metadata: Optional[Dict[str, Any]],
+    ) -> Path:
+        """
+        Write tabular data and companion metadata consistently.
+        If writing metadata fails, clean up the written data file to prevent
+        leaving inconsistent or corrupted storage state.
+        """
+        self._atomic_write_csv(df, file_path)
+        if metadata:
+            meta_path = file_path.with_suffix(".meta.json")
+            try:
+                self._atomic_write_json(metadata, meta_path)
+            except Exception:
+                # Rollback CSV write to preserve consistency
+                if file_path.exists():
+                    try:
+                        file_path.unlink()
+                    except OSError:
+                        pass
+                raise
+        return file_path
 
     # -------------------------------------------------------------------------
     # Raw Data Operations (Immutable)
@@ -97,11 +150,8 @@ class CSVStorageAdapter(BaseStorageAdapter):
         """
         Store a raw dataset file. Enforces raw data immutability.
         """
-        target_dir = self._get_target_dir("raw", target_id)
-        # Ensure filename has .csv extension
-        if not filename.endswith(".csv"):
-            filename = f"{filename}.csv"
-        file_path = target_dir / filename
+        clean_name = filename if filename.endswith(".csv") else f"{filename}.csv"
+        file_path = self._safe_resolve_file("raw", target_id, clean_name)
 
         if file_path.exists():
             raise FileExistsError(
@@ -109,20 +159,12 @@ class CSVStorageAdapter(BaseStorageAdapter):
                 f"Raw data is immutable and cannot be overwritten."
             )
 
-        self._atomic_write_csv(df, file_path)
-
-        if metadata:
-            meta_path = file_path.with_suffix(".meta.json")
-            self._atomic_write_json(metadata, meta_path)
-
-        return file_path
+        return self._write_data_and_metadata(file_path, df, metadata)
 
     def load_raw_data(self, target_id: str, filename: str) -> pd.DataFrame:
         """Load an immutable raw dataset."""
-        target_dir = self._get_target_dir("raw", target_id)
-        if not filename.endswith(".csv"):
-            filename = f"{filename}.csv"
-        file_path = target_dir / filename
+        clean_name = filename if filename.endswith(".csv") else f"{filename}.csv"
+        file_path = self._safe_resolve_file("raw", target_id, clean_name)
 
         if not file_path.exists():
             raise FileNotFoundError(
@@ -143,23 +185,14 @@ class CSVStorageAdapter(BaseStorageAdapter):
         metadata: Optional[Dict[str, Any]] = None,
     ) -> Path:
         """Save cleaned and standardized compound data."""
-        target_dir = self._get_target_dir("processed", target_id)
         clean_name = dataset_name if dataset_name.endswith(".csv") else f"{dataset_name}.csv"
-        file_path = target_dir / clean_name
-
-        self._atomic_write_csv(df, file_path)
-
-        if metadata:
-            meta_path = file_path.with_suffix(".meta.json")
-            self._atomic_write_json(metadata, meta_path)
-
-        return file_path
+        file_path = self._safe_resolve_file("processed", target_id, clean_name)
+        return self._write_data_and_metadata(file_path, df, metadata)
 
     def load_processed_data(self, target_id: str, dataset_name: str) -> pd.DataFrame:
         """Load cleaned compound data."""
-        target_dir = self._get_target_dir("processed", target_id)
         clean_name = dataset_name if dataset_name.endswith(".csv") else f"{dataset_name}.csv"
-        file_path = target_dir / clean_name
+        file_path = self._safe_resolve_file("processed", target_id, clean_name)
 
         if not file_path.exists():
             raise FileNotFoundError(
@@ -180,23 +213,14 @@ class CSVStorageAdapter(BaseStorageAdapter):
         metadata: Optional[Dict[str, Any]] = None,
     ) -> Path:
         """Save molecular fingerprints linked to identifiers."""
-        target_dir = self._get_target_dir("fingerprints", target_id)
         clean_name = name if name.endswith(".csv") else f"{name}.csv"
-        file_path = target_dir / clean_name
-
-        self._atomic_write_csv(df, file_path)
-
-        if metadata:
-            meta_path = file_path.with_suffix(".meta.json")
-            self._atomic_write_json(metadata, meta_path)
-
-        return file_path
+        file_path = self._safe_resolve_file("fingerprints", target_id, clean_name)
+        return self._write_data_and_metadata(file_path, df, metadata)
 
     def load_fingerprints(self, target_id: str, name: str) -> pd.DataFrame:
         """Load molecular fingerprints."""
-        target_dir = self._get_target_dir("fingerprints", target_id)
         clean_name = name if name.endswith(".csv") else f"{name}.csv"
-        file_path = target_dir / clean_name
+        file_path = self._safe_resolve_file("fingerprints", target_id, clean_name)
 
         if not file_path.exists():
             raise FileNotFoundError(
@@ -217,23 +241,14 @@ class CSVStorageAdapter(BaseStorageAdapter):
         metadata: Optional[Dict[str, Any]] = None,
     ) -> Path:
         """Save ranked compound predictions."""
-        target_dir = self._get_target_dir("predictions", target_id)
         clean_name = run_id if run_id.endswith(".csv") else f"{run_id}.csv"
-        file_path = target_dir / clean_name
-
-        self._atomic_write_csv(df, file_path)
-
-        if metadata:
-            meta_path = file_path.with_suffix(".meta.json")
-            self._atomic_write_json(metadata, meta_path)
-
-        return file_path
+        file_path = self._safe_resolve_file("predictions", target_id, clean_name)
+        return self._write_data_and_metadata(file_path, df, metadata)
 
     def load_predictions(self, target_id: str, run_id: str) -> pd.DataFrame:
         """Load compound predictions."""
-        target_dir = self._get_target_dir("predictions", target_id)
         clean_name = run_id if run_id.endswith(".csv") else f"{run_id}.csv"
-        file_path = target_dir / clean_name
+        file_path = self._safe_resolve_file("predictions", target_id, clean_name)
 
         if not file_path.exists():
             raise FileNotFoundError(
@@ -252,7 +267,6 @@ class CSVStorageAdapter(BaseStorageAdapter):
         if not target_dir.exists():
             return []
 
-        # Find all .csv files, excluding hidden or .tmp files
         files = [
             f.stem
             for f in target_dir.glob("*.csv")
@@ -262,15 +276,15 @@ class CSVStorageAdapter(BaseStorageAdapter):
 
     def exists(self, data_type: str, target_id: str, name: str) -> bool:
         """Check if an item exists."""
-        target_dir = self._get_target_dir(data_type, target_id)
         clean_name = name if name.endswith(".csv") else f"{name}.csv"
-        return (target_dir / clean_name).exists()
+        file_path = self._safe_resolve_file(data_type, target_id, clean_name)
+        return file_path.exists()
 
     def load_metadata(self, data_type: str, target_id: str, name: str) -> Dict[str, Any]:
         """Load the JSON metadata associated with a dataset or item."""
-        target_dir = self._get_target_dir(data_type, target_id)
-        stem = name[:-4] if name.endswith(".csv") else name
-        meta_path = target_dir / f"{stem}.meta.json"
+        clean_name = name if name.endswith(".csv") else f"{name}.csv"
+        file_path = self._safe_resolve_file(data_type, target_id, clean_name)
+        meta_path = file_path.with_suffix(".meta.json")
 
         if not meta_path.exists():
             return {}
