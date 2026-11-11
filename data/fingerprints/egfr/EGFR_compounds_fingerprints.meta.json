@@ -1,0 +1,19 @@
+{
+  "target_id": "egfr",
+  "source_dataset_name": "EGFR_compounds_standardized",
+  "total_input_records": 5568,
+  "unique_structures_fingerprinted": 5531,
+  "duplicate_structure_groups_mapped": 37,
+  "failed_fingerprint_count": 0,
+  "config": {
+    "algorithm": "Morgan",
+    "sub_type": "ECFP4",
+    "radius": 2,
+    "n_bits": 2048,
+    "include_chirality": true,
+    "toolkit": "RDKit",
+    "rdkit_version": "2026.09.2"
+  },
+  "generated_at": "2026-11-11T20:25:31.047289+00:00",
+  "storage_path": "data/fingerprints/egfr/EGFR_compounds_fingerprints.csv"
+}

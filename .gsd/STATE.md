@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-12T01:30:00+05:30
+updated: 2026-11-12T02:00:00+05:30
 ---
 
 # Project State
@@ -7,36 +7,41 @@ updated: 2026-11-12T01:30:00+05:30
 ## Current Position
 
 **Milestone:** v1.0 — Python Backend & ML Pipeline
-**Phase:** 2 - Scientific Preprocessing, Structure Standardization & Activity Validation (Complete)
+**Phase:** 3 - Molecular Fingerprinting & User-Selected Reference Similarity Screening
 **Status:** awaiting_review
-**Plan:** Plan 2.4 Complete; Phase 2 Fully Finished; Ready for Phase 3 Authorization
+**Plan:** Plan 3.1 Complete (Morgan Fingerprint Generator & Vector Storage); Awaiting approval before Plan 3.2
 
 ## Last Action
 
-Completed Plan 2.4 (Dataset Preprocessing API Endpoints & Preprocessing Report):
-1. Created Pydantic response models in `backend/api/schemas/preprocessing.py`:
-   - `PreprocessingStatusResponse`: target_id, dataset_identifier, source_dataset, processing_status, record counts (input, processed, model-ready, excluded, warning), unique standardized structures, duplicate groups, last execution timestamp, and artifact availability.
-   - `PreprocessingReportResponse`: Provenance, mathematical dataset reconciliation, stereochemistry audit, duplicate structure audit with variance screening tiers, and 7-point bioactivity distributions.
-2. Created `backend/preprocessing/service.py` (`PreprocessingService`):
-   - Target-independent artifact resolution decoupled from hardcoded paths.
-   - Dynamic extraction of actual verified statistics from stored JSON report and CSV dataset.
-3. Created `backend/api/routers/preprocessing.py`:
-   - `GET /api/preprocessing/status` (and `GET /api/preprocessing/{target_id}/status`, default `egfr`).
-   - `GET /api/preprocessing/report` (and `GET /api/preprocessing/{target_id}/report`, default `egfr`).
-   - Registered under `/api` prefix in `backend/main.py`.
-4. Authored comprehensive integration test suite `tests/test_api_preprocessing.py`:
-   - 19/19 tests passing covering success, query and path routing, record counts, stereochemistry, duplicate variance, missing reports (404), missing datasets (404), malformed reports (500), complete report field serialization coverage, path-leak prevention, and zero dataset mutation.
-5. Full project regression test suite: 101/101 tests passing with 0 failures (74 passed sandboxed, 101 passed with TestClient).
-6. Hardened error responses: HTTP 404/500 responses sanitized to eliminate all internal paths, stack traces, and raw parser exceptions; server-side diagnostics preserved in logs.
-7. Corrected stereochemistry terminology: `records_with_defined_double_bond_stereochemistry: 896` (compound records with defined $E/Z$ double bonds, distinct from 1,014 total individual stereogenic double bonds); legacy alias `records_with_defined_geometric_stereocenters: 896` preserved.
-8. Verified complete raw and processed file immutability:
-   - Raw CSV SHA-256: `58205d3f80e2a3157a00ff4cfcca3a8a05e7d0e662c99e701497deb486b34016` (strictly unchanged).
-9. Updated platform documentation in `README.md`.
+Completed Plan 3.1 (Molecular Fingerprint Generation Engine & Vector Storage):
+1. Created `backend/cheminformatics/__init__.py`.
+2. Created Pydantic models in `backend/cheminformatics/models.py`:
+   - `FingerprintConfig`: algorithm="Morgan", sub_type="ECFP4", radius=2, n_bits=2048, include_chirality=True, toolkit="RDKit".
+   - `FingerprintResult`: structure_hash, standardized_smiles, bit_count_on, on_bits, fp_bytes_b64, associated_chembl_ids, replicate_count, status, error_message.
+   - `FingerprintDatasetSummary`: dataset_identifier, algorithm, sub_type, radius, n_bits, include_chirality, total_input_records, unique_structures_fingerprinted, failed_structures, storage_format, storage_path, generation_timestamp.
+3. Created `backend/cheminformatics/fingerprints.py`:
+   - `BaseFingerprintGenerator`: Abstract base class with `generate_bitvect`, `to_on_bits`, `to_base64`, `from_base64`, `to_numpy`, `from_numpy`.
+   - `MorganFingerprintGenerator`: Implemented using modern `rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048, includeChirality=True)`, producing chirality-sensitive ECFP4 fingerprints with zero deprecation warnings.
+   - `FingerprintService`: Deduplicates 5,568 processed EGFR records down to 5,531 unique parent structures, maps duplicate records to compound IDs, generates fingerprints, and saves artifacts via `CSVStorageAdapter` atomically.
+   - Vector reconstruction APIs: `get_bitvect_by_hash`, `get_bitvect_map`, and `get_numpy_matrix`.
+4. Generated full EGFR fingerprint dataset:
+   - Input records processed: 5,568.
+   - Unique parent structures fingerprinted: 5,531 (0 failures).
+   - Artifacts generated:
+     - `data/fingerprints/egfr/EGFR_compounds_fingerprints.csv` (SHA-256: `7e012c0cb5938ffc6a5d589892399e11134e0dc0e0cd4ef302912380eadbc702`)
+     - `data/fingerprints/egfr/EGFR_compounds_fingerprints.meta.json` (SHA-256: `aecceb576efa15611e205bac95ea06cc1266b8a0fbc231fd4f0367ac7eddcfcf`)
+5. Comprehensive unit and integration test suite:
+   - Added `tests/test_fingerprints.py` (15/15 tests passing).
+   - Total project test suite: 117 passed (0 failed).
+6. Strict dataset immutability verified:
+   - Raw EGFR CSV SHA-256: `58205d3f80e2a3157a00ff4cfcca3a8a05e7d0e662c99e701497deb486b34016` (strictly unchanged).
+   - Processed EGFR CSV SHA-256: `e90468a7f56d3ad31b94dc0b3fc95cd5351766ff65449682949651915df01792` (strictly unchanged).
+   - Processed EGFR Report JSON SHA-256: `1bbf1fd31f521f85ab7516ef8af5d4cad18de67b0fad8291e2aa36cb01c5c364` (strictly unchanged).
 
 ## Next Steps
 
-1. User reviews Plan 2.4 implementation report and Swagger UI verification.
-2. Await user authorization before beginning Phase 3 (Molecular Fingerprinting & User-Selected Reference Similarity Screening).
+1. User reviews Plan 3.1 implementation report.
+2. Await user authorization before beginning Plan 3.2 (Reference Compound Selection & Tanimoto Similarity Screening Engine).
 
 ## Active Decisions
 
@@ -44,10 +49,11 @@ Completed Plan 2.4 (Dataset Preprocessing API Endpoints & Preprocessing Report):
 |----------|--------|------|---------|
 | Primary Language & Runtime | Python on Windows (verified compatibility in `.venv`) | 2026-11-11 | All phases |
 | API Layer Setup | FastAPI initialized in Phase 1 (`/health`, `/api/targets`) | 2026-11-11 | Phase 1 & all phases |
-| Storage Technology | `CSVStorageAdapter` via Pandas (MongoDB planned future) | 2026-11-11 | Storage layer, Phase 1 |
+| Storage Technology | `CSVStorageAdapter` via Pandas (MongoDB planned future) | 2026-11-11 | Storage layer, Phase 1-5 |
 | SQL Exclusion | No SQLite / PostgreSQL | 2026-11-11 | Storage architecture |
 | Cheminformatics Engine | RDKit for chemical graphs, SMILES, fingerprints | 2026-11-11 | Phase 2, 3, 4, 5 |
-| Computer Vision Engine | OpenCV installed in environment for future vision needs | 2026-11-11 | Phase 1 environment |
+| Fingerprint Algorithm | Morgan (ECFP4), radius 2, 2048 bits, chirality preserved via rdFingerprintGenerator | 2026-11-12 | Phase 3, 4, 5 |
+| Fingerprint Storage Format | Base64-encoded binary text (344 ASCII chars) + on-bits list | 2026-11-12 | Phase 3, 4, 5 |
 | Reference Compound Selection | User-chosen from dataset or custom SMILES (Gefitinib default example) | 2026-11-11 | Phase 3 |
 | Baseline ML Model & Split | Random Forest Regressor with Bemis-Murcko scaffold train/val/test split | 2026-11-11 | Phase 4 |
 | Target & Dataset Scope | Human EGFR + TeachOpenCADD T001 dataset | 2026-11-11 | Phase 1-5 |
