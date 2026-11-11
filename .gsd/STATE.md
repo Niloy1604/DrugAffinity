@@ -25,11 +25,13 @@ Completed Plan 2.4 (Dataset Preprocessing API Endpoints & Preprocessing Report):
    - `GET /api/preprocessing/report` (and `GET /api/preprocessing/{target_id}/report`, default `egfr`).
    - Registered under `/api` prefix in `backend/main.py`.
 4. Authored comprehensive integration test suite `tests/test_api_preprocessing.py`:
-   - 17/17 tests passing covering success, query and path routing, record counts, stereochemistry, duplicate variance, missing reports (404), missing datasets (404), malformed reports (500), schema validation, and zero dataset mutation.
-5. Full project regression test suite: 99/99 tests passing with 0 failures.
-6. Verified complete raw and processed file immutability:
+   - 19/19 tests passing covering success, query and path routing, record counts, stereochemistry, duplicate variance, missing reports (404), missing datasets (404), malformed reports (500), complete report field serialization coverage, path-leak prevention, and zero dataset mutation.
+5. Full project regression test suite: 101/101 tests passing with 0 failures (74 passed sandboxed, 101 passed with TestClient).
+6. Hardened error responses: HTTP 404/500 responses sanitized to eliminate all internal paths, stack traces, and raw parser exceptions; server-side diagnostics preserved in logs.
+7. Corrected stereochemistry terminology: `records_with_defined_double_bond_stereochemistry: 896` (compound records with defined $E/Z$ double bonds, distinct from 1,014 total individual stereogenic double bonds); legacy alias `records_with_defined_geometric_stereocenters: 896` preserved.
+8. Verified complete raw and processed file immutability:
    - Raw CSV SHA-256: `58205d3f80e2a3157a00ff4cfcca3a8a05e7d0e662c99e701497deb486b34016` (strictly unchanged).
-7. Created comprehensive platform documentation in `README.md`.
+9. Updated platform documentation in `README.md`.
 
 ## Next Steps
 

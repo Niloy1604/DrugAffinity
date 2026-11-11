@@ -558,6 +558,7 @@ class PreprocessingPipeline:
                 "records_with_potential_stereocenters": pot_stereo_count,
                 "records_with_defined_stereocenters": def_stereo_count,
                 "records_with_undefined_stereocenters_only": undef_only_count,
+                "records_with_defined_double_bond_stereochemistry": geom_stereo_count,
                 "records_with_defined_geometric_stereocenters": geom_stereo_count,
             },
             "duplicate_structure_audit": {

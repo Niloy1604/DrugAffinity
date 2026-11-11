@@ -130,6 +130,7 @@ The API will be available at:
       "records_with_potential_stereocenters": 1267,
       "records_with_defined_stereocenters": 759,
       "records_with_undefined_stereocenters_only": 508,
+      "records_with_defined_double_bond_stereochemistry": 896,
       "records_with_defined_geometric_stereocenters": 896
     },
     "duplicate_structure_audit": {
@@ -184,7 +185,7 @@ All endpoints enforce structured HTTP error responses:
 - **Malformed / Corrupted Report (HTTP 500):**
   ```json
   {
-    "detail": "Preprocessing report for target 'egfr' is malformed or unreadable: <reason>"
+    "detail": "Preprocessing report for target 'egfr' is malformed or unreadable."
   }
   ```
 
@@ -207,3 +208,4 @@ Run the full automated test suite (unit, integration, and API tests):
 - `tests/test_preprocessing_pipeline.py` (8 tests) — End-to-end preprocessing pipeline, duplicate screening, monotonic distribution checks.
 - `tests/test_api_base.py` (8 tests) — Root discovery, health checks, target endpoints, Swagger/OpenAPI spec.
 - `tests/test_api_preprocessing.py` (17 tests) — Preprocessing status, report retrieval, missing/malformed artifact handling, schema validation, zero-mutation check.
+

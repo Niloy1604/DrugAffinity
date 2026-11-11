@@ -7,7 +7,7 @@ stereochemistry audit, duplicate structure screening, and bioactivity distributi
 """
 
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class PreprocessingStatusResponse(BaseModel):
@@ -165,7 +165,7 @@ class DatasetReconciliationSchema(BaseModel):
 
 
 class StereochemistryAuditSchema(BaseModel):
-    """Audit of chiral and geometric stereocenters across the dataset."""
+    """Audit of chiral and double-bond E/Z stereocenters across the dataset."""
 
     records_with_potential_stereocenters: int = Field(
         ..., description="Compounds containing at least one potential tetrahedral stereocenter"
@@ -176,9 +176,30 @@ class StereochemistryAuditSchema(BaseModel):
     records_with_undefined_stereocenters_only: int = Field(
         ..., description="Compounds with tetrahedral stereocenters where none are defined"
     )
-    records_with_defined_geometric_stereocenters: int = Field(
-        ..., description="Compounds containing defined E/Z geometric stereocenters"
+    records_with_defined_double_bond_stereochemistry: Optional[int] = Field(
+        default=None,
+        description=(
+            "Count of compound records containing at least one defined E/Z double-bond stereocenter. "
+            "Represents record count, distinct from total individual stereogenic double bonds."
+        ),
     )
+    records_with_defined_geometric_stereocenters: Optional[int] = Field(
+        default=None,
+        description="Backward-compatible alias for records_with_defined_double_bond_stereochemistry",
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def sync_double_bond_stereochemistry_terminology(cls, data: Any) -> Any:
+        """Ensure both descriptive name and backward-compatible alias are consistently populated."""
+        if isinstance(data, dict):
+            val = data.get("records_with_defined_double_bond_stereochemistry")
+            legacy_val = data.get("records_with_defined_geometric_stereocenters")
+            if val is None and legacy_val is not None:
+                data["records_with_defined_double_bond_stereochemistry"] = legacy_val
+            elif val is not None and legacy_val is None:
+                data["records_with_defined_geometric_stereocenters"] = val
+        return data
 
 
 class DuplicateDiscrepancyDetailSchema(BaseModel):
@@ -248,3 +269,4 @@ class PreprocessingReportResponse(BaseModel):
     stereochemistry_audit: StereochemistryAuditSchema
     duplicate_structure_audit: DuplicateStructureAuditSchema
     bioactivity_distribution_metrics: BioactivityDistributionMetricsSchema
+

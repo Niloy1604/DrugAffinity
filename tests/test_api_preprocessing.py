@@ -132,7 +132,7 @@ class TestPreprocessingAPIEndpoints:
         assert "assay_id not provided in source CSV" in prov["source_metadata_absent_limitations"]
 
     def test_report_stereochemistry_audit(self, client: TestClient):
-        """Report exposes accurate stereochemical metrics."""
+        """Report exposes accurate stereochemical metrics with descriptive double-bond terminology."""
         response = client.get("/api/preprocessing/report")
         assert response.status_code == 200
         stereo = response.json()["stereochemistry_audit"]
@@ -140,6 +140,9 @@ class TestPreprocessingAPIEndpoints:
         assert stereo["records_with_potential_stereocenters"] == 1267
         assert stereo["records_with_defined_stereocenters"] == 759
         assert stereo["records_with_undefined_stereocenters_only"] == 508
+        # Descriptive field name for record count with defined E/Z double bond stereochemistry
+        assert stereo["records_with_defined_double_bond_stereochemistry"] == 896
+        # Backward-compatible alias
         assert stereo["records_with_defined_geometric_stereocenters"] == 896
 
     def test_report_duplicate_audit_and_substantial_discrepancies(self, client: TestClient):
@@ -229,7 +232,7 @@ class TestPreprocessingAPIEndpoints:
         assert "standardized dataset csv not found" in res_report.json()["detail"].lower()
 
     def test_malformed_report_handling(self, client: TestClient, tmp_path: Path):
-        """If report JSON is corrupted or unparseable, returns HTTP 500."""
+        """If report JSON is corrupted or unparseable, returns HTTP 500 with safe error detail."""
         target_dir = tmp_path / "processed" / "egfr"
         target_dir.mkdir(parents=True, exist_ok=True)
         # Create CSV so missing CSV doesn't trigger first
@@ -244,11 +247,81 @@ class TestPreprocessingAPIEndpoints:
 
         res_status = client.get("/api/preprocessing/status")
         assert res_status.status_code == 500
-        assert "malformed" in res_status.json()["detail"].lower()
+        assert res_status.json()["detail"] == "Preprocessing report for target 'egfr' is malformed or unreadable."
 
         res_report = client.get("/api/preprocessing/report")
         assert res_report.status_code == 500
-        assert "malformed" in res_report.json()["detail"].lower()
+        assert res_report.json()["detail"] == "Preprocessing report for target 'egfr' is malformed or unreadable."
+
+    def test_complete_report_field_serialization_coverage(self, client: TestClient):
+        """Verify that every scientific audit field in the stored report is exposed in the API response."""
+        stored_report_path = Path("data/processed/egfr/EGFR_preprocessing_report.json")
+        with open(stored_report_path, "r", encoding="utf-8") as f:
+            stored_report = json.load(f)
+
+        response = client.get("/api/preprocessing/report")
+        assert response.status_code == 200
+        api_data = response.json()
+
+        def assert_keys_present_recursively(source: dict, target: dict, breadcrumb: str = ""):
+            for key, val in source.items():
+                path = f"{breadcrumb}.{key}" if breadcrumb else key
+                assert key in target, f"Missing field in API serialization: '{path}'"
+                if isinstance(val, dict):
+                    assert isinstance(target[key], dict), f"Field '{path}' is not a dict"
+                    assert_keys_present_recursively(val, target[key], path)
+                elif isinstance(val, list) and val and isinstance(val[0], dict):
+                    assert isinstance(target[key], list), f"Field '{path}' is not a list"
+                    assert len(target[key]) == len(val), f"List length mismatch at '{path}'"
+                    for idx, item in enumerate(val):
+                        assert_keys_present_recursively(item, target[key][idx], f"{path}[{idx}]")
+                else:
+                    assert target[key] == val, f"Value mismatch at '{path}': expected {val}, got {target[key]}"
+
+        assert_keys_present_recursively(stored_report, api_data)
+
+    def test_error_responses_contain_no_internal_paths_or_stack_traces(
+        self, client: TestClient, tmp_path: Path
+    ):
+        """Verify that HTTP 404 and 500 error responses never leak internal filesystem paths or tracebacks."""
+        # 1. Unregistered target
+        res1 = client.get("/api/preprocessing/unregistered_target/status")
+        assert res1.status_code == 404
+        detail1 = res1.json()["detail"]
+
+        # 2. Missing report
+        empty_service = PreprocessingService(data_dir=tmp_path)
+        app.dependency_overrides[get_preprocessing_service] = lambda: empty_service
+        res2 = client.get("/api/preprocessing/status")
+        assert res2.status_code == 404
+        detail2 = res2.json()["detail"]
+
+        # 3. Missing CSV
+        target_dir = tmp_path / "processed" / "egfr"
+        target_dir.mkdir(parents=True, exist_ok=True)
+        (target_dir / "EGFR_preprocessing_report.json").write_text("{}", encoding="utf-8")
+        res3 = client.get("/api/preprocessing/report")
+        assert res3.status_code == 404
+        detail3 = res3.json()["detail"]
+
+        # 4. Malformed report
+        (target_dir / "EGFR_compounds_standardized.csv").write_text("a,b\n", encoding="utf-8")
+        (target_dir / "EGFR_preprocessing_report.json").write_text("{ corrupt", encoding="utf-8")
+        res4 = client.get("/api/preprocessing/report")
+        assert res4.status_code == 500
+        detail4 = res4.json()["detail"]
+
+        # Common checks across all error details
+        for d in [detail1, detail2, detail3, detail4]:
+            assert "D:" not in d
+            assert "C:" not in d
+            assert "\\" not in d
+            assert "data/" not in d
+            assert "Traceback" not in d
+            assert "File " not in d
+            assert "Exception" not in d
+            assert "JSONDecodeError" not in d
+            assert "FileNotFoundError" not in d
 
     def test_openapi_schema_documents_preprocessing_endpoints(self, client: TestClient):
         """FastAPI OpenAPI schema documents /api/preprocessing endpoints and response models."""
@@ -298,3 +371,4 @@ class TestPreprocessingAPIEndpoints:
         assert proc_csv_path.stat().st_size == proc_size_pre
         assert hashlib.sha256(report_path.read_bytes()).hexdigest() == rep_sha_pre
         assert report_path.stat().st_size == rep_size_pre
+
