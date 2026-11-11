@@ -1,7 +1,10 @@
 {
   "target_id": "egfr",
+  "source_dataset_name": "EGFR_compounds_standardized",
+  "source_dataset_sha256": "e90468a7f56d3ad31b94dc0b3fc95cd5351766ff65449682949651915df01792",
+  "deterministic_id_scheme": "sha256(source_dataset_sha256:source_row_index)",
   "total_records": 5568,
   "unique_structures": 5531,
   "unique_chembl_ids": 5568,
-  "created_at": "2026-11-11T20:42:05.061280+00:00"
+  "created_at": "2026-11-11T20:49:34.879950+00:00"
 }

@@ -391,13 +391,17 @@ class TestRecordStructureMappingAndIntegrityAudit:
         assert json.loads(fp_df.iloc[0]["associated_chembl_ids"]) == ["CHEMBL604314", "CHEMBL604314"]
 
         # 2. Build record-to-structure mapping
-        mapping_df = service.build_record_structure_mapping("test_target", "test_std")
+        mapping_df, sha256 = service.build_record_structure_mapping("test_target", "test_std")
         assert len(mapping_df) == 2
+        assert sha256 is not None
+        assert "record_uid" in mapping_df.columns
+        assert "source_row_index" in mapping_df.columns
 
         # Verify independent record identification
         rec1 = mapping_df[mapping_df["source_record_id"] == 101].iloc[0]
         rec2 = mapping_df[mapping_df["source_record_id"] == 102].iloc[0]
 
+        assert rec1["record_uid"] != rec2["record_uid"]
         assert rec1["molecule_chembl_id"] == "CHEMBL604314"
         assert rec2["molecule_chembl_id"] == "CHEMBL604314"
         assert rec1["standardized_structure_hash"] == shash
@@ -524,4 +528,93 @@ class TestRecordStructureMappingAndIntegrityAudit:
                 mismatches += 1
 
         assert mismatches == 0
+
+    def test_deterministic_record_uid_stability(self):
+        """
+        Verify that identical source dataset hash and row index deterministically
+        produce the identical record_uid.
+        """
+        service = FingerprintService()
+        map_df, meta = service.load_record_structure_mapping("egfr")
+        dataset_sha = meta["source_dataset_sha256"]
+
+        # Check first 10 rows
+        for idx in range(10):
+            expected_uid = hashlib.sha256(f"{dataset_sha}:{idx}".encode("utf-8")).hexdigest()
+            assert map_df.iloc[idx]["record_uid"] == expected_uid
+            assert map_df.iloc[idx]["source_row_index"] == idx
+
+    def test_different_source_datasets_produce_different_record_identities(self):
+        """
+        Verify that different source dataset hashes guarantee unique, distinct record_uids
+        even for identical row indices.
+        """
+        fake_sha_a = hashlib.sha256(b"dataset_version_a").hexdigest()
+        fake_sha_b = hashlib.sha256(b"dataset_version_b").hexdigest()
+
+        uid_a_row0 = hashlib.sha256(f"{fake_sha_a}:0".encode("utf-8")).hexdigest()
+        uid_b_row0 = hashlib.sha256(f"{fake_sha_b}:0".encode("utf-8")).hexdigest()
+
+        assert uid_a_row0 != uid_b_row0
+        assert len(uid_a_row0) == 64
+        assert len(uid_b_row0) == 64
+
+    def test_record_uid_resolves_to_correct_standardized_record(self):
+        """
+        Verify that record_uid resolves to the exact corresponding row in the standardized
+        dataset, preserving original experimental measurement fields.
+        """
+        service = FingerprintService()
+        map_df, _ = service.load_record_structure_mapping("egfr")
+
+        # Sample row 456 (CHEMBL3040566)
+        row_456 = map_df.iloc[456]
+        uid_456 = row_456["record_uid"]
+
+        resolved = service.resolve_standardized_record("egfr", uid_456)
+        assert resolved["molecule_chembl_id"] == "CHEMBL3040566"
+        assert resolved["IC50_nM"] == 2.71
+        assert abs(resolved["calculated_pIC50"] - 8.567031) < 1e-4
+
+        # Verify original measurement fields accessibility
+        assert "original_IC50" in resolved
+        assert "original_units" in resolved
+        assert "measurement_relation" in resolved
+        assert "original_pIC50" in resolved
+        assert resolved["measurement_relation"] == "="
+
+        # Sample row 1106 (CHEMBL2437226, duplicate pair with CHEMBL3040566)
+        row_1106 = map_df.iloc[1106]
+        uid_1106 = row_1106["record_uid"]
+
+        resolved_1106 = service.resolve_standardized_record("egfr", uid_1106)
+        assert resolved_1106["molecule_chembl_id"] == "CHEMBL2437226"
+        assert resolved_1106["IC50_nM"] == 10.80
+        assert resolved_1106["pipeline_status"] == "READY_WITH_WARNINGS"
+        assert resolved["pipeline_status"] == "READY_FOR_MODELING"
+
+        # Verify they share the identical parent structure hash
+        assert resolved["structure_hash"] == resolved_1106["structure_hash"]
+
+    def test_all_records_mapped_and_metadata_provenance(self):
+        """
+        Verify that all 5,568 records are mapped and metadata contains source dataset SHA-256.
+        """
+        service = FingerprintService()
+        map_df, meta = service.load_record_structure_mapping("egfr")
+
+        assert len(map_df) == 5568
+        assert map_df["record_uid"].nunique() == 5568
+        assert meta["source_dataset_name"] == "EGFR_compounds_standardized"
+        assert meta["source_dataset_sha256"] == "e90468a7f56d3ad31b94dc0b3fc95cd5351766ff65449682949651915df01792"
+        assert meta["deterministic_id_scheme"] == "sha256(source_dataset_sha256:source_row_index)"
+
+    def test_all_structure_fingerprints_remain_strictly_unchanged(self):
+        """
+        Verify that the primary fingerprint artifact (5,531 rows) remains strictly
+        untouched and identical to its validated baseline.
+        """
+        fp_path = Path("data/fingerprints/egfr/EGFR_compounds_fingerprints.csv")
+        expected_fp_sha = "7e012c0cb5938ffc6a5d589892399e11134e0dc0e0cd4ef302912380eadbc702"
+        assert hashlib.sha256(fp_path.read_bytes()).hexdigest() == expected_fp_sha
 

@@ -189,6 +189,20 @@ All endpoints enforce structured HTTP error responses:
   }
   ```
 
+### 5. Molecular Fingerprinting & Structure Traceability (Plan 3.1)
+
+- **Engine:** `backend/cheminformatics/fingerprints.py` (`MorganFingerprintGenerator`, `FingerprintService`)
+- **Fingerprint Algorithm:** Circular Extended-Connectivity Fingerprints (Morgan / ECFP4), radius 2, 2048 bits, chirality preserved.
+- **Deduplication:** Computed once per unique standardized parent structure (5,531 unique fingerprints for 5,568 EGFR records).
+- **Vector Storage:** `data/fingerprints/{target_id}/{target_id}_compounds_fingerprints.csv` (Base64 lossless RDKit binary text, on-bits, popcount).
+- **Deterministic Record Provenance:** `data/fingerprints/{target_id}/{target_id}_compounds_record_map.csv`
+  - Maps every experimental measurement (5,568 rows) to its parent structure fingerprint.
+  - Generates immutable `record_uid = sha256(source_dataset_sha256:source_row_index)`.
+  - Preserves `source_record_id` and `source_row_index` for backward compatibility.
+  - Direct access to original measurement fields (`original_IC50`, `original_units`, `measurement_relation`, `original_pIC50`, `IC50_nM`, `calculated_pIC50`).
+  - Preserves individual `pipeline_status` and `is_model_ready` without averaging or vector duplication.
+  - Supported resolution API: `FingerprintService.resolve_standardized_record(target_id, record_uid)` resolves any mapping record to its full 44-column standardized row.
+
 ---
 
 ## Automated Test Suite
@@ -199,7 +213,8 @@ Run the full automated test suite (unit, integration, and API tests):
 .\.venv\Scripts\pytest tests/ -v
 ```
 
-**Test Coverage Summary (99 Passing Tests):**
+**Test Coverage Summary (128 Passing Tests):**
+- `tests/test_fingerprints.py` (26 tests) — Morgan ECFP4 generation, 2048-bit vector length, R/S and E/Z stereochemical distinctions, Base64/NumPy roundtrip, deduplication, deterministic record UID provenance, and dataset reconciliation.
 - `tests/test_activity.py` (22 tests) — Unit conversion, pIC50 consistency checking, potency boundaries.
 - `tests/test_cleaner.py` (14 tests) — RDKit molecular standardization, fragment stripping, zwitterions, stereocenter auditing.
 - `tests/test_datasets.py` (5 tests) — Dataset profiling, raw immutability SHA-256 verification.
@@ -207,5 +222,5 @@ Run the full automated test suite (unit, integration, and API tests):
 - `tests/test_targets.py` (12 tests) — TargetRegistry discovery and model validation.
 - `tests/test_preprocessing_pipeline.py` (8 tests) — End-to-end preprocessing pipeline, duplicate screening, monotonic distribution checks.
 - `tests/test_api_base.py` (8 tests) — Root discovery, health checks, target endpoints, Swagger/OpenAPI spec.
-- `tests/test_api_preprocessing.py` (17 tests) — Preprocessing status, report retrieval, missing/malformed artifact handling, schema validation, zero-mutation check.
+- `tests/test_api_preprocessing.py` (20 tests) — Preprocessing status, report retrieval, missing/malformed artifact handling, schema validation, zero-mutation check.
 

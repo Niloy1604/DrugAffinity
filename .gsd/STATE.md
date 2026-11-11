@@ -18,21 +18,25 @@ Completed Plan 3.1 (Molecular Fingerprint Generation Engine & Vector Storage):
 2. Created Pydantic models in `backend/cheminformatics/models.py`:
    - `FingerprintConfig`: algorithm="Morgan", sub_type="ECFP4", radius=2, n_bits=2048, include_chirality=True, toolkit="RDKit".
    - `FingerprintResult`: structure_hash, standardized_smiles, bit_count_on, on_bits, fp_bytes_b64, associated_chembl_ids, replicate_count, status, error_message.
+   - `RecordStructureMapping`: record_uid, source_record_id, source_row_index, molecule_chembl_id, standardized_structure_hash, original_IC50, original_units, measurement_relation, original_pIC50, IC50_nM, calculated_pIC50, pipeline_status, is_model_ready, duplicate_group_id.
    - `FingerprintDatasetSummary`: dataset_identifier, algorithm, sub_type, radius, n_bits, include_chirality, total_input_records, unique_structures_fingerprinted, failed_structures, storage_format, storage_path, generation_timestamp.
 3. Created `backend/cheminformatics/fingerprints.py`:
    - `BaseFingerprintGenerator`: Abstract base class with `generate_bitvect`, `to_on_bits`, `to_base64`, `from_base64`, `to_numpy`, `from_numpy`.
-   - `MorganFingerprintGenerator`: Implemented using modern `rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048, includeChirality=True)`, producing chirality-sensitive ECFP4 fingerprints with zero deprecation warnings.
+   - `MorganFingerprintGenerator`: Implemented using modern `rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048, includeChirality=True, useBondTypes=True, includeRingMembership=True)`, producing chirality-sensitive ECFP4 fingerprints with zero deprecation warnings.
    - `FingerprintService`: Deduplicates 5,568 processed EGFR records down to 5,531 unique parent structures, maps duplicate records to compound IDs, generates fingerprints, and saves artifacts via `CSVStorageAdapter` atomically.
    - Vector reconstruction APIs: `get_bitvect_by_hash`, `get_bitvect_map`, and `get_numpy_matrix`.
-4. Generated full EGFR fingerprint dataset:
+   - Deterministic record provenance: `build_record_structure_mapping`, `save_record_structure_mapping`, `load_record_structure_mapping`, and `resolve_standardized_record`.
+4. Generated full EGFR fingerprint dataset and companion mapping artifact:
    - Input records processed: 5,568.
    - Unique parent structures fingerprinted: 5,531 (0 failures).
    - Artifacts generated:
      - `data/fingerprints/egfr/EGFR_compounds_fingerprints.csv` (SHA-256: `7e012c0cb5938ffc6a5d589892399e11134e0dc0e0cd4ef302912380eadbc702`)
      - `data/fingerprints/egfr/EGFR_compounds_fingerprints.meta.json` (SHA-256: `aecceb576efa15611e205bac95ea06cc1266b8a0fbc231fd4f0367ac7eddcfcf`)
+     - `data/fingerprints/egfr/EGFR_compounds_record_map.csv` (SHA-256: `3c15e1e4634273ecc016f97ff81047a4f69704eadf5b52cf194ba51b82e8d402`)
+     - `data/fingerprints/egfr/EGFR_compounds_record_map.meta.json` (SHA-256: `1efaa6982a4c63be8790521edabb50832da9f4db62afcaf3e8928b60d32b17df`)
 5. Comprehensive unit and integration test suite:
-   - Added `tests/test_fingerprints.py` (15/15 tests passing).
-   - Total project test suite: 117 passed (0 failed).
+   - Added `tests/test_fingerprints.py` (26/26 tests passing).
+   - Total project test suite: 128 passed (0 failed).
 6. Strict dataset immutability verified:
    - Raw EGFR CSV SHA-256: `58205d3f80e2a3157a00ff4cfcca3a8a05e7d0e662c99e701497deb486b34016` (strictly unchanged).
    - Processed EGFR CSV SHA-256: `e90468a7f56d3ad31b94dc0b3fc95cd5351766ff65449682949651915df01792` (strictly unchanged).

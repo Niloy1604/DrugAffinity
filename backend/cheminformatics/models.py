@@ -63,12 +63,21 @@ class FingerprintConfig(BaseModel):
 class RecordStructureMapping(BaseModel):
     """
     Mapping model linking an individual experimental assay record to its parent standardized structure.
-    Preserves experimental measurement independence, source row identification, and pipeline status.
+    Preserves experimental measurement independence, source row identification, deterministic provenance,
+    and pipeline status.
     """
 
+    record_uid: str = Field(
+        ...,
+        description="Deterministic SHA-256 hash derived from source_dataset_sha256 and source_row_index",
+    )
     source_record_id: int = Field(
         ...,
         description="Original row index or identifier from raw/standardized dataset",
+    )
+    source_row_index: int = Field(
+        ...,
+        description="Zero-based row index in the source standardized dataset",
     )
     molecule_chembl_id: str = Field(
         ...,
@@ -77,6 +86,22 @@ class RecordStructureMapping(BaseModel):
     standardized_structure_hash: str = Field(
         ...,
         description="SHA-256 hash of standardized parent structure",
+    )
+    original_IC50: Optional[float] = Field(
+        default=None,
+        description="Original experimental IC50 value before unit harmonization",
+    )
+    original_units: Optional[str] = Field(
+        default=None,
+        description="Original measurement units (e.g. nM, uM)",
+    )
+    measurement_relation: Optional[str] = Field(
+        default=None,
+        description="Measurement qualifier (e.g. '=', '<', '>')",
+    )
+    original_pIC50: Optional[float] = Field(
+        default=None,
+        description="Original reported pIC50 value if present in source",
     )
     IC50_nM: Optional[float] = Field(
         default=None,

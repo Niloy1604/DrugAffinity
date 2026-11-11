@@ -9,6 +9,7 @@ structure hash, full traceability back to experimental records, and atomic persi
 from abc import ABC, abstractmethod
 import base64
 from datetime import datetime, timezone
+import hashlib
 import json
 import logging
 from pathlib import Path
@@ -444,36 +445,76 @@ class FingerprintService:
 
         return matrix, hashes
 
+    def _get_dataset_sha256(self, target_id: str, dataset_name: str) -> str:
+        """
+        Compute or retrieve SHA-256 hash of a processed dataset file.
+        """
+        clean_target = target_id.strip().lower()
+        if hasattr(self.storage, "base_dir"):
+            proc_path = Path(self.storage.base_dir) / "processed" / clean_target / f"{dataset_name}.csv"
+            if proc_path.exists():
+                return hashlib.sha256(proc_path.read_bytes()).hexdigest()
+        # Fallback for virtual/in-memory datasets
+        df = self.storage.load_processed_data(clean_target, dataset_name)
+        return hashlib.sha256(df.to_csv(index=False).encode("utf-8")).hexdigest()
+
     def build_record_structure_mapping(
         self,
         target_id: str,
         processed_dataset_name: str = "EGFR_compounds_standardized",
-    ) -> pd.DataFrame:
+    ) -> Tuple[pd.DataFrame, str]:
         """
         Build a record-to-structure mapping DataFrame linking every individual experimental
-        assay record to its corresponding standardized structure hash, preserving independent
-        experimental measurements, source record IDs, and pipeline statuses without duplication of vectors.
+        assay record to its corresponding standardized structure hash.
+
+        Features:
+        - Deterministic record identifier (record_uid) computed as sha256(source_dataset_sha256:source_row_index).
+        - Preserves source_record_id and source_row_index for backward compatibility.
+        - Direct access to original experimental measurements (original_IC50, original_units, measurement_relation, original_pIC50).
+        - Preserves individual pipeline_status and is_model_ready without collapsing or averaging.
 
         Args:
             target_id: Target identifier (e.g. 'egfr').
             processed_dataset_name: Processed dataset name.
 
         Returns:
-            pd.DataFrame: Table mapping each experimental record to its structure hash and metrics.
+            Tuple[pd.DataFrame, str]: Table mapping each experimental record to its structure hash and metrics, and dataset SHA-256.
         """
         clean_target = target_id.strip().lower()
         df = self.storage.load_processed_data(clean_target, processed_dataset_name)
+        source_dataset_sha256 = self._get_dataset_sha256(clean_target, processed_dataset_name)
 
         source_id_col = "Unnamed: 0" if "Unnamed: 0" in df.columns else None
 
         mapping_rows = []
         for idx, row in df.iterrows():
-            source_id = int(row[source_id_col]) if source_id_col else int(idx)
+            row_idx = int(idx)
+            source_id = int(row[source_id_col]) if source_id_col else row_idx
+            record_uid = hashlib.sha256(f"{source_dataset_sha256}:{row_idx}".encode("utf-8")).hexdigest()
             dup_id = row.get("duplicate_group_id")
+
+            # Extract original measurement fields safely
+            orig_ic50 = row.get("original_IC50")
+            if pd.isnull(orig_ic50):
+                orig_ic50 = row.get("IC50")
+            orig_units = row.get("original_units")
+            if pd.isnull(orig_units):
+                orig_units = row.get("units")
+            orig_pic50 = row.get("original_pIC50")
+            if pd.isnull(orig_pic50):
+                orig_pic50 = row.get("pIC50")
+            meas_rel = row.get("measurement_relation")
+
             mapping_rows.append({
+                "record_uid": record_uid,
                 "source_record_id": source_id,
+                "source_row_index": row_idx,
                 "molecule_chembl_id": str(row["molecule_chembl_id"]),
                 "standardized_structure_hash": str(row["structure_hash"]),
+                "original_IC50": float(orig_ic50) if pd.notnull(orig_ic50) else None,
+                "original_units": str(orig_units) if pd.notnull(orig_units) else None,
+                "measurement_relation": str(meas_rel) if pd.notnull(meas_rel) else None,
+                "original_pIC50": float(orig_pic50) if pd.notnull(orig_pic50) else None,
                 "IC50_nM": float(row["IC50_nM"]) if pd.notnull(row.get("IC50_nM")) else None,
                 "calculated_pIC50": float(row["calculated_pIC50"]) if pd.notnull(row.get("calculated_pIC50")) else None,
                 "pipeline_status": str(row["pipeline_status"]),
@@ -481,20 +522,24 @@ class FingerprintService:
                 "duplicate_group_id": str(dup_id) if pd.notnull(dup_id) else None,
             })
 
-        return pd.DataFrame(mapping_rows)
+        return pd.DataFrame(mapping_rows), source_dataset_sha256
 
     def save_record_structure_mapping(
         self,
         target_id: str,
         mapping_df: pd.DataFrame,
+        source_dataset_sha256: str,
+        source_dataset_name: str = "EGFR_compounds_standardized",
         name: str = "EGFR_compounds_record_map",
     ) -> Path:
         """
-        Persist the record-to-structure mapping artifact atomically.
+        Persist the record-to-structure mapping artifact and provenance metadata atomically.
 
         Args:
             target_id: Target identifier.
             mapping_df: DataFrame generated by build_record_structure_mapping.
+            source_dataset_sha256: SHA-256 of the source standardized dataset.
+            source_dataset_name: Name of the source standardized dataset.
             name: Output name.
 
         Returns:
@@ -503,6 +548,9 @@ class FingerprintService:
         clean_target = target_id.strip().lower()
         metadata = {
             "target_id": clean_target,
+            "source_dataset_name": source_dataset_name,
+            "source_dataset_sha256": source_dataset_sha256,
+            "deterministic_id_scheme": "sha256(source_dataset_sha256:source_row_index)",
             "total_records": len(mapping_df),
             "unique_structures": int(mapping_df["standardized_structure_hash"].nunique()),
             "unique_chembl_ids": int(mapping_df["molecule_chembl_id"].nunique()),
@@ -534,3 +582,69 @@ class FingerprintService:
         df = self.storage.load_fingerprints(clean_target, name)
         meta = self.storage.load_metadata("fingerprints", clean_target, name)
         return df, meta
+
+    def resolve_standardized_record(
+        self,
+        target_id: str,
+        record_identifier: Union[str, int],
+        processed_dataset_name: str = "EGFR_compounds_standardized",
+        mapping_name: str = "EGFR_compounds_record_map",
+    ) -> Dict[str, Any]:
+        """
+        Resolve a record from the record-to-structure mapping to its exact corresponding
+        full row in the standardized dataset.
+
+        Args:
+            target_id: Target identifier (e.g. 'egfr').
+            record_identifier: Deterministic record_uid (64-char hex string), source_record_id (int),
+                               source_row_index (int), or molecule_chembl_id (str).
+            processed_dataset_name: Standardized dataset name.
+            mapping_name: Record mapping artifact name.
+
+        Returns:
+            Dict[str, Any]: Complete standardized record dictionary with all source and audit fields.
+
+        Raises:
+            KeyError: If record_identifier cannot be resolved.
+        """
+        clean_target = target_id.strip().lower()
+        map_df, _ = self.load_record_structure_mapping(clean_target, mapping_name)
+        proc_df = self.storage.load_processed_data(clean_target, processed_dataset_name)
+
+        target_row_idx: Optional[int] = None
+
+        if isinstance(record_identifier, str):
+            clean_id = record_identifier.strip()
+            # 1. Try matching by 64-char deterministic record_uid
+            match_uid = map_df[map_df["record_uid"] == clean_id]
+            if not match_uid.empty:
+                target_row_idx = int(match_uid.iloc[0]["source_row_index"])
+            else:
+                # 2. Try matching by molecule_chembl_id
+                match_chembl = map_df[map_df["molecule_chembl_id"] == clean_id]
+                if not match_chembl.empty:
+                    target_row_idx = int(match_chembl.iloc[0]["source_row_index"])
+                else:
+                    # 3. Try integer conversion in case an integer ID was passed as string
+                    try:
+                        int_val = int(clean_id)
+                        match_src = map_df[map_df["source_record_id"] == int_val]
+                        if not match_src.empty:
+                            target_row_idx = int(match_src.iloc[0]["source_row_index"])
+                    except ValueError:
+                        pass
+        elif isinstance(record_identifier, (int, np.integer)):
+            int_id = int(record_identifier)
+            match_src = map_df[map_df["source_record_id"] == int_id]
+            if not match_src.empty:
+                target_row_idx = int(match_src.iloc[0]["source_row_index"])
+            elif 0 <= int_id < len(proc_df):
+                target_row_idx = int_id
+
+        if target_row_idx is None or target_row_idx >= len(proc_df):
+            raise KeyError(
+                f"Could not resolve record identifier '{record_identifier}' in dataset '{clean_target}'."
+            )
+
+        row_dict = proc_df.iloc[target_row_idx].to_dict()
+        return row_dict
