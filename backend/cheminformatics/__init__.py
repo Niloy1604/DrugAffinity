@@ -8,20 +8,40 @@ and chemical representation services.
 from backend.cheminformatics.models import (
     FingerprintConfig,
     FingerprintResult,
+    IncompatibleFingerprintConfigError,
+    RankedStructureResult,
     RecordStructureMapping,
+    ReferenceCompoundInput,
+    ReferenceMoleculeValidationError,
+    SimilarityDistributionSummary,
+    SimilarityRecordDetail,
+    SimilarityScreeningResponse,
+    SimilaritySearchConfig,
+    StandardizedReferenceCompound,
 )
 from backend.cheminformatics.fingerprints import (
     BaseFingerprintGenerator,
     MorganFingerprintGenerator,
     FingerprintService,
 )
+from backend.cheminformatics.similarity import SimilarityScreeningService
 
 __all__ = [
     "FingerprintConfig",
     "FingerprintResult",
     "RecordStructureMapping",
+    "ReferenceCompoundInput",
+    "StandardizedReferenceCompound",
+    "SimilaritySearchConfig",
+    "SimilarityRecordDetail",
+    "RankedStructureResult",
+    "SimilarityDistributionSummary",
+    "SimilarityScreeningResponse",
+    "ReferenceMoleculeValidationError",
+    "IncompatibleFingerprintConfigError",
     "BaseFingerprintGenerator",
     "MorganFingerprintGenerator",
     "FingerprintService",
+    "SimilarityScreeningService",
 ]
 

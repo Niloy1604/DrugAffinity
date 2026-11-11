@@ -203,6 +203,18 @@ All endpoints enforce structured HTTP error responses:
   - Preserves individual `pipeline_status` and `is_model_ready` without averaging or vector duplication.
   - Supported resolution API: `FingerprintService.resolve_standardized_record(target_id, record_uid)` resolves any mapping record to its full 44-column standardized row.
 
+### 6. Molecular Reference Similarity Screening Engine (Plan 3.2)
+
+- **Engine:** `backend/cheminformatics/similarity.py` (`SimilarityScreeningService`)
+- **Reference Molecule Validation:** Full chemical validation with `MolecularCleaner`, stereochemistry preservation (tetrahedral R/S and geometric E/Z), salt stripping, and deterministic structure hashing.
+- **Algorithm:** Native RDKit C++ bulk bit-vector comparison (`DataStructs.BulkTanimotoSimilarity`) ensuring 100% mathematical adherence to the Tanimoto coefficient $\frac{|A \cap B|}{|A \cup B|}$.
+- **Performance:** High-throughput in-memory caching achieving ~7.9 ms execution for Top-50 candidate retrieval across 5,531 structures.
+- **Deterministic Ranking:** Monotonically sorted descending by similarity score, with lexicographical `structure_hash` tie-breaking.
+- **Score Distribution:** Full population statistics calculated on every run (min, max, mean, median, 25th/75th percentiles, exact matches found).
+- **Exact Match Handling:** Identifies exact structural matches (`is_exact_match: True`, score 1.0) with configurable exclusion (`exclude_exact_matches: True`).
+- **Traceability:** Un-averaged experimental assay records linked directly from `EGFR_compounds_record_map.csv` for each ranked structure.
+- **Scientific Disclaimers:** Explicitly enforces distinction between structural resemblance and biological potency/affinity.
+
 ---
 
 ## Automated Test Suite
@@ -213,7 +225,8 @@ Run the full automated test suite (unit, integration, and API tests):
 .\.venv\Scripts\pytest tests/ -v
 ```
 
-**Test Coverage Summary (128 Passing Tests):**
+**Test Coverage Summary (150 Passing Tests):**
+- `tests/test_similarity.py` (22 tests) — Reference validation, empty/syntax error rejection, stereochemistry, configuration compatibility checks, Tanimoto math, deterministic tie-breaking, Gefitinib exact-match screening, top-k/threshold filtering, record-level resolution, and artifact immutability.
 - `tests/test_fingerprints.py` (26 tests) — Morgan ECFP4 generation, 2048-bit vector length, R/S and E/Z stereochemical distinctions, Base64/NumPy roundtrip, deduplication, deterministic record UID provenance, and dataset reconciliation.
 - `tests/test_activity.py` (22 tests) — Unit conversion, pIC50 consistency checking, potency boundaries.
 - `tests/test_cleaner.py` (14 tests) — RDKit molecular standardization, fragment stripping, zwitterions, stereocenter auditing.

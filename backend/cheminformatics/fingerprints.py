@@ -352,22 +352,40 @@ class FingerprintService:
     def load_dataset_fingerprints(
         self,
         target_id: str,
-        name: str = "EGFR_compounds_fingerprints",
+        name: Optional[str] = None,
     ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
         """
         Load persisted fingerprints DataFrame and companion metadata.
 
         Args:
             target_id: Target identifier (e.g. 'egfr').
-            name: Fingerprint run identifier.
+            name: Optional fingerprint run identifier. If None, dynamically resolves.
 
         Returns:
             Tuple[pd.DataFrame, Dict[str, Any]]: Fingerprints DataFrame and metadata dictionary.
         """
         clean_target = target_id.strip().lower()
-        df = self.storage.load_fingerprints(clean_target, name)
-        meta = self.storage.load_metadata("fingerprints", clean_target, name)
-        return df, meta
+        if name is not None:
+            df = self.storage.load_fingerprints(clean_target, name)
+            meta = self.storage.load_metadata("fingerprints", clean_target, name)
+            return df, meta
+
+        # Dynamic fallback for standard dataset names
+        candidates = [
+            f"{clean_target.upper()}_compounds_fingerprints",
+            f"{clean_target}_compounds_fingerprints",
+            f"{clean_target}_fingerprints",
+        ]
+        last_err: Optional[Exception] = None
+        for cand in candidates:
+            try:
+                df = self.storage.load_fingerprints(clean_target, cand)
+                meta = self.storage.load_metadata("fingerprints", clean_target, cand)
+                return df, meta
+            except FileNotFoundError as err:
+                last_err = err
+
+        raise last_err or FileNotFoundError(f"Fingerprints not found for target '{clean_target}'.")
 
     def get_bitvect_by_hash(
         self,
@@ -399,7 +417,7 @@ class FingerprintService:
     def get_bitvect_map(
         self,
         target_id: str,
-        name: str = "EGFR_compounds_fingerprints",
+        name: Optional[str] = None,
     ) -> Dict[str, DataStructs.ExplicitBitVect]:
         """
         Load and reconstruct a dictionary of {structure_hash: ExplicitBitVect} for all unique structures.
@@ -569,22 +587,39 @@ class FingerprintService:
     def load_record_structure_mapping(
         self,
         target_id: str,
-        name: str = "EGFR_compounds_record_map",
+        name: Optional[str] = None,
     ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
         """
         Load the persisted record-to-structure mapping artifact and metadata.
 
         Args:
             target_id: Target identifier.
-            name: Mapping artifact name.
+            name: Optional mapping artifact name.
 
         Returns:
             Tuple[pd.DataFrame, Dict[str, Any]]: Mapping DataFrame and metadata dictionary.
         """
         clean_target = target_id.strip().lower()
-        df = self.storage.load_fingerprints(clean_target, name)
-        meta = self.storage.load_metadata("fingerprints", clean_target, name)
-        return df, meta
+        if name is not None:
+            df = self.storage.load_fingerprints(clean_target, name)
+            meta = self.storage.load_metadata("fingerprints", clean_target, name)
+            return df, meta
+
+        candidates = [
+            f"{clean_target.upper()}_compounds_record_map",
+            f"{clean_target}_compounds_record_map",
+            f"{clean_target}_record_map",
+        ]
+        last_err: Optional[Exception] = None
+        for cand in candidates:
+            try:
+                df = self.storage.load_fingerprints(clean_target, cand)
+                meta = self.storage.load_metadata("fingerprints", clean_target, cand)
+                return df, meta
+            except FileNotFoundError as err:
+                last_err = err
+
+        raise last_err or FileNotFoundError(f"Record mapping not found for target '{clean_target}'.")
 
     def resolve_standardized_record(
         self,

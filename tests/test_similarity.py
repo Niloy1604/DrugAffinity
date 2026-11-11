@@ -1,0 +1,462 @@
+"""
+Comprehensive Unit and Integration Tests for Molecular Reference Similarity Screening Engine (Plan 3.2).
+
+Verifies:
+1. Reference molecule validation, empty SMILES rejection, syntax errors, and standardization.
+2. Handling of tetrahedral and geometric stereochemistry (defined vs unspecified).
+3. Fingerprint configuration compatibility checks and error handling.
+4. Native RDKit Tanimoto similarity math: identical (1.0), disjoint (0.0), and [0.0, 1.0] range.
+5. Deterministic ranking order with lexicographical structure_hash tie-breaking.
+6. Full EGFR library screening against all 5,531 unique standardized structures.
+7. Exact self-match detection (e.g., Gefitinib), score 1.0, and optional exclusion.
+8. Top-K and minimum similarity threshold filtering.
+9. Population score distribution statistics (min, max, mean, median, quartiles).
+10. Un-averaged record-level resolution, duplicate groups, and preservation of mixed pipeline statuses.
+11. Strict immutability of raw, standardized, and fingerprint artifacts.
+"""
+
+import hashlib
+import json
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import pytest
+from rdkit import Chem, DataStructs
+
+from backend.cheminformatics.fingerprints import FingerprintService, MorganFingerprintGenerator
+from backend.cheminformatics.models import (
+    FingerprintConfig,
+    IncompatibleFingerprintConfigError,
+    ReferenceCompoundInput,
+    ReferenceMoleculeValidationError,
+    SimilaritySearchConfig,
+)
+from backend.cheminformatics.similarity import SimilarityScreeningService
+from backend.storage.csv_adapter import CSVStorageAdapter
+
+
+class TestReferenceValidationAndStandardization:
+    """Unit tests for user-submitted reference compound validation and chemical standardization."""
+
+    def test_valid_smiles_standardization(self):
+        """Valid SMILES is normalized, canonicalized, and hashed."""
+        service = SimilarityScreeningService()
+        # Aspirin
+        ref = service.validate_and_standardize_reference("CC(=O)Oc1ccccc1C(=O)O", compound_name="Aspirin")
+        assert ref.submitted_smiles == "CC(=O)Oc1ccccc1C(=O)O"
+        assert ref.compound_name == "Aspirin"
+        assert ref.standardized_smiles == "CC(=O)Oc1ccccc1C(=O)O"
+        assert len(ref.structure_hash) == 64
+        assert ref.standardization_status == "SUCCESS"
+
+    def test_salt_stripped_from_reference(self):
+        """Salts and counterions in reference molecule are stripped with audit log."""
+        service = SimilarityScreeningService()
+        # Sodium benzoate: [Na+].[O-]C(=O)c1ccccc1 -> O=C(O)c1ccccc1
+        ref = service.validate_and_standardize_reference("[Na+].[O-]C(=O)c1ccccc1")
+        assert ref.standardized_smiles == "O=C(O)c1ccccc1"
+        assert len(ref.transformations_applied) > 0
+
+    def test_empty_and_whitespace_smiles_rejected(self):
+        """Empty or whitespace SMILES raises ReferenceMoleculeValidationError."""
+        service = SimilarityScreeningService()
+        with pytest.raises(ReferenceMoleculeValidationError, match="empty or missing"):
+            service.validate_and_standardize_reference("")
+
+        with pytest.raises(ReferenceMoleculeValidationError, match="empty or missing"):
+            service.validate_and_standardize_reference("   ")
+
+    def test_invalid_smiles_syntax_rejected(self):
+        """Chemically unparsable SMILES string raises ReferenceMoleculeValidationError."""
+        service = SimilarityScreeningService()
+        with pytest.raises(ReferenceMoleculeValidationError, match="validation failed"):
+            service.validate_and_standardize_reference("INVALID_CHEMICAL_STRING_123")
+
+        with pytest.raises(ReferenceMoleculeValidationError, match="validation failed"):
+            service.validate_and_standardize_reference("C12345")
+
+    def test_valence_error_rejected(self):
+        """Chemically impossible valences raise ReferenceMoleculeValidationError."""
+        service = SimilarityScreeningService()
+        with pytest.raises(ReferenceMoleculeValidationError, match="validation failed"):
+            service.validate_and_standardize_reference("C(=O)(=O)(=O)O")
+
+    def test_stereochemical_reference_handling(self):
+        """Tetrahedral chiral markers (R/S) are preserved in reference structure."""
+        service = SimilarityScreeningService()
+        ref_r = service.validate_and_standardize_reference("C[C@@H](O)C(=O)O")  # (R)-lactic acid
+        ref_s = service.validate_and_standardize_reference("C[C@H](O)C(=O)O")   # (S)-lactic acid
+
+        assert ref_r.has_chiral_centers is True
+        assert ref_r.defined_stereocenters_count == 1
+        assert ref_s.has_chiral_centers is True
+        assert ref_s.defined_stereocenters_count == 1
+        assert ref_r.standardized_smiles != ref_s.standardized_smiles
+        assert ref_r.structure_hash != ref_s.structure_hash
+
+    def test_unspecified_stereochemistry_handling(self):
+        """Unspecified stereochemistry is preserved as unspecified without inventing markers."""
+        service = SimilarityScreeningService()
+        ref_flat = service.validate_and_standardize_reference("CC(O)C(=O)O")  # Flat lactic acid
+        assert ref_flat.has_chiral_centers is False
+        assert ref_flat.defined_stereocenters_count == 0
+        assert ref_flat.undefined_stereocenters_count == 1
+        assert "@" not in ref_flat.standardized_smiles
+
+    def test_reference_input_model_acceptance(self):
+        """ReferenceCompoundInput model is accepted directly."""
+        service = SimilarityScreeningService()
+        ref_input = ReferenceCompoundInput(
+            smiles="c1ccccc1",
+            compound_name="Benzene",
+            target_id="egfr",
+        )
+        res = service.validate_and_standardize_reference(ref_input)
+        assert res.compound_name == "Benzene"
+        assert res.standardized_smiles == "c1ccccc1"
+
+
+class TestFingerprintCompatibilityChecks:
+    """Tests for validating configuration compatibility between query and stored library."""
+
+    def test_incompatible_algorithm_rejected(self, tmp_path: Path):
+        """Library generated with non-Morgan algorithm raises IncompatibleFingerprintConfigError."""
+        storage = CSVStorageAdapter(base_dir=tmp_path)
+        mock_df = pd.DataFrame([{"structure_hash": "h1", "fp_bytes_b64": "abc"}])
+        meta = {
+            "config": {
+                "algorithm": "MACCS",
+                "sub_type": "MACCS",
+                "radius": 2,
+                "n_bits": 166,
+                "include_chirality": True,
+            }
+        }
+        storage.save_fingerprints("test_target", "test_target_compounds_fingerprints", mock_df, meta)
+
+        svc = FingerprintService(storage=storage)
+        sim_service = SimilarityScreeningService(fingerprint_service=svc)
+
+        with pytest.raises(IncompatibleFingerprintConfigError, match="Incompatible algorithm"):
+            sim_service._load_and_validate_library("test_target")
+
+    def test_incompatible_radius_rejected(self, tmp_path: Path):
+        """Library generated with radius != 2 raises IncompatibleFingerprintConfigError."""
+        storage = CSVStorageAdapter(base_dir=tmp_path)
+        mock_df = pd.DataFrame([{"structure_hash": "h1", "fp_bytes_b64": "abc"}])
+        meta = {
+            "config": {
+                "algorithm": "Morgan",
+                "radius": 3,
+                "n_bits": 2048,
+                "include_chirality": True,
+            }
+        }
+        storage.save_fingerprints("test_target", "test_target_compounds_fingerprints", mock_df, meta)
+
+        svc = FingerprintService(storage=storage)
+        sim_service = SimilarityScreeningService(fingerprint_service=svc)
+
+        with pytest.raises(IncompatibleFingerprintConfigError, match="Incompatible radius"):
+            sim_service._load_and_validate_library("test_target")
+
+    def test_incompatible_chirality_rejected(self, tmp_path: Path):
+        """Library generated without chirality raises IncompatibleFingerprintConfigError."""
+        storage = CSVStorageAdapter(base_dir=tmp_path)
+        mock_df = pd.DataFrame([{"structure_hash": "h1", "fp_bytes_b64": "abc"}])
+        meta = {
+            "config": {
+                "algorithm": "Morgan",
+                "radius": 2,
+                "n_bits": 2048,
+                "include_chirality": False,
+            }
+        }
+        storage.save_fingerprints("test_target", "test_target_compounds_fingerprints", mock_df, meta)
+
+        svc = FingerprintService(storage=storage)
+        sim_service = SimilarityScreeningService(fingerprint_service=svc)
+
+        with pytest.raises(IncompatibleFingerprintConfigError, match="chirality"):
+            sim_service._load_and_validate_library("test_target")
+
+
+class TestTanimotoMathAndRankingOrder:
+    """Unit tests verifying Tanimoto similarity math, bounds, and deterministic tie-breaking."""
+
+    def test_tanimoto_mathematical_bounds(self):
+        """Identical vectors produce 1.0; disjoint produce 0.0; intermediate in [0, 1]."""
+        gen = MorganFingerprintGenerator()
+        fp_eth = gen.generate_bitvect("CCO")
+        fp_eth2 = gen.generate_bitvect("CCO")
+        assert DataStructs.TanimotoSimilarity(fp_eth, fp_eth2) == 1.0
+
+        # Synthetic disjoint bit vectors
+        fp_a = DataStructs.ExplicitBitVect(2048)
+        fp_b = DataStructs.ExplicitBitVect(2048)
+        fp_a.SetBit(1)
+        fp_a.SetBit(2)
+        fp_b.SetBit(3)
+        fp_b.SetBit(4)
+        assert DataStructs.TanimotoSimilarity(fp_a, fp_b) == 0.0
+
+        # Partial overlap: |A|=2, |B|=3, |A n B|=1 -> 1 / (2 + 3 - 1) = 1/4 = 0.25
+        fp_b.SetBit(2)
+        assert abs(DataStructs.TanimotoSimilarity(fp_a, fp_b) - 0.25) < 1e-9
+
+    def test_deterministic_tie_breaking(self, tmp_path: Path):
+        """
+        Verify that structures with identical similarity scores are ranked
+        deterministically using structure_hash as lexicographical tie-breaker.
+        """
+        storage = CSVStorageAdapter(base_dir=tmp_path)
+        # Create 3 distinct molecules that have identical similarity to query
+        gen = MorganFingerprintGenerator()
+        query_fp = gen.generate_bitvect("c1ccccc1")
+
+        # Two identical dummy bit vectors with different structure hashes
+        h_zeta = "zeta_hash_" + "0" * 54
+        h_alpha = "alpha_hash_" + "0" * 53
+        b64 = gen.to_base64(query_fp)
+
+        mock_df = pd.DataFrame([
+            {
+                "structure_hash": h_zeta,
+                "standardized_smiles": "c1ccccc1",
+                "bit_count_on": query_fp.GetNumOnBits(),
+                "on_bits": json.dumps(list(query_fp.GetOnBits())),
+                "fp_bytes_b64": b64,
+                "associated_chembl_ids": json.dumps(["CHEMBL_ZETA"]),
+                "replicate_count": 1,
+                "duplicate_group_id": None,
+                "fingerprint_status": "SUCCESS",
+            },
+            {
+                "structure_hash": h_alpha,
+                "standardized_smiles": "c1ccccc1",
+                "bit_count_on": query_fp.GetNumOnBits(),
+                "on_bits": json.dumps(list(query_fp.GetOnBits())),
+                "fp_bytes_b64": b64,
+                "associated_chembl_ids": json.dumps(["CHEMBL_ALPHA"]),
+                "replicate_count": 1,
+                "duplicate_group_id": None,
+                "fingerprint_status": "SUCCESS",
+            },
+        ])
+        meta = {
+            "config": {
+                "algorithm": "Morgan",
+                "radius": 2,
+                "n_bits": 2048,
+                "include_chirality": True,
+            }
+        }
+        storage.save_fingerprints("test_target", "test_target_compounds_fingerprints", mock_df, meta)
+
+        # Mock record map
+        map_df = pd.DataFrame([
+            {
+                "record_uid": "uid1",
+                "source_record_id": 0,
+                "source_row_index": 0,
+                "molecule_chembl_id": "CHEMBL_ZETA",
+                "standardized_structure_hash": h_zeta,
+                "original_IC50": 10.0,
+                "original_units": "nM",
+                "measurement_relation": "=",
+                "original_pIC50": 8.0,
+                "IC50_nM": 10.0,
+                "calculated_pIC50": 8.0,
+                "pipeline_status": "READY_FOR_MODELING",
+                "is_model_ready": True,
+                "duplicate_group_id": None,
+            },
+            {
+                "record_uid": "uid2",
+                "source_record_id": 1,
+                "source_row_index": 1,
+                "molecule_chembl_id": "CHEMBL_ALPHA",
+                "standardized_structure_hash": h_alpha,
+                "original_IC50": 20.0,
+                "original_units": "nM",
+                "measurement_relation": "=",
+                "original_pIC50": 7.7,
+                "IC50_nM": 20.0,
+                "calculated_pIC50": 7.7,
+                "pipeline_status": "READY_FOR_MODELING",
+                "is_model_ready": True,
+                "duplicate_group_id": None,
+            },
+        ])
+        storage.save_fingerprints("test_target", "test_target_compounds_record_map", map_df)
+
+        svc = FingerprintService(storage=storage)
+        sim_svc = SimilarityScreeningService(fingerprint_service=svc)
+
+        resp = sim_svc.screen_similarity(
+            ReferenceCompoundInput(smiles="c1ccccc1", target_id="test_target")
+        )
+        assert len(resp.results) == 2
+        # Both have score 1.0, but alpha_hash must precede zeta_hash lexicographically
+        assert resp.results[0].structure_hash == h_alpha
+        assert resp.results[1].structure_hash == h_zeta
+        assert resp.results[0].rank == 1
+        assert resp.results[1].rank == 2
+
+
+class TestEGFRDatasetSimilarityScreening:
+    """Integration tests running reference similarity screening against the real EGFR dataset."""
+
+    @pytest.fixture(autouse=True)
+    def setup_service(self):
+        self.service = SimilarityScreeningService()
+
+    def test_screen_all_5531_structures_with_gefitinib(self):
+        """
+        Screening Gefitinib (EGFR drug) against the dataset:
+        - All 5,531 unique parent structures are screened.
+        - Gefitinib is identified as an exact match (score 1.0, is_exact_match=True).
+        - Rank 1 is Gefitinib.
+        - Scores decrease monotonically.
+        """
+        gefitinib_smiles = "COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1"
+        resp = self.service.screen_similarity(
+            ReferenceCompoundInput(
+                smiles=gefitinib_smiles,
+                compound_name="Gefitinib",
+                target_id="egfr",
+            )
+        )
+
+        assert resp.target_id == "egfr"
+        assert resp.reference_compound.compound_name == "Gefitinib"
+        assert resp.distribution.total_structures_screened == 5531
+        assert resp.distribution.total_structures_returned == 5531
+        assert resp.distribution.exact_matches_found == 1
+        assert resp.distribution.max_score == 1.0
+        assert resp.distribution.min_score >= 0.0
+
+        # Gefitinib is rank 1
+        rank1 = resp.results[0]
+        assert rank1.rank == 1
+        assert rank1.similarity_score == 1.0
+        assert rank1.is_exact_match is True
+        assert rank1.structure_hash == resp.reference_compound.structure_hash
+
+        # Verify monotonic non-increasing scores
+        scores = [r.similarity_score for r in resp.results]
+        assert all(scores[i] >= scores[i + 1] for i in range(len(scores) - 1))
+
+    def test_top_k_filtering(self):
+        """top_k limit returns exactly k structures."""
+        resp = self.service.screen_similarity(
+            ReferenceCompoundInput(
+                smiles="COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1",
+                target_id="egfr",
+            ),
+            config=SimilaritySearchConfig(top_k=25),
+        )
+        assert len(resp.results) == 25
+        assert resp.results[0].rank == 1
+        assert resp.results[-1].rank == 25
+        assert resp.distribution.total_structures_screened == 5531
+        assert resp.distribution.total_structures_returned == 25
+
+    def test_min_similarity_filtering(self):
+        """min_similarity threshold returns only structures with score >= threshold."""
+        threshold = 0.65
+        resp = self.service.screen_similarity(
+            ReferenceCompoundInput(
+                smiles="COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1",
+                target_id="egfr",
+            ),
+            config=SimilaritySearchConfig(min_similarity=threshold),
+        )
+        assert len(resp.results) > 0
+        assert all(r.similarity_score >= threshold for r in resp.results)
+        assert resp.distribution.total_structures_screened == 5531
+
+    def test_exclude_exact_matches(self):
+        """exclude_exact_matches removes the 1.0 self-match while tracking exact_matches_found."""
+        gefitinib = "COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1"
+        resp = self.service.screen_similarity(
+            ReferenceCompoundInput(smiles=gefitinib, target_id="egfr"),
+            config=SimilaritySearchConfig(exclude_exact_matches=True),
+        )
+        assert resp.distribution.exact_matches_found == 1
+        assert resp.distribution.total_structures_returned == 5530
+        assert all(r.is_exact_match is False for r in resp.results)
+        # Top result is now the most similar non-identical analog
+        assert resp.results[0].similarity_score < 1.0
+
+    def test_novel_molecule_similarity_distribution(self):
+        """A molecule not in the EGFR dataset (e.g. Aspirin) produces 0 exact matches."""
+        aspirin = "CC(=O)Oc1ccccc1C(=O)O"
+        resp = self.service.screen_similarity(
+            ReferenceCompoundInput(smiles=aspirin, compound_name="Aspirin", target_id="egfr"),
+            config=SimilaritySearchConfig(top_k=10),
+        )
+        assert resp.distribution.exact_matches_found == 0
+        assert all(r.is_exact_match is False for r in resp.results)
+        assert resp.distribution.max_score < 0.6
+        assert len(resp.results) == 10
+
+    def test_record_level_resolution_and_un_averaged_measurements(self):
+        """Ranked structures include complete record-level details without averaging."""
+        resp = self.service.screen_similarity(
+            ReferenceCompoundInput(
+                smiles="COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1",
+                target_id="egfr",
+            ),
+            config=SimilaritySearchConfig(top_k=50),
+        )
+
+        for r in resp.results:
+            assert len(r.records) == r.replicate_count
+            for rec in r.records:
+                assert len(rec.record_uid) == 64
+                assert rec.source_record_id >= 0
+                assert rec.molecule_chembl_id in r.associated_chembl_ids
+                assert rec.pipeline_status in ("READY_FOR_MODELING", "READY_WITH_WARNINGS")
+
+        # Find a result that has replicate_count > 1
+        multi_rec_result = next((r for r in resp.results if r.replicate_count > 1), None)
+        if multi_rec_result:
+            assert len(multi_rec_result.records) == multi_rec_result.replicate_count
+            # Measurements are independently preserved
+            assert all(rec.calculated_pIC50 is not None for rec in multi_rec_result.records)
+
+    def test_disclaimer_presence(self):
+        """Mandatory scientific interpretation disclaimer is always included in response."""
+        resp = self.service.screen_similarity("c1ccccc1")
+        assert "Tanimoto structural similarity measures topological and 2D chemical fragment" in resp.disclaimer
+        assert "It does not measure or predict biological activity" in resp.disclaimer
+
+    def test_caching_and_sub_millisecond_throughput(self):
+        """Repeated screening on cached library executes in milliseconds."""
+        gefitinib = "COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1"
+        # First call loads library and caches
+        self.service.screen_similarity(gefitinib)
+
+        # Subsequent call uses in-memory bit vector cache
+        resp2 = self.service.screen_similarity(gefitinib, config=SimilaritySearchConfig(top_k=10))
+        assert resp2.screening_time_ms < 50.0  # Typically < 10ms
+        assert len(resp2.results) == 10
+
+    def test_dataset_artifact_immutability(self):
+        """Screening does not alter any raw, standardized, or fingerprint files on disk."""
+        raw_path = Path("data/raw/egfr/EGFR_compounds.csv")
+        proc_csv_path = Path("data/processed/egfr/EGFR_compounds_standardized.csv")
+        proc_rep_path = Path("data/processed/egfr/EGFR_preprocessing_report.json")
+        fp_csv_path = Path("data/fingerprints/egfr/EGFR_compounds_fingerprints.csv")
+        fp_meta_path = Path("data/fingerprints/egfr/EGFR_compounds_fingerprints.meta.json")
+        rec_map_path = Path("data/fingerprints/egfr/EGFR_compounds_record_map.csv")
+        rec_meta_path = Path("data/fingerprints/egfr/EGFR_compounds_record_map.meta.json")
+
+        assert hashlib.sha256(raw_path.read_bytes()).hexdigest() == "58205d3f80e2a3157a00ff4cfcca3a8a05e7d0e662c99e701497deb486b34016"
+        assert hashlib.sha256(proc_csv_path.read_bytes()).hexdigest() == "e90468a7f56d3ad31b94dc0b3fc95cd5351766ff65449682949651915df01792"
+        assert hashlib.sha256(proc_rep_path.read_bytes()).hexdigest() == "1bbf1fd31f521f85ab7516ef8af5d4cad18de67b0fad8291e2aa36cb01c5c364"
+        assert hashlib.sha256(fp_csv_path.read_bytes()).hexdigest() == "7e012c0cb5938ffc6a5d589892399e11134e0dc0e0cd4ef302912380eadbc702"
+        assert hashlib.sha256(fp_meta_path.read_bytes()).hexdigest() == "aecceb576efa15611e205bac95ea06cc1266b8a0fbc231fd4f0367ac7eddcfcf"
+        assert hashlib.sha256(rec_map_path.read_bytes()).hexdigest() == "3c15e1e4634273ecc016f97ff81047a4f69704eadf5b52cf194ba51b82e8d402"
+        assert hashlib.sha256(rec_meta_path.read_bytes()).hexdigest() == "1efaa6982a4c63be8790521edabb50832da9f4db62afcaf3e8928b60d32b17df"

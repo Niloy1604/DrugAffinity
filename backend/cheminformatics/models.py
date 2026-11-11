@@ -191,3 +191,294 @@ class FingerprintDatasetSummary(BaseModel):
         description="Relative storage path of serialized fingerprint artifact",
     )
 
+
+# =============================================================================
+# Similarity Screening Models (Plan 3.2)
+# =============================================================================
+
+class ReferenceMoleculeValidationError(ValueError):
+    """Raised when reference molecule SMILES parsing or standardization fails."""
+    pass
+
+
+class IncompatibleFingerprintConfigError(ValueError):
+    """Raised when stored fingerprint configuration is incompatible with reference generator."""
+    pass
+
+
+class ReferenceCompoundInput(BaseModel):
+    """
+    Input model for specifying a reference compound for similarity screening.
+    """
+
+    smiles: str = Field(
+        ...,
+        description="SMILES string of the reference molecule",
+    )
+    compound_name: Optional[str] = Field(
+        default=None,
+        description="Human-readable reference name or identifier (e.g. 'Gefitinib')",
+    )
+    target_id: str = Field(
+        default="egfr",
+        description="Target library to screen against (defaults to 'egfr')",
+    )
+
+
+class StandardizedReferenceCompound(BaseModel):
+    """
+    Scientifically standardized representation of the user-provided reference compound.
+    """
+
+    submitted_smiles: str = Field(
+        ...,
+        description="Original unstandardized SMILES submitted by the user",
+    )
+    canonical_smiles: str = Field(
+        ...,
+        description="Canonical SMILES of raw input before standardization",
+    )
+    standardized_smiles: str = Field(
+        ...,
+        description="Standardized canonical isomeric SMILES used for fingerprint generation",
+    )
+    structure_hash: str = Field(
+        ...,
+        description="64-character SHA-256 hash of the standardized canonical isomeric SMILES",
+    )
+    compound_name: Optional[str] = Field(
+        default=None,
+        description="Reference compound name if provided",
+    )
+    has_chiral_centers: bool = Field(
+        default=False,
+        description="Whether molecule possesses defined or undefined tetrahedral stereocenters",
+    )
+    defined_stereocenters_count: int = Field(
+        default=0,
+        description="Number of defined tetrahedral stereocenters (R/S)",
+    )
+    undefined_stereocenters_count: int = Field(
+        default=0,
+        description="Number of undefined tetrahedral stereocenters",
+    )
+    has_geometric_stereocenters: bool = Field(
+        default=False,
+        description="Whether molecule possesses double bonds with defined E/Z stereochemistry",
+    )
+    geometric_stereocenters_count: int = Field(
+        default=0,
+        description="Number of double bonds with defined E/Z stereochemistry",
+    )
+    undefined_geometric_stereocenters_count: int = Field(
+        default=0,
+        description="Number of stereogenic double bonds with unspecified geometry",
+    )
+    transformations_applied: List[Dict[str, Any]] = Field(
+        default_factory=list,
+        description="Log of standardization transformations applied (e.g. salt stripping, neutralization)",
+    )
+    standardization_status: str = Field(
+        default="SUCCESS",
+        description="Preprocessing standardization status",
+    )
+
+
+class SimilaritySearchConfig(BaseModel):
+    """
+    Search parameters controlling similarity screening output and filtering.
+    """
+
+    top_k: Optional[int] = Field(
+        default=None,
+        ge=1,
+        description="Optional limit on number of top-ranking results returned",
+    )
+    min_similarity: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description="Optional minimum Tanimoto similarity threshold (inclusive)",
+    )
+    exclude_exact_matches: bool = Field(
+        default=False,
+        description="Whether to exclude exact structural matches (Tanimoto == 1.0 and identical hash)",
+    )
+
+
+class SimilarityRecordDetail(BaseModel):
+    """
+    Experimental assay record associated with a ranked chemical structure.
+    Preserves exact un-averaged measurements, provenance identifiers, and pipeline status.
+    """
+
+    record_uid: str = Field(
+        ...,
+        description="Dataset-version-scoped deterministic SHA-256 record identifier",
+    )
+    source_record_id: int = Field(
+        ...,
+        description="Original row index from source dataset",
+    )
+    molecule_chembl_id: str = Field(
+        ...,
+        description="ChEMBL compound identifier",
+    )
+    original_IC50: Optional[float] = Field(
+        default=None,
+        description="Original experimental IC50 value before unit harmonization",
+    )
+    original_units: Optional[str] = Field(
+        default=None,
+        description="Original measurement units (e.g. nM, uM)",
+    )
+    measurement_relation: Optional[str] = Field(
+        default=None,
+        description="Measurement qualifier (e.g. '=', '<', '>')",
+    )
+    original_pIC50: Optional[float] = Field(
+        default=None,
+        description="Original reported pIC50 value",
+    )
+    IC50_nM: Optional[float] = Field(
+        default=None,
+        description="Harmonized IC50 measurement in nM",
+    )
+    calculated_pIC50: Optional[float] = Field(
+        default=None,
+        description="Calculated pIC50 value (-log10(M))",
+    )
+    pipeline_status: str = Field(
+        ...,
+        description="Preprocessing status for this experimental record",
+    )
+    is_model_ready: bool = Field(
+        ...,
+        description="Whether this experimental record meets strict modeling eligibility criteria",
+    )
+    duplicate_group_id: Optional[str] = Field(
+        default=None,
+        description="Duplicate structure group identifier if applicable",
+    )
+
+
+class RankedStructureResult(BaseModel):
+    """
+    An individual unique standardized structure ranked by Tanimoto similarity to the reference.
+    """
+
+    rank: int = Field(
+        ...,
+        ge=1,
+        description="Deterministic 1-based rank order (sorted descending by similarity, then structure_hash)",
+    )
+    structure_hash: str = Field(
+        ...,
+        description="64-character SHA-256 hash of standardized canonical isomeric SMILES",
+    )
+    standardized_smiles: str = Field(
+        ...,
+        description="Standardized canonical isomeric SMILES of target structure",
+    )
+    similarity_score: float = Field(
+        ...,
+        ge=0.0,
+        le=1.0,
+        description="Exact unrounded Tanimoto similarity coefficient in [0.0, 1.0]",
+    )
+    is_exact_match: bool = Field(
+        default=False,
+        description="True if structure is an exact structural match to the reference (similarity 1.0 and identical hash)",
+    )
+    fingerprint_status: str = Field(
+        default="SUCCESS",
+        description="Fingerprint generation status in stored library",
+    )
+    replicate_count: int = Field(
+        ...,
+        ge=1,
+        description="Number of experimental assay records associated with this structure",
+    )
+    associated_chembl_ids: List[str] = Field(
+        default_factory=list,
+        description="List of ChEMBL compound identifiers associated with this parent structure",
+    )
+    duplicate_group_id: Optional[str] = Field(
+        default=None,
+        description="Duplicate group identifier if this structure has multiple experimental measurements",
+    )
+    records: List[SimilarityRecordDetail] = Field(
+        default_factory=list,
+        description="List of individual experimental assay records associated with this structure",
+    )
+
+
+class SimilarityDistributionSummary(BaseModel):
+    """
+    Statistical summary of the complete similarity score distribution across the library.
+    """
+
+    total_structures_screened: int = Field(
+        ...,
+        description="Total unique chemical structures screened in target library",
+    )
+    total_structures_returned: int = Field(
+        ...,
+        description="Total unique chemical structures returned after filtering",
+    )
+    exact_matches_found: int = Field(
+        ...,
+        description="Number of exact structural matches identified in library",
+    )
+    min_score: float = Field(..., description="Minimum Tanimoto similarity score across library")
+    max_score: float = Field(..., description="Maximum Tanimoto similarity score across library")
+    mean_score: float = Field(..., description="Mean Tanimoto similarity score across library")
+    median_score: float = Field(..., description="Median (50th percentile) Tanimoto similarity score")
+    q25_score: float = Field(..., description="25th percentile (Q1) Tanimoto similarity score")
+    q75_score: float = Field(..., description="75th percentile (Q3) Tanimoto similarity score")
+
+
+class SimilarityScreeningResponse(BaseModel):
+    """
+    Complete response model for a molecular reference similarity screening run.
+    """
+
+    target_id: str = Field(..., description="Target library identifier (e.g. 'egfr')")
+    reference_compound: StandardizedReferenceCompound = Field(
+        ...,
+        description="Standardized reference compound representation and metadata",
+    )
+    fingerprint_config: FingerprintConfig = Field(
+        ...,
+        description="Fingerprint generator configuration used for screening",
+    )
+    search_config: SimilaritySearchConfig = Field(
+        ...,
+        description="Search and filtering parameters applied to this run",
+    )
+    distribution: SimilarityDistributionSummary = Field(
+        ...,
+        description="Statistical summary of the complete score distribution across all screened structures",
+    )
+    results: List[RankedStructureResult] = Field(
+        default_factory=list,
+        description="Ranked chemical structures with similarity scores and associated experimental records",
+    )
+    disclaimer: str = Field(
+        default=(
+            "Tanimoto structural similarity measures topological and 2D chemical fragment resemblance "
+            "based on Morgan/ECFP4 fingerprints. It does not measure or predict biological activity, "
+            "binding affinity (IC50/pIC50), selectivity, or clinical efficacy."
+        ),
+        description="Mandatory scientific interpretation guideline",
+    )
+    execution_timestamp: str = Field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat(),
+        description="ISO 8601 execution timestamp",
+    )
+    screening_time_ms: float = Field(
+        ...,
+        ge=0.0,
+        description="Elapsed execution time for similarity computation and ranking in milliseconds",
+    )
+
