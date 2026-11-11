@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-11T22:55:00+05:30
+updated: 2026-11-12T01:30:00+05:30
 ---
 
 # Project State
@@ -7,34 +7,34 @@ updated: 2026-11-11T22:55:00+05:30
 ## Current Position
 
 **Milestone:** v1.0 — Python Backend & ML Pipeline
-**Phase:** 2 - Scientific Preprocessing, Structure Standardization & Activity Validation
-**Status:** executing
-**Plan:** Plan 2.3 Complete; Plan 2.4 Ready
+**Phase:** 2 - Scientific Preprocessing, Structure Standardization & Activity Validation (Complete)
+**Status:** awaiting_review
+**Plan:** Plan 2.4 Complete; Phase 2 Fully Finished; Ready for Phase 3 Authorization
 
 ## Last Action
 
-Completed Plan 2.3 (EGFR Full Dataset Preprocessing & Duplicate Structure Audit):
-1. Implemented `backend/preprocessing/pipeline.py` (`PreprocessingPipeline`) connecting `MolecularCleaner`, `ActivityHarmonizer`, and atomic persistence.
-2. Implemented `BaseActivityHandler`, `IC50Handler`, and `ActivityHandlerRegistry` in `backend/preprocessing/activity.py` establishing extensible architecture for future endpoints ($K_i, K_d, \text{EC}_{50}$) while restricting current execution strictly to $\text{IC}_{50}$.
-3. Executed preprocessing on all 5,568 raw EGFR records (`data/raw/egfr/EGFR_compounds.csv`):
-   - Input records: 5,568 | Output records: 5,568 (100% row preservation).
-   - Structure valid: 5,568 (0 failed).
-   - Model-ready: 5,568 (5,446 `READY_FOR_MODELING`, 122 `READY_WITH_WARNINGS`).
-   - Unique standardized parent structures: 5,531.
-   - Duplicate parent structure groups: 37 (accounting for 74 records, 2 replicates each).
-   - Duplicate variance screening: 29 pairs Low Variation ($\le 3\times$), 6 pairs Moderate Variation ($3\times-10\times$), 2 pairs Substantial Discrepancy ($> 10\times$).
-   - Replicate measurements preserved without averaging.
-   - Stereochemistry audited: 1,267 potential, 759 defined, 508 undefined, 896 geometric $E/Z$.
-4. Generated output artifacts:
-   - `data/processed/egfr/EGFR_compounds_standardized.csv` (2,848.38 KB).
-   - `data/processed/egfr/EGFR_preprocessing_report.json` (4.27 KB).
-5. Verified 100% raw file immutability post-execution (`SHA-256: 58205d3f80e2a3157a00ff4cfcca3a8a05e7d0e662c99e701497deb486b34016`).
-6. Full test suite: 80/80 tests passing (0 failures).
+Completed Plan 2.4 (Dataset Preprocessing API Endpoints & Preprocessing Report):
+1. Created Pydantic response models in `backend/api/schemas/preprocessing.py`:
+   - `PreprocessingStatusResponse`: target_id, dataset_identifier, source_dataset, processing_status, record counts (input, processed, model-ready, excluded, warning), unique standardized structures, duplicate groups, last execution timestamp, and artifact availability.
+   - `PreprocessingReportResponse`: Provenance, mathematical dataset reconciliation, stereochemistry audit, duplicate structure audit with variance screening tiers, and 7-point bioactivity distributions.
+2. Created `backend/preprocessing/service.py` (`PreprocessingService`):
+   - Target-independent artifact resolution decoupled from hardcoded paths.
+   - Dynamic extraction of actual verified statistics from stored JSON report and CSV dataset.
+3. Created `backend/api/routers/preprocessing.py`:
+   - `GET /api/preprocessing/status` (and `GET /api/preprocessing/{target_id}/status`, default `egfr`).
+   - `GET /api/preprocessing/report` (and `GET /api/preprocessing/{target_id}/report`, default `egfr`).
+   - Registered under `/api` prefix in `backend/main.py`.
+4. Authored comprehensive integration test suite `tests/test_api_preprocessing.py`:
+   - 17/17 tests passing covering success, query and path routing, record counts, stereochemistry, duplicate variance, missing reports (404), missing datasets (404), malformed reports (500), schema validation, and zero dataset mutation.
+5. Full project regression test suite: 99/99 tests passing with 0 failures.
+6. Verified complete raw and processed file immutability:
+   - Raw CSV SHA-256: `58205d3f80e2a3157a00ff4cfcca3a8a05e7d0e662c99e701497deb486b34016` (strictly unchanged).
+7. Created comprehensive platform documentation in `README.md`.
 
 ## Next Steps
 
-1. User reviews Plan 2.3 execution results and reconciliation statistics.
-2. Implement Plan 2.4: Dataset Preprocessing API Endpoints & Preprocessing Report (`/api/preprocessing/status`, `/api/preprocessing/report`).
+1. User reviews Plan 2.4 implementation report and Swagger UI verification.
+2. Await user authorization before beginning Phase 3 (Molecular Fingerprinting & User-Selected Reference Similarity Screening).
 
 ## Active Decisions
 

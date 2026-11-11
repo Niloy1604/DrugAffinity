@@ -96,3 +96,6 @@ class TestAPIEndpoints:
         assert "/health" in schema["paths"]
         assert "/api/targets" in schema["paths"]
         assert "/api/targets/{target_id}" in schema["paths"]
+        assert "/api/preprocessing/status" in schema["paths"]
+        assert "/api/preprocessing/report" in schema["paths"]
+

@@ -1,0 +1,209 @@
+# DrugAffinity — AI-Assisted Drug Discovery & Compound Matching Platform
+
+DrugAffinity is an open-source, scientifically rigorous drug discovery platform for target-specific bioactivity prediction and compound matching, benchmarked on human Epidermal Growth Factor Receptor (EGFR; UniProt P00533, ChEMBL CHEMBL203).
+
+---
+
+## Architecture & Technology Stack
+
+- **Backend Framework:** FastAPI (REST API with OpenAPI / Swagger UI at `/docs`)
+- **Cheminformatics Engine:** RDKit (`rdMolStandardize`, Morgan Fingerprints / ECFP4)
+- **Data Abstraction & Immutability:** Pluggable storage layer with atomic CSV/JSON persistence and strict raw data immutability enforcement
+- **Machine Learning (Phase 4):** Scikit-Learn Random Forest Regressor with Bemis-Murcko scaffold splitting
+- **Python Runtime:** Python 3.13 isolated virtual environment (`.venv`)
+
+---
+
+## Getting Started
+
+### 1. Prerequisites & Virtual Environment
+
+Activate the Python virtual environment:
+
+```powershell
+.\.venv\Scripts\activate
+```
+
+Install dependencies (if not already installed):
+
+```powershell
+pip install -r requirements.txt
+```
+
+### 2. Starting the FastAPI Server
+
+Launch the development server via Uvicorn:
+
+```powershell
+.\.venv\Scripts\uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+The API will be available at:
+- **Base URL:** `http://127.0.0.1:8000`
+- **Swagger UI Interactive Documentation:** `http://127.0.0.1:8000/docs`
+- **ReDoc Alternative Documentation:** `http://127.0.0.1:8000/redoc`
+- **OpenAPI Schema Specification:** `http://127.0.0.1:8000/openapi.json`
+
+---
+
+## REST API Reference
+
+### 1. Root & Discovery
+- **`GET /`**
+  - **Description:** Platform introduction and key resource links.
+  - **Response Example:**
+    ```json
+    {
+      "message": "Welcome to DrugAffinity AI-Assisted Drug Discovery API",
+      "version": "1.0.0",
+      "docs_url": "/docs",
+      "redoc_url": "/redoc",
+      "health_check": "/health",
+      "targets_url": "/api/targets",
+      "preprocessing_status_url": "/api/preprocessing/status",
+      "preprocessing_report_url": "/api/preprocessing/report"
+    }
+    ```
+
+### 2. Health Monitoring
+- **`GET /health`** & **`GET /api/health`**
+  - **Description:** System health check and uptime timestamp.
+
+### 3. Biological Targets
+- **`GET /api/targets`**
+  - **Description:** List registered biological protein targets (e.g. human EGFR).
+- **`GET /api/targets/{target_id}`**
+  - **Description:** Retrieve target configuration, UniProt ID, ChEMBL ID, and metadata.
+
+### 4. Dataset Preprocessing & Audit Reports
+
+#### `GET /api/preprocessing/status` (or `GET /api/preprocessing/{target_id}/status`)
+- **Query Parameter:** `target_id: str` (optional, default: `"egfr"`)
+- **Description:** Exposes dataset record reconciliation, model-ready counts, non-blocking scientific warnings, unique structures, duplicate groups, and artifact availability. Derived 100% dynamically from stored artifacts without hardcoded numbers.
+- **Actual Response Example (`egfr`):**
+  ```json
+  {
+    "target_id": "egfr",
+    "dataset_identifier": "EGFR_compounds",
+    "source_dataset": "EGFR_compounds.csv",
+    "processing_status": "PROCESSED",
+    "input_record_count": 5568,
+    "processed_record_count": 5568,
+    "model_ready_record_count": 5568,
+    "excluded_record_count": 0,
+    "warning_record_count": 122,
+    "unique_standardized_structures": 5531,
+    "duplicate_structure_groups": 37,
+    "last_preprocessing_execution": "2026-11-11T19:37:40.054371+00:00",
+    "processed_artifact_availability": {
+      "standardized_csv": true,
+      "preprocessing_report_json": true,
+      "dataset_profile_json": true
+    }
+  }
+  ```
+
+#### `GET /api/preprocessing/report` (or `GET /api/preprocessing/{target_id}/report`)
+- **Query Parameter:** `target_id: str` (optional, default: `"egfr"`)
+- **Description:** Returns the full scientific audit report, including SHA-256 immutability verification, stereochemistry breakdown, duplicate structure variance tiers, and mathematically verified seven-point distributions for IC50 (nM) and calculated pIC50.
+- **Actual Response Excerpt (`egfr`):**
+  ```json
+  {
+    "provenance_and_metadata": {
+      "target": "EGFR",
+      "dataset_filename": "EGFR_compounds.csv",
+      "raw_file_sha256_pre_execution": "58205d3f80e2a3157a00ff4cfcca3a8a05e7d0e662c99e701497deb486b34016",
+      "raw_file_sha256_post_execution": "58205d3f80e2a3157a00ff4cfcca3a8a05e7d0e662c99e701497deb486b34016",
+      "raw_file_integrity_verified": true,
+      "processed_timestamp": "2026-11-11T19:37:40.054371+00:00"
+    },
+    "dataset_reconciliation": {
+      "total_input_records": 5568,
+      "total_output_records": 5568,
+      "records_reconciled": true,
+      "pipeline_status_distribution": {
+        "READY_FOR_MODELING": 5446,
+        "READY_WITH_WARNINGS": 122
+      }
+    },
+    "stereochemistry_audit": {
+      "records_with_potential_stereocenters": 1267,
+      "records_with_defined_stereocenters": 759,
+      "records_with_undefined_stereocenters_only": 508,
+      "records_with_defined_geometric_stereocenters": 896
+    },
+    "duplicate_structure_audit": {
+      "unique_standardized_parent_structures": 5531,
+      "unique_duplicate_parent_structures": 37,
+      "total_records_in_duplicate_groups": 74,
+      "substantial_discrepancy_count": 2
+    },
+    "bioactivity_distribution_metrics": {
+      "statistics_ic50_nM_model_ready": {
+        "count": 5568,
+        "min": 0.003,
+        "q1_25pct": 19.0,
+        "median": 200.0,
+        "mean": 24255.7889,
+        "q3_75pct": 2735.0,
+        "max": 25000000.0,
+        "std": 447060.334
+      },
+      "statistics_calculated_pIC50_model_ready": {
+        "count": 5568,
+        "min": 1.6021,
+        "q1_25pct": 5.563,
+        "median": 6.699,
+        "mean": 6.6568,
+        "q3_75pct": 7.7212,
+        "max": 11.5229,
+        "std": 1.4036
+      }
+    }
+  }
+  ```
+
+---
+
+## Error Handling
+
+All endpoints enforce structured HTTP error responses:
+
+- **Target Not Found (HTTP 404):**
+  ```json
+  {
+    "detail": "Target 'unknown_target' not found in registry."
+  }
+  ```
+- **Preprocessing Artifacts Not Found (HTTP 404):**
+  ```json
+  {
+    "detail": "Preprocessing report not found for target 'target_id'. Preprocessing pipeline has not been executed yet."
+  }
+  ```
+- **Malformed / Corrupted Report (HTTP 500):**
+  ```json
+  {
+    "detail": "Preprocessing report for target 'egfr' is malformed or unreadable: <reason>"
+  }
+  ```
+
+---
+
+## Automated Test Suite
+
+Run the full automated test suite (unit, integration, and API tests):
+
+```powershell
+.\.venv\Scripts\pytest tests/ -v
+```
+
+**Test Coverage Summary (99 Passing Tests):**
+- `tests/test_activity.py` (22 tests) — Unit conversion, pIC50 consistency checking, potency boundaries.
+- `tests/test_cleaner.py` (14 tests) — RDKit molecular standardization, fragment stripping, zwitterions, stereocenter auditing.
+- `tests/test_datasets.py` (5 tests) — Dataset profiling, raw immutability SHA-256 verification.
+- `tests/test_storage.py` (13 tests) — Atomic writes, path traversal prevention, metadata rollback.
+- `tests/test_targets.py` (12 tests) — TargetRegistry discovery and model validation.
+- `tests/test_preprocessing_pipeline.py` (8 tests) — End-to-end preprocessing pipeline, duplicate screening, monotonic distribution checks.
+- `tests/test_api_base.py` (8 tests) — Root discovery, health checks, target endpoints, Swagger/OpenAPI spec.
+- `tests/test_api_preprocessing.py` (17 tests) — Preprocessing status, report retrieval, missing/malformed artifact handling, schema validation, zero-mutation check.

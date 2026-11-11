@@ -8,7 +8,7 @@ and serves interactive Swagger UI documentation at /docs.
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.api.routers import health, targets
+from backend.api.routers import health, preprocessing, targets
 from backend.core.config import settings
 
 
@@ -38,6 +38,7 @@ def create_app() -> FastAPI:
     # Register API routers under /api
     app.include_router(health.router, prefix=settings.api_prefix)
     app.include_router(targets.router, prefix=settings.api_prefix)
+    app.include_router(preprocessing.router, prefix=settings.api_prefix)
 
     @app.get("/", tags=["Root"])
     def root():
@@ -49,6 +50,8 @@ def create_app() -> FastAPI:
             "redoc_url": "/redoc",
             "health_check": "/health",
             "targets_url": f"{settings.api_prefix}/targets",
+            "preprocessing_status_url": f"{settings.api_prefix}/preprocessing/status",
+            "preprocessing_report_url": f"{settings.api_prefix}/preprocessing/report",
         }
 
     return app
@@ -60,3 +63,4 @@ app = create_app()
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("backend.main:app", host="127.0.0.1", port=8000, reload=True)
+
