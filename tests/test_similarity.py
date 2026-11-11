@@ -18,6 +18,7 @@ Verifies:
 import hashlib
 import json
 from pathlib import Path
+from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 import pytest
@@ -364,6 +365,209 @@ class TestFingerprintCompatibilityChecks:
         cfg_int_ring = dict(base_cfg, include_ring_membership=1)
         with pytest.raises(IncompatibleFingerprintConfigError, match="include_ring_membership"):
             sim_service.validate_fingerprint_config(cfg_int_ring)
+
+
+class TestLibraryLoadingAndMetadataValidationIntegration:
+    """
+    Integration-level tests for _load_and_validate_library() verifying that the library-loading
+    path strictly validates persisted metadata without inserting defaults or silently repairing values.
+    """
+
+    def _setup_mock_library(self, storage: CSVStorageAdapter, target_id: str, config: Dict[str, Any]) -> None:
+        """Helper to stage a target fingerprint library and companion record map."""
+        gen = MorganFingerprintGenerator()
+        fp = gen.generate_bitvect("c1ccccc1")
+        b64 = gen.to_base64(fp)
+        mock_df = pd.DataFrame([
+            {
+                "structure_hash": "test_hash_00000000000000000000000000000000000000000000000000000000",
+                "standardized_smiles": "c1ccccc1",
+                "bit_count_on": fp.GetNumOnBits(),
+                "on_bits": json.dumps(list(fp.GetOnBits())),
+                "fp_bytes_b64": b64,
+                "associated_chembl_ids": json.dumps(["CHEMBL1"]),
+                "replicate_count": 1,
+                "duplicate_group_id": None,
+                "fingerprint_status": "SUCCESS",
+            }
+        ])
+        meta = {"config": config}
+        storage.save_fingerprints(target_id, f"{target_id}_compounds_fingerprints", mock_df, meta)
+
+        map_df = pd.DataFrame([
+            {
+                "record_uid": "test_uid_00000000000000000000000000000000000000000000000000000000",
+                "source_record_id": 0,
+                "source_row_index": 0,
+                "molecule_chembl_id": "CHEMBL1",
+                "standardized_structure_hash": "test_hash_00000000000000000000000000000000000000000000000000000000",
+                "original_IC50": 10.0,
+                "original_units": "nM",
+                "measurement_relation": "=",
+                "original_pIC50": 8.0,
+                "IC50_nM": 10.0,
+                "calculated_pIC50": 8.0,
+                "pipeline_status": "READY_FOR_MODELING",
+                "is_model_ready": True,
+                "duplicate_group_id": None,
+            }
+        ])
+        storage.save_fingerprints(target_id, f"{target_id}_compounds_record_map", map_df)
+
+    def test_load_complete_valid_persisted_metadata_succeeds(self, tmp_path: Path):
+        """1. Complete valid persisted metadata loads successfully via _load_and_validate_library()."""
+        storage = CSVStorageAdapter(base_dir=tmp_path)
+        valid_cfg = {
+            "algorithm": "Morgan",
+            "radius": 2,
+            "n_bits": 2048,
+            "include_chirality": True,
+            "use_bond_types": True,
+            "include_ring_membership": True,
+        }
+        self._setup_mock_library(storage, "valid_target", valid_cfg)
+
+        svc = FingerprintService(storage=storage)
+        sim_svc = SimilarityScreeningService(fingerprint_service=svc)
+
+        fp_config, hashes, fps, fp_df, record_map = sim_svc._load_and_validate_library("valid_target")
+        assert fp_config.algorithm == "Morgan"
+        assert fp_config.radius == 2
+        assert fp_config.n_bits == 2048
+        assert fp_config.include_chirality is True
+        assert fp_config.use_bond_types is True
+        assert fp_config.include_ring_membership is True
+        assert len(hashes) == 1
+        assert len(fps) == 1
+
+    def test_load_missing_use_bond_types_rejected(self, tmp_path: Path):
+        """2. Missing use_bond_types is rejected during _load_and_validate_library()."""
+        storage = CSVStorageAdapter(base_dir=tmp_path)
+        cfg = {
+            "algorithm": "Morgan",
+            "radius": 2,
+            "n_bits": 2048,
+            "include_chirality": True,
+            "include_ring_membership": True,
+        }
+        self._setup_mock_library(storage, "missing_bond_types_target", cfg)
+
+        svc = FingerprintService(storage=storage)
+        sim_svc = SimilarityScreeningService(fingerprint_service=svc)
+
+        with pytest.raises(IncompatibleFingerprintConfigError, match="use_bond_types"):
+            sim_svc._load_and_validate_library("missing_bond_types_target")
+
+    def test_load_missing_include_ring_membership_rejected(self, tmp_path: Path):
+        """3. Missing include_ring_membership is rejected during _load_and_validate_library()."""
+        storage = CSVStorageAdapter(base_dir=tmp_path)
+        cfg = {
+            "algorithm": "Morgan",
+            "radius": 2,
+            "n_bits": 2048,
+            "include_chirality": True,
+            "use_bond_types": True,
+        }
+        self._setup_mock_library(storage, "missing_ring_target", cfg)
+
+        svc = FingerprintService(storage=storage)
+        sim_svc = SimilarityScreeningService(fingerprint_service=svc)
+
+        with pytest.raises(IncompatibleFingerprintConfigError, match="include_ring_membership"):
+            sim_svc._load_and_validate_library("missing_ring_target")
+
+    def test_load_missing_include_chirality_rejected(self, tmp_path: Path):
+        """4. Missing include_chirality is rejected during _load_and_validate_library()."""
+        storage = CSVStorageAdapter(base_dir=tmp_path)
+        cfg = {
+            "algorithm": "Morgan",
+            "radius": 2,
+            "n_bits": 2048,
+            "use_bond_types": True,
+            "include_ring_membership": True,
+        }
+        self._setup_mock_library(storage, "missing_chirality_target", cfg)
+
+        svc = FingerprintService(storage=storage)
+        sim_svc = SimilarityScreeningService(fingerprint_service=svc)
+
+        with pytest.raises(IncompatibleFingerprintConfigError, match="include_chirality"):
+            sim_svc._load_and_validate_library("missing_chirality_target")
+
+    def test_load_incorrect_boolean_types_rejected(self, tmp_path: Path):
+        """5. Incorrect Boolean types (string, int, None) are rejected during _load_and_validate_library()."""
+        storage = CSVStorageAdapter(base_dir=tmp_path)
+        # Test string 'true'
+        cfg_str = {
+            "algorithm": "Morgan",
+            "radius": 2,
+            "n_bits": 2048,
+            "include_chirality": True,
+            "use_bond_types": "true",
+            "include_ring_membership": True,
+        }
+        self._setup_mock_library(storage, "bad_type_str", cfg_str)
+        svc = FingerprintService(storage=storage)
+        sim_svc = SimilarityScreeningService(fingerprint_service=svc)
+        with pytest.raises(IncompatibleFingerprintConfigError, match="use_bond_types"):
+            sim_svc._load_and_validate_library("bad_type_str")
+
+        # Test integer 1
+        cfg_int = {
+            "algorithm": "Morgan",
+            "radius": 2,
+            "n_bits": 2048,
+            "include_chirality": True,
+            "use_bond_types": True,
+            "include_ring_membership": 1,
+        }
+        self._setup_mock_library(storage, "bad_type_int", cfg_int)
+        with pytest.raises(IncompatibleFingerprintConfigError, match="include_ring_membership"):
+            sim_svc._load_and_validate_library("bad_type_int")
+
+    def test_no_default_configuration_inserted_before_validation(self, tmp_path: Path):
+        """6. No default configuration is inserted or inferred before validation in library loading."""
+        storage = CSVStorageAdapter(base_dir=tmp_path)
+        incomplete_cfg = {
+            "algorithm": "Morgan",
+            "radius": 2,
+            "n_bits": 2048,
+            "include_chirality": True,
+        }
+        self._setup_mock_library(storage, "incomplete_target", incomplete_cfg)
+        svc = FingerprintService(storage=storage)
+        sim_svc = SimilarityScreeningService(fingerprint_service=svc)
+
+        # Must raise IncompatibleFingerprintConfigError rather than silently inserting default use_bond_types
+        with pytest.raises(IncompatibleFingerprintConfigError):
+            sim_svc._load_and_validate_library("incomplete_target")
+
+    def test_valid_persisted_metadata_not_mutated_during_loading(self, tmp_path: Path):
+        """7. Valid persisted metadata is not mutated on disk or in-memory during loading."""
+        storage = CSVStorageAdapter(base_dir=tmp_path)
+        valid_cfg = {
+            "algorithm": "Morgan",
+            "radius": 2,
+            "n_bits": 2048,
+            "include_chirality": True,
+            "use_bond_types": True,
+            "include_ring_membership": True,
+        }
+        self._setup_mock_library(storage, "unmutated_target", valid_cfg)
+
+        meta_file = tmp_path / "fingerprints" / "unmutated_target" / "unmutated_target_compounds_fingerprints.meta.json"
+        bytes_before = meta_file.read_bytes()
+        hash_before = hashlib.sha256(bytes_before).hexdigest()
+
+        svc = FingerprintService(storage=storage)
+        sim_svc = SimilarityScreeningService(fingerprint_service=svc)
+        sim_svc._load_and_validate_library("unmutated_target")
+
+        bytes_after = meta_file.read_bytes()
+        hash_after = hashlib.sha256(bytes_after).hexdigest()
+
+        assert hash_before == hash_after
+        assert bytes_before == bytes_after
 
 
 class TestTanimotoMathAndRankingOrder:

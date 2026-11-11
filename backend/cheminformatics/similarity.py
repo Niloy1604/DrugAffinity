@@ -280,17 +280,6 @@ class SimilarityScreeningService:
                 f"Missing fingerprint configuration metadata for target '{clean_target}'."
             )
 
-        # Baseline EGFR artifact compatibility: In Plan 3.1, canonical EGFR metadata
-        # established default Morgan invariants (use_bond_types=True, include_ring_membership=True).
-        # To maintain 100% SHA-256 byte immutability of stored dataset artifacts on disk,
-        # we populate these defaults in memory for the established baseline egfr target before validation.
-        if clean_target == "egfr":
-            cfg_dict = dict(cfg_dict)
-            if "use_bond_types" not in cfg_dict:
-                cfg_dict["use_bond_types"] = True
-            if "include_ring_membership" not in cfg_dict:
-                cfg_dict["include_ring_membership"] = True
-
         fp_config = self.validate_fingerprint_config(cfg_dict)
 
         # 3. Load and reconstruct bit vectors
