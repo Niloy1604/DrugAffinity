@@ -1,0 +1,25 @@
+# Virtual environment
+.venv/
+env/
+ENV/
+
+# Python cache & artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Data artifacts & local runs (keep raw data tracked or clean)
+data/processed/*
+data/predictions/*
+!data/processed/.gitkeep
+!data/predictions/.gitkeep
+models/*
+!models/.gitkeep
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

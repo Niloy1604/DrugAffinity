@@ -1,0 +1,36 @@
+# ==============================================================================
+# DrugAffinity Platform — Core Python Dependencies
+# Environment: Python 3.13 (Windows 64-bit)
+# ==============================================================================
+
+# --- Group 1: Foundation & Data Processing ---
+wheel==0.48.0
+numpy==2.5.4
+pandas==3.1.1
+pydantic==2.14.3
+pydantic-settings==2.16.2
+python-dotenv==1.2.4
+
+# --- Group 2: Cheminformatics & Computer Vision ---
+# RDKit handles chemical structure parsing, valence checking, Morgan fingerprints,
+# canonical SMILES standardization, salt stripping, and 2D depictions.
+rdkit==2026.9.2
+pillow==13.0.0
+# OpenCV included for future visual assay and plate image processing.
+opencv-python==5.0.0.93
+
+# --- Group 3: Machine Learning & Scientific Visualization ---
+# Scikit-learn provides Random Forest regression, scaffold validation, and metrics.
+scikit-learn==1.9.1
+scipy==1.18.1
+joblib==1.6.0
+matplotlib==3.11.2
+plotly==7.1.0
+
+# --- Group 4: Web API & Automated Testing ---
+# FastAPI provides high-performance asynchronous REST endpoints with OpenAPI docs.
+fastapi==0.162.4
+uvicorn==0.54.0
+starlette==1.10.0
+httpx==0.28.1
+pytest==9.2.0
