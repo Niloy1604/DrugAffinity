@@ -9,21 +9,25 @@ updated: 2026-11-11T22:55:00+05:30
 **Milestone:** v1.0 — Python Backend & ML Pipeline
 **Phase:** 1 - Foundation, Target Registry, CSV Storage & Initial FastAPI App
 **Status:** executing
-**Plan:** Plan 1.3 Complete; Plan 1.4 Ready
+**Plan:** Plan 1.4 Complete; Plan 1.5 Ready
 
 ## Last Action
 
-Completed Plan 1.3:
-1. Implemented storage safeguards: added path traversal prevention and transactional metadata rollback in `backend/storage/csv_adapter.py`.
-2. Created `backend/targets/models.py` defining `Target` Pydantic model with strict validation for UniProt accessions, ChEMBL identifiers, and URL-safe target IDs.
-3. Implemented `backend/targets/registry.py` (`TargetRegistry`) with pre-registered benchmark human EGFR (`P00533`, `CHEMBL203`).
-4. Designed registry for target-agnostic extensibility (`register_target`, `get_target`, `list_targets`, `target_exists`).
-5. Authored comprehensive test suite in `tests/test_targets.py` (12 tests covering valid instantiation, normalization, rejection of malformed IDs, lookup, duplicate prevention, and listing) — all 25 project tests passed.
+Completed Plan 1.4:
+1. Located and verified user-provided dataset `data/raw/egfr/EGFR_compounds.csv` (547,689 bytes).
+2. Created `backend/datasets/models.py` (`DatasetProfile`) and `backend/datasets/manager.py` (`DatasetManager`).
+3. Profiled all 5,568 records:
+   - 5,568 unique compounds, 0 duplicate IDs, 0 missing values across all columns.
+   - 100% (5,568 / 5,568) valid RDKit molecular structures parsed from SMILES.
+   - 100% (5,568 / 5,568) mathematical consistency with pIC50 = 9 - log10(IC50_nM) (tol < 1e-4).
+4. Verified raw file immutability: SHA-256 checksum computed before and after ingestion matches identically.
+5. Saved validation provenance report to `data/processed/egfr/EGFR_compounds_profile.json` (outside `data/raw/`).
+6. Authored test suite in `tests/test_datasets.py` — all 30 tests passing across the project.
 
 ## Next Steps
 
-1. User reviews Plan 1.3 implementation and test output.
-2. Execute Plan 1.4: Dataset Ingestion & Validation for TeachOpenCADD T001 EGFR Dataset (`backend/datasets/`).
+1. User reviews Plan 1.4 implementation and profiling results.
+2. Execute Plan 1.5: Initial FastAPI Application Setup (`backend/main.py`), Health-Check & Target Endpoints.
 
 ## Active Decisions
 

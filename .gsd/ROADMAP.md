@@ -40,7 +40,7 @@ updated: 2026-11-11T22:55:00+05:30
 - [x] Plan 1.1: Python Environment Verification & Dependency Setup (`.venv`, RDKit, OpenCV, Scikit-learn, FastAPI)
 - [x] Plan 1.2: Storage Abstraction Layer (`BaseStorageAdapter` & `CSVStorageAdapter`)
 - [x] Plan 1.3: Target Registry Module (`backend/targets/`) & Initial Target Schemas
-- [ ] Plan 1.4: Dataset Ingestion & Validation for TeachOpenCADD T001 EGFR Dataset (`backend/datasets/`)
+- [x] Plan 1.4: Dataset Ingestion & Validation for TeachOpenCADD T001 EGFR Dataset (`backend/datasets/`)
 - [ ] Plan 1.5: Initial FastAPI Application Setup (`backend/main.py`), Health-Check & Target Endpoints
 
 ---
@@ -105,7 +105,7 @@ updated: 2026-11-11T22:55:00+05:30
 
 | Phase | Status | Plans | Complete |
 |-------|--------|-------|----------|
-| 1: Foundation, Target Registry, CSV Storage & Initial FastAPI | 🔄 | 3/5 | 60% |
+| 1: Foundation, Target Registry, CSV Storage & Initial FastAPI | 🔄 | 4/5 | 80% |
 | 2: Data Cleaning, Standardization & Activity | ⬜ | 0/4 | — |
 | 3: Fingerprinting & Tanimoto Similarity | ⬜ | 0/4 | — |
 | 4: Machine Learning Pipeline & Evaluation | ⬜ | 0/4 | — |
