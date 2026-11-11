@@ -22,3 +22,4 @@
 - [ ] Compound prediction engine with estimated IC50 (nM) and reference similarity ranking.
 - [ ] Prediction CSV export.
 - [ ] FastAPI REST API endpoints and integration tests.
+

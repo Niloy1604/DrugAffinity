@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-11T22:50:00+05:30
+updated: 2026-11-11T22:55:00+05:30
 ---
 
 # Project State
@@ -7,36 +7,38 @@ updated: 2026-11-11T22:50:00+05:30
 ## Current Position
 
 **Milestone:** v1.0 — Python Backend & ML Pipeline
-**Phase:** 1 - Foundation, Target Registry & CSV Storage
+**Phase:** 1 - Foundation, Target Registry, CSV Storage & Initial FastAPI App
 **Status:** planning
-**Plan:** None (awaiting Phase 1 plan creation upon review)
+**Plan:** None (Phase 1 plans revised and awaiting user confirmation)
 
 ## Last Action
 
-Completed `/new-project` initialization:
-- Finalized `.gsd/SPEC.md` reflecting Python-first, FastAPI, RDKit, CSVStorageAdapter, and scikit-learn stack.
-- Created `.gsd/REQUIREMENTS.md` with 14 traceable functional requirements and explicit scientific integrity constraints.
-- Generated `.gsd/ROADMAP.md` featuring 5 sequential development phases.
-- Verified RDKit compatibility on Python 3.13 64-bit Windows via PyPI wheels.
+Updated project specification, requirements, and roadmap reflecting user refinements:
+1. Moved initial FastAPI setup into Phase 1 (`backend/main.py`, `/health`, `/api/targets`).
+2. Added Python environment compatibility check on Windows with dedicated `.venv`.
+3. Added explicit requirement to distinguish experimental assay records from unique compounds and log all structural standardizations.
+4. Specified reference compound selection is flexible (chosen from dataset or custom SMILES; Gefitinib as default example).
+5. Enforced strict train/validation/test separation via Bemis-Murcko scaffold splitting with comprehensive metrics (MAE, RMSE, $R^2$, Pearson $r$).
+6. Ensured predicted pIC50, estimated IC50, and Tanimoto similarity are separate output fields, retaining original SMILES.
+7. Mandated beginner-friendly structure for each plan with execution and verification instructions.
 
 ## Next Steps
 
-1. User reviews and confirms the generated project documents (`SPEC.md`, `REQUIREMENTS.md`, `ROADMAP.md`).
-2. Run `/plan 1` to create atomic task plans for Phase 1 (Environment, Target Registry, CSVStorageAdapter, and TeachOpenCADD dataset ingestion).
-3. Execute Phase 1 plans with beginner-friendly explanations and unit test verification.
+1. User reviews the revised Phase 1 plan breakdown.
+2. Upon user approval, begin Plan 1.1 execution.
 
 ## Active Decisions
 
 | Decision | Choice | Made | Affects |
 |----------|--------|------|---------|
-| Primary Language & Runtime | Python 3.13 (`.venv`) | 2026-11-11 | All phases |
-| API Layer | FastAPI + Pydantic + Uvicorn | 2026-11-11 | Phase 5 & architecture |
-| Frontend Scope | Deferred to future milestone (No React/TS now) | 2026-11-11 | All v1.0 phases |
+| Primary Language & Runtime | Python on Windows (verified compatibility in `.venv`) | 2026-11-11 | All phases |
+| API Layer Setup | FastAPI initialized in Phase 1 (`/health`, `/api/targets`) | 2026-11-11 | Phase 1 & all phases |
 | Storage Technology | `CSVStorageAdapter` via Pandas (MongoDB planned future) | 2026-11-11 | Storage layer, Phase 1 |
 | SQL Exclusion | No SQLite / PostgreSQL | 2026-11-11 | Storage architecture |
-| Cheminformatics Engine | RDKit (not OpenCV) for chemical graphs & fingerprints | 2026-11-11 | Phase 2, 3, 4, 5 |
+| Cheminformatics Engine | RDKit for chemical graphs, SMILES, fingerprints | 2026-11-11 | Phase 2, 3, 4, 5 |
 | Computer Vision Engine | OpenCV installed in environment for future vision needs | 2026-11-11 | Phase 1 environment |
-| Baseline ML Model | Random Forest Regressor with Bemis-Murcko scaffold split | 2026-11-11 | Phase 4 |
+| Reference Compound Selection | User-chosen from dataset or custom SMILES (Gefitinib default example) | 2026-11-11 | Phase 3 |
+| Baseline ML Model & Split | Random Forest Regressor with Bemis-Murcko scaffold train/val/test split | 2026-11-11 | Phase 4 |
 | Target & Dataset Scope | Human EGFR + TeachOpenCADD T001 dataset | 2026-11-11 | Phase 1-5 |
 
 ## Blockers
@@ -45,9 +47,9 @@ None.
 
 ## Concerns
 
-- Installation of scientific packages (RDKit, scikit-learn, etc.) into a virtual environment requires network access (run command bypass sandbox approval for pip install).
-- Scaffold-aware splitting must ensure that single-compound scaffolds don't produce extreme imbalance between splits.
+- Virtual environment package installation requires running pip commands.
+- On Windows, paths with spaces or special characters need careful quotation in PowerShell scripts.
 
 ## Session Context
 
-Project initialized with GSD workflow. Planning lock is ready to transition to Phase 1 planning upon user approval.
+Phase 1 plans structured and presented to user. No code execution will begin until user provides explicit approval.

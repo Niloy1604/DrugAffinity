@@ -47,3 +47,4 @@
 - **Context:** Bioactivity data from public sources (ChEMBL / TeachOpenCADD) can contain conflicting units or inconsistent pIC50 entries.
 - **Decision:** Original SMILES, original IC50, and original assay units are permanently preserved in processed records. Structural standardizations are stored in separate `canonical_smiles` fields with change logs. The formula $\text{pIC}_{50} = 9 - \log_{10}(\text{IC}_{50}\text{ in nM})$ is verified against existing values. Incompatible measurements are never silently averaged.
 - **Consequences:** Guarantees reproducibility and full auditability of scientific data.
+

@@ -1,96 +1,103 @@
 ---
 milestone: v1.0
 version: 1.0.0
-updated: 2026-11-11T22:50:00+05:30
+updated: 2026-11-11T22:55:00+05:30
 ---
 
 # Roadmap — Milestone v1.0: Python Backend & ML Pipeline
 
-> **Current Phase:** Phase 1 - Foundation, Target Registry & CSV Storage
+> **Current Phase:** Phase 1 - Foundation, Target Registry, CSV Storage & Initial FastAPI App
 > **Status:** ⬜ Not Started
 
 ---
 
 ## Must-Haves (from SPEC)
 
-- [ ] Target-agnostic registry with human EGFR as initial target.
-- [ ] Ingestion and storage of TeachOpenCADD T001 EGFR dataset using `CSVStorageAdapter`.
-- [ ] RDKit chemical validation, salt stripping with change logging, and canonical SMILES generation.
-- [ ] Activity validation and pIC50 consistency check ($\text{pIC}_{50} = 9 - \log_{10}(\text{IC}_{50}\text{ in nM})$).
-- [ ] 2048-bit Morgan fingerprint generation linked to compound IDs and canonical SMILES.
-- [ ] Tanimoto structural similarity screening against a reference compound.
-- [ ] Random Forest baseline regression with scaffold-aware splitting.
-- [ ] Evaluation suite (MAE, RMSE, $R^2$, Pearson $r$, Plotly/Matplotlib plots).
-- [ ] Compound prediction engine (single SMILES or batch CSV) with estimated IC50 (nM), reference similarity, and CSV export.
-- [ ] FastAPI REST endpoints with interactive Swagger UI (`/docs`).
+- [ ] Python virtual environment (`.venv`) on Windows with verified RDKit, scikit-learn, OpenCV, and FastAPI compatibility.
+- [ ] Initial FastAPI application entrypoint with `/health` and `/api/targets` endpoints testable via Swagger UI (`/docs`).
+- [ ] Target-agnostic registry initialized with human EGFR (`P00533`, `CHEMBL203`).
+- [ ] Abstract `BaseStorageAdapter` interface with concrete `CSVStorageAdapter` for dataset and artifact persistence (MongoDB-ready design).
+- [ ] Ingestion and validation of TeachOpenCADD T001 EGFR dataset into `data/raw/egfr/`.
+- [ ] Data cleaning pipeline distinguishing assay records from unique compounds, stripping salts with change logging, and generating canonical SMILES while preserving original SMILES.
+- [ ] Bioactivity validation checking $\text{pIC}_{50} = 9 - \log_{10}(\text{IC}_{50}\text{ in nM})$ without silent averaging of incompatible measurements.
+- [ ] 2048-bit Morgan fingerprint generation (ECFP4) linked to compound identifiers and canonical SMILES.
+- [ ] Tanimoto structural similarity screening against a user-selected reference compound (from dataset or custom SMILES; Gefitinib as default example).
+- [ ] Scaffold-aware train/validation/test splitting (Bemis-Murcko) preventing analog leakage.
+- [ ] Baseline Random Forest regression with cross-validation and evaluation on independent test set (MAE, RMSE, $R^2$, Pearson $r$, Plotly/Matplotlib plots).
+- [ ] Compound prediction engine outputting distinct fields for predicted pIC50, estimated IC50 (nM), and reference similarity while retaining original SMILES.
+- [ ] Prediction CSV export.
 
 ---
 
 ## Phases
 
-### Phase 1: Foundation, Target Registry & CSV Storage
+### Phase 1: Foundation, Target Registry, CSV Storage & Initial FastAPI App
 **Status:** ⬜ Not Started
-**Objective:** Set up Python virtual environment (`.venv`) with verified dependencies (RDKit, scikit-learn, Pandas, OpenCV, FastAPI, etc.), establish target configuration registry with EGFR default, define `BaseStorageAdapter` interface, implement `CSVStorageAdapter`, and ingest the TeachOpenCADD T001 EGFR dataset.
-**Requirements:** REQ-01, REQ-02, REQ-03, NFR-01, NFR-05, CON-02, CON-03, CON-04
+**Objective:** Verify Windows Python environment, establish virtual environment (`.venv`) with verified RDKit/OpenCV/FastAPI compatibility, implement target registry (EGFR), define storage abstraction with `CSVStorageAdapter`, ingest the TeachOpenCADD T001 EGFR dataset, and initialize the FastAPI application with `/health` and `/api/targets` endpoints.
+**Requirements:** REQ-01, REQ-02, REQ-03, REQ-04, NFR-01, NFR-05, NFR-06, CON-02, CON-03, CON-04
 
 **Plans:**
-- [ ] Plan 1.1: Python Environment Setup & Dependency Verification (Python 3.13, RDKit, OpenCV, FastAPI, Scikit-learn)
-- [ ] Plan 1.2: Target Registry Module (`backend/targets/`) & Target Schemas
-- [ ] Plan 1.3: Storage Abstraction Layer (`BaseStorageAdapter`) & `CSVStorageAdapter` (`backend/storage/`)
-- [ ] Plan 1.4: Dataset Ingestion & Validation for TeachOpenCADD T001 EGFR dataset (`backend/datasets/`)
+- [ ] Plan 1.1: Python Environment Verification & Dependency Setup (`.venv`, RDKit, OpenCV, Scikit-learn, FastAPI)
+- [ ] Plan 1.2: Storage Abstraction Layer (`BaseStorageAdapter` & `CSVStorageAdapter`)
+- [ ] Plan 1.3: Target Registry Module (`backend/targets/`) & Initial Target Schemas
+- [ ] Plan 1.4: Dataset Ingestion & Validation for TeachOpenCADD T001 EGFR Dataset (`backend/datasets/`)
+- [ ] Plan 1.5: Initial FastAPI Application Setup (`backend/main.py`), Health-Check & Target Endpoints
 
 ---
 
-### Phase 2: Data Cleaning, Structure Standardization & Activity Validation
+### Phase 2: Scientific Preprocessing, Structure Standardization & Activity Validation
 **Status:** ⬜ Not Started
-**Objective:** Build scientific preprocessing pipeline using RDKit to parse SMILES, strip salts/fragments while preserving original SMILES and logging changes, generate canonical SMILES, validate experimental IC50 values and units, and recompute/verify pIC50 without silent data corruption.
+**Objective:** Construct cheminformatics preprocessing pipeline with RDKit: distinguish experimental assay records from unique compounds, validate chemical structures, strip salts/solvents with detailed transformation logging, generate canonical SMILES while retaining original SMILES, and validate/recalculate pIC50 without silent averaging.
 **Depends on:** Phase 1
-**Requirements:** REQ-04, REQ-05, REQ-06, NFR-02, NFR-03
+**Requirements:** REQ-05, REQ-06, REQ-07, NFR-02, NFR-03, NFR-06
 
 **Plans:**
-- [ ] Plan 2.1: Dataset Exploration & Missing/Duplicate Value Profiling
-- [ ] Plan 2.2: RDKit Structure Validation, Salt Stripping & Canonical SMILES Generation (`backend/preprocessing/cleaner.py`)
-- [ ] Plan 2.3: Bioactivity Unit Harmonization & pIC50 Validation (`backend/preprocessing/activity.py`)
+- [ ] Plan 2.1: Dataset Exploration, Column Mapping & Missing/Duplicate Assay Profiling
+- [ ] Plan 2.2: RDKit Structure Validation, Salt Stripping & Change Logging (`backend/preprocessing/cleaner.py`)
+- [ ] Plan 2.3: Bioactivity Unit Harmonization & pIC50 Recalculation (`backend/preprocessing/activity.py`)
+- [ ] Plan 2.4: Dataset Preprocessing API Endpoints & Preprocessing Report
 
 ---
 
-### Phase 3: Molecular Fingerprinting & Tanimoto Similarity Screening
+### Phase 3: Molecular Fingerprinting & User-Selected Reference Similarity Screening
 **Status:** ⬜ Not Started
-**Objective:** Generate 2048-bit Morgan fingerprints (radius 2 / ECFP4) via RDKit linked to compound IDs and canonical SMILES, implement Tanimoto similarity screening against reference compounds (e.g. Gefitinib), provide threshold filtering, and render 2D molecular structure depictions.
+**Objective:** Compute 2048-bit Morgan fingerprints (radius 2 / ECFP4) via RDKit linked to compound IDs and canonical SMILES, implement Tanimoto similarity screening against a user-selected reference compound (chosen from the dataset or supplied via custom SMILES; Gefitinib as default example), and render 2D molecular structure depictions.
 **Depends on:** Phase 2
-**Requirements:** REQ-07, REQ-08, NFR-02
+**Requirements:** REQ-08, REQ-09, NFR-02, NFR-06, CON-05
 
 **Plans:**
 - [ ] Plan 3.1: Morgan Fingerprint Generator (2048-bit ECFP4) & Vector Storage (`backend/cheminformatics/fingerprints.py`)
-- [ ] Plan 3.2: Tanimoto Similarity Screening & Ranking Engine (`backend/cheminformatics/similarity.py`)
+- [ ] Plan 3.2: Reference Compound Selection & Tanimoto Similarity Screening Engine (`backend/cheminformatics/similarity.py`)
 - [ ] Plan 3.3: 2D Molecular Structure Depiction Rendering via RDKit (`backend/cheminformatics/visualization.py`)
+- [ ] Plan 3.4: Cheminformatics & Similarity REST Endpoints
 
 ---
 
-### Phase 4: Machine Learning Bioactivity Pipeline & Evaluation
+### Phase 4: Machine Learning Bioactivity Pipeline & Generalization Evaluation
 **Status:** ⬜ Not Started
-**Objective:** Prepare numerical feature matrix ($X$) from Morgan fingerprints and target vector ($y$) from experimental pIC50, implement Bemis-Murcko scaffold splitting to prevent analog leakage, train Random Forest Regressor baseline, calculate regression metrics (MAE, RMSE, $R^2$), and generate visualization figures using Plotly and Matplotlib.
+**Objective:** Prepare feature matrix ($X$) from Morgan fingerprints and target vector ($y$) from experimental pIC50, enforce strict train/validation/test separation via Bemis-Murcko scaffold splitting to prevent analog leakage, train Random Forest Regressor baseline with cross-validation, evaluate on independent test data (MAE, RMSE, $R^2$, Pearson $r$), and generate diagnostic plots using Plotly and Matplotlib.
 **Depends on:** Phase 3
-**Requirements:** REQ-09, REQ-10, REQ-11, NFR-02, NFR-04
+**Requirements:** REQ-10, REQ-11, REQ-12, NFR-02, NFR-04, NFR-06
 
 **Plans:**
 - [ ] Plan 4.1: Feature Matrix Preparation & Bemis-Murcko Scaffold Splitting (`backend/ml/dataset_prep.py`)
 - [ ] Plan 4.2: Random Forest Model Training, Cross-Validation & Artifact Serialization (`backend/ml/training.py`)
 - [ ] Plan 4.3: Model Evaluation Suite & Diagnostic Plots (Plotly/Matplotlib) (`backend/ml/evaluation.py`, `backend/ml/plots.py`)
+- [ ] Plan 4.4: Model Training & Evaluation REST Endpoints
 
 ---
 
-### Phase 5: Prediction Service, CSV Export & FastAPI Application
+### Phase 5: Compound Prediction Engine, CSV Export & Complete REST API Suite
 **Status:** ⬜ Not Started
-**Objective:** Construct compound prediction engine for single SMILES and candidate CSV libraries (outputting predicted pIC50, estimated IC50 in nM, and reference similarity), implement CSV export, expose modular REST APIs across all pipeline stages with automatic OpenAPI docs (`/docs`), and verify the complete workflow with automated tests.
+**Objective:** Build compound prediction service for single SMILES and candidate CSV libraries, outputting distinct fields for predicted pIC50, estimated IC50 ($\text{nM} = 10^{9 - \text{pIC50}}$), and reference Tanimoto similarity while retaining original SMILES; provide CSV export; complete FastAPI REST API suite with Swagger UI (`/docs`); and conduct end-to-end test verification.
 **Depends on:** Phase 4
-**Requirements:** REQ-12, REQ-13, REQ-14, NFR-02, NFR-04, CON-01
+**Requirements:** REQ-13, REQ-14, REQ-15, NFR-02, NFR-04, NFR-06, CON-01, CON-05
 
 **Plans:**
-- [ ] Plan 5.1: Compound Prediction Service & Candidate Ranker (`backend/prediction/`)
+- [ ] Plan 5.1: Compound Prediction Service & Candidate Ranker with Distinct Fields (`backend/prediction/`)
 - [ ] Plan 5.2: Prediction CSV Export & Formatting (`backend/prediction/export.py`)
-- [ ] Plan 5.3: FastAPI REST API Application & Endpoints (`backend/api/`)
-- [ ] Plan 5.4: End-to-End Integration Verification & Test Suite (`tests/`)
+- [ ] Plan 5.3: Complete Prediction REST Endpoints & API Integration (`backend/api/`)
+- [ ] Plan 5.4: Comprehensive End-to-End System Test Suite (`tests/`)
 
 ---
 
@@ -98,11 +105,11 @@ updated: 2026-11-11T22:50:00+05:30
 
 | Phase | Status | Plans | Complete |
 |-------|--------|-------|----------|
-| 1: Foundation, Target Registry & CSV Storage | ⬜ | 0/4 | — |
-| 2: Data Cleaning, Standardization & Activity | ⬜ | 0/3 | — |
-| 3: Fingerprinting & Tanimoto Similarity | ⬜ | 0/3 | — |
-| 4: Machine Learning Pipeline & Evaluation | ⬜ | 0/3 | — |
-| 5: Prediction Service, CSV Export & REST API | ⬜ | 0/4 | — |
+| 1: Foundation, Target Registry, CSV Storage & Initial FastAPI | ⬜ | 0/5 | — |
+| 2: Data Cleaning, Standardization & Activity | ⬜ | 0/4 | — |
+| 3: Fingerprinting & Tanimoto Similarity | ⬜ | 0/4 | — |
+| 4: Machine Learning Pipeline & Evaluation | ⬜ | 0/4 | — |
+| 5: Prediction Service, CSV Export & Complete API | ⬜ | 0/4 | — |
 
 ---
 

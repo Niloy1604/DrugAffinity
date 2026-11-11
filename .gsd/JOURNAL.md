@@ -15,3 +15,4 @@
      - Preserved raw immutability and verified pIC50 formula consistency.
   4. Authored `.gsd/SPEC.md`, `.gsd/REQUIREMENTS.md`, `.gsd/ROADMAP.md`, `.gsd/STATE.md`, and `.gsd/DECISIONS.md`.
 - **Next:** Await user review and proceed to `/plan 1` for Phase 1 execution.
+
