@@ -7,7 +7,7 @@ updated: 2026-11-11T22:55:00+05:30
 # Roadmap — Milestone v1.0: Python Backend & ML Pipeline
 
 > **Current Phase:** Phase 3 - Molecular Fingerprinting & User-Selected Reference Similarity Screening
-> **Status:** 🔄 In Progress
+> **Status:** ✅ Complete
 
 ---
 
@@ -60,7 +60,7 @@ updated: 2026-11-11T22:55:00+05:30
 ---
 
 ### Phase 3: Molecular Fingerprinting & User-Selected Reference Similarity Screening
-**Status:** 🔄 In Progress
+**Status:** ✅ Complete
 **Objective:** Compute 2048-bit Morgan fingerprints (radius 2 / ECFP4) via RDKit linked to compound IDs and canonical SMILES, implement Tanimoto similarity screening against a user-selected reference compound (chosen from the dataset or supplied via custom SMILES; Gefitinib as default example), and render 2D molecular structure depictions.
 **Depends on:** Phase 2
 **Requirements:** REQ-08, REQ-09, NFR-02, NFR-06, CON-05
@@ -69,7 +69,7 @@ updated: 2026-11-11T22:55:00+05:30
 - [x] Plan 3.1: Morgan Fingerprint Generator (2048-bit ECFP4) & Vector Storage (`backend/cheminformatics/fingerprints.py`)
 - [x] Plan 3.2: Reference Compound Selection & Tanimoto Similarity Screening Engine (`backend/cheminformatics/similarity.py`)
 - [x] Plan 3.3: 2D Molecular Structure Depiction Rendering via RDKit (`backend/cheminformatics/visualization.py`)
-- [ ] Plan 3.4: Cheminformatics & Similarity REST Endpoints
+- [x] Plan 3.4: Cheminformatics & Similarity REST Endpoints
 
 ---
 

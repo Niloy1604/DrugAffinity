@@ -228,6 +228,18 @@ All endpoints enforce structured HTTP error responses:
 
 ---
 
+### 8. Cheminformatics & Similarity REST Endpoints (Plan 3.4)
+
+- **Router:** `backend/api/routers/similarity.py` (`POST /api/similarity/screen`, `POST /api/similarity/depict`, `GET /api/similarity/status`, `GET /api/similarity/default-reference`)
+- **Reference Screening:** High-throughput reference screening against 5,531 standardized target structures, with configurable `top_k`, `min_similarity`, and `exclude_exact_matches`.
+- **Exact-Match Semantics:** Exact structural identity is determined strictly by standardized canonical structure hash equality, completely decoupled from Tanimoto similarity. `exclude_exact_matches=True` filters out true self-matches while preserving fingerprint-equivalent isomers.
+- **Depiction Decoupling:** `max_depictions` (capped at 100, default 50) is decoupled from ranking volume `top_k`, preventing excessive payload sizes.
+- **Empirical Artifact Integrity Verification:** The `/status` endpoint computes actual SHA-256 hashes directly from on-disk file bytes at runtime and validates them against registered target baselines (`TARGET_ARTIFACT_INTEGRITY_MANIFEST`), decoupling recorded metadata from true file integrity.
+- **RFC 7807 Problem Details:** All 4xx/5xx responses adhere strictly to RFC 7807 (`application/problem+json`), stripping internal filesystem paths and tracebacks while sanitizing chemical logs.
+- **Thread-Safe Architecture:** Application-scoped singleton providers (`threading.Lock()` double-checked locking) guarantee thread-safe exactly-once cold start initialization and concurrent read-only screening.
+
+---
+
 ## Automated Test Suite
 
 Run the full automated test suite (unit, integration, and API tests):
@@ -236,7 +248,8 @@ Run the full automated test suite (unit, integration, and API tests):
 .\.venv\Scripts\pytest tests/ -v
 ```
 
-**Test Coverage Summary (196 Passing Tests):**
+**Test Coverage Summary (223 Passing Tests):**
+- `tests/test_api_similarity.py` (27 tests) — Reference screening endpoints, path/body target precedence, conflict rejection, exact-match hash verification, exclude exact matches, depiction resource limits, standalone depiction, target library status, empirical disk hash verification, Gefitinib default reference, un-averaged replicate records, scientific disclaimer presence, RFC 7807 problem details, zero artifact mutation, and concurrent screening cache safety.
 - `tests/test_visualization.py` (26 tests) — Valid SVG rendering, invalid/empty SMILES handling, custom dimensions, aromatic rings, formal charges, R/S enantiomers, E/Z isomers, unspecified stereocenter preservation, isotopes, disconnected fragments, batch ordering/metrics, structure hash preservation, input molecule immutability, configuration validation, SVG XML completeness, `RankedStructureResult` integration, and PNG Cairo base64 encoding.
 - `tests/test_similarity.py` (42 tests) — Reference validation, empty/syntax error rejection, stereochemistry, configuration compatibility checks, strict boolean validation, persisted metadata migration verification, Tanimoto math, deterministic tie-breaking, Gefitinib exact-match screening, top-k/threshold filtering, record-level resolution, and artifact immutability.
 - `tests/test_fingerprints.py` (26 tests) — Morgan ECFP4 generation, 2048-bit vector length, R/S and E/Z stereochemical distinctions, Base64/NumPy roundtrip, deduplication, deterministic record UID provenance, and dataset reconciliation.

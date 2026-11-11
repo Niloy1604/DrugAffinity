@@ -8,7 +8,7 @@ and serves interactive Swagger UI documentation at /docs.
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.api.routers import health, preprocessing, targets
+from backend.api.routers import health, preprocessing, similarity, targets
 from backend.core.config import settings
 
 
@@ -39,6 +39,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router, prefix=settings.api_prefix)
     app.include_router(targets.router, prefix=settings.api_prefix)
     app.include_router(preprocessing.router, prefix=settings.api_prefix)
+    app.include_router(similarity.router, prefix=settings.api_prefix)
 
     @app.get("/", tags=["Root"])
     def root():
@@ -52,6 +53,10 @@ def create_app() -> FastAPI:
             "targets_url": f"{settings.api_prefix}/targets",
             "preprocessing_status_url": f"{settings.api_prefix}/preprocessing/status",
             "preprocessing_report_url": f"{settings.api_prefix}/preprocessing/report",
+            "similarity_screen_url": f"{settings.api_prefix}/similarity/screen",
+            "similarity_status_url": f"{settings.api_prefix}/similarity/status",
+            "similarity_depict_url": f"{settings.api_prefix}/similarity/depict",
+            "default_reference_url": f"{settings.api_prefix}/similarity/default-reference",
         }
 
     return app

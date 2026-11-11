@@ -366,11 +366,11 @@ class SimilarityScreeningService:
         q25_score = float(np.percentile(scores_arr, 25))
         q75_score = float(np.percentile(scores_arr, 75))
 
-        # Check for exact structural matches (Tanimoto 1.0 and identical hash)
+        # Check for exact structural matches (determined exclusively by standardized structure hash equality)
         exact_match_hash = std_ref.structure_hash
         exact_matches_found = sum(
-            1 for idx, s in enumerate(raw_scores)
-            if abs(s - 1.0) < 1e-9 and hashes[idx] == exact_match_hash
+            1 for h in hashes
+            if h == exact_match_hash
         )
 
         distribution_summary = SimilarityDistributionSummary(
@@ -402,7 +402,7 @@ class SimilarityScreeningService:
         rank_counter = 1
 
         for score, shash, orig_idx in scored_pairs:
-            is_exact = (abs(score - 1.0) < 1e-9 and shash == exact_match_hash)
+            is_exact = (shash == exact_match_hash)
 
             # Option to exclude exact matches
             if search_config.exclude_exact_matches and is_exact:
