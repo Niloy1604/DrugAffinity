@@ -330,3 +330,198 @@ class TestRealEGFRDatasetFingerprinting:
         assert hashlib.sha256(raw_path.read_bytes()).hexdigest() == expected_raw_sha
         assert hashlib.sha256(proc_csv_path.read_bytes()).hexdigest() == expected_proc_csv_sha
         assert hashlib.sha256(proc_rep_path.read_bytes()).hexdigest() == expected_proc_rep_sha
+
+
+class TestRecordStructureMappingAndIntegrityAudit:
+    """
+    Focused verification tests for Plan 3.1 Data Integrity Audit.
+    Verifies:
+    1. Multiple experimental records sharing one ChEMBL ID remain independently identifiable.
+    2. Multiple records sharing one structure hash preserve distinct measurements.
+    3. Independent record identification via unique source_record_id.
+    4. Mixed pipeline statuses preserved at the individual record level without collapsing.
+    5. Complete mathematical record-to-fingerprint mapping reconciliation.
+    6. 100% bitwise reproducibility using persisted configuration metadata.
+    """
+
+    def test_multiple_experimental_records_sharing_one_chembl_id(self, tmp_path: Path):
+        """
+        Simulate multiple assay measurements sharing the same molecule_chembl_id (e.g. CHEMBL604314).
+        Proves that:
+        - Exactly 1 fingerprint is generated for the parent structure.
+        - Both experimental records remain independently identifiable with their own measurements.
+        - Neither measurement is modified or averaged.
+        """
+        storage = CSVStorageAdapter(base_dir=tmp_path)
+        shash = hashlib.sha256(b"CC(=O)Nc1ccc(O)cc1").hexdigest()
+
+        # Two distinct assay records for the same compound with different measurements
+        mock_data = pd.DataFrame([
+            {
+                "Unnamed: 0": 101,
+                "molecule_chembl_id": "CHEMBL604314",
+                "standardized_smiles": "CC(=O)Nc1ccc(O)cc1",
+                "structure_hash": shash,
+                "IC50_nM": 10.0,
+                "calculated_pIC50": 8.0,
+                "pipeline_status": "READY_FOR_MODELING",
+                "is_model_ready": True,
+                "duplicate_group_id": "group_1",
+            },
+            {
+                "Unnamed: 0": 102,
+                "molecule_chembl_id": "CHEMBL604314",
+                "standardized_smiles": "CC(=O)Nc1ccc(O)cc1",
+                "structure_hash": shash,
+                "IC50_nM": 50.0,
+                "calculated_pIC50": 7.301,
+                "pipeline_status": "READY_WITH_WARNINGS",
+                "is_model_ready": True,
+                "duplicate_group_id": "group_1",
+            },
+        ])
+        storage.save_processed_data("test_target", "test_std", mock_data)
+
+        service = FingerprintService(storage=storage)
+
+        # 1. Generate fingerprints
+        fp_df, meta = service.generate_for_dataset("test_target", "test_std", "test_fp")
+        assert len(fp_df) == 1
+        assert fp_df.iloc[0]["replicate_count"] == 2
+        assert json.loads(fp_df.iloc[0]["associated_chembl_ids"]) == ["CHEMBL604314", "CHEMBL604314"]
+
+        # 2. Build record-to-structure mapping
+        mapping_df = service.build_record_structure_mapping("test_target", "test_std")
+        assert len(mapping_df) == 2
+
+        # Verify independent record identification
+        rec1 = mapping_df[mapping_df["source_record_id"] == 101].iloc[0]
+        rec2 = mapping_df[mapping_df["source_record_id"] == 102].iloc[0]
+
+        assert rec1["molecule_chembl_id"] == "CHEMBL604314"
+        assert rec2["molecule_chembl_id"] == "CHEMBL604314"
+        assert rec1["standardized_structure_hash"] == shash
+        assert rec2["standardized_structure_hash"] == shash
+
+        # Independent measurements preserved without averaging
+        assert rec1["IC50_nM"] == 10.0
+        assert rec1["calculated_pIC50"] == 8.0
+        assert rec1["pipeline_status"] == "READY_FOR_MODELING"
+
+        assert rec2["IC50_nM"] == 50.0
+        assert rec2["calculated_pIC50"] == 7.301
+        assert rec2["pipeline_status"] == "READY_WITH_WARNINGS"
+
+    def test_multiple_records_sharing_one_structure_in_egfr(self):
+        """
+        Verify that in the real EGFR dataset, all 37 duplicate structure groups (74 records)
+        map cleanly to their shared structure hashes while preserving individual records.
+        """
+        service = FingerprintService()
+        map_df, _ = service.load_record_structure_mapping("egfr")
+
+        # Find duplicate structure groups
+        dup_hashes = map_df[map_df.duplicated(subset=["standardized_structure_hash"], keep=False)]
+        assert len(dup_hashes) == 74
+        unique_dup_hashes = dup_hashes["standardized_structure_hash"].nunique()
+        assert unique_dup_hashes == 37
+
+        # In every duplicate group, each record has a distinct source_record_id
+        for shash, group in dup_hashes.groupby("standardized_structure_hash"):
+            assert len(group) == 2
+            assert group["source_record_id"].nunique() == 2
+            # Measurements are independently preserved
+            assert pd.notnull(group["calculated_pIC50"]).all()
+
+    def test_independent_record_identification_in_egfr(self):
+        """
+        Verify that all 5,568 records in the EGFR record mapping artifact have unique,
+        reliable source_record_id values matching the standardized dataset.
+        """
+        service = FingerprintService()
+        map_df, meta = service.load_record_structure_mapping("egfr")
+
+        assert len(map_df) == 5568
+        assert map_df["source_record_id"].nunique() == 5568
+        assert list(map_df["source_record_id"]) == list(range(5568))
+        assert meta["total_records"] == 5568
+        assert meta["unique_structures"] == 5531
+
+    def test_mixed_pipeline_statuses_within_duplicate_groups(self):
+        """
+        Verify that duplicate structures with mixed pipeline statuses preserve individual
+        record statuses, while fingerprint generation remains strictly independent (SUCCESS).
+        """
+        service = FingerprintService()
+        map_df, _ = service.load_record_structure_mapping("egfr")
+        fp_df, _ = service.load_dataset_fingerprints("egfr")
+
+        # Find groups with mixed statuses
+        mixed_groups = []
+        for shash, group in map_df.groupby("standardized_structure_hash"):
+            statuses = set(group["pipeline_status"])
+            if len(statuses) > 1:
+                mixed_groups.append((shash, statuses, group))
+
+        # Exactly 8 duplicate structure groups have mixed statuses in the EGFR dataset
+        assert len(mixed_groups) == 8
+
+        for shash, statuses, group in mixed_groups:
+            assert statuses == {"READY_FOR_MODELING", "READY_WITH_WARNINGS"}
+            # The fingerprint status for this structure hash is SUCCESS
+            fp_row = fp_df[fp_df["structure_hash"] == shash].iloc[0]
+            assert fp_row["fingerprint_status"] == "SUCCESS"
+
+    def test_complete_record_to_fingerprint_reconciliation(self):
+        """
+        Verify complete mathematical reconciliation between the record-to-structure mapping
+        and the unique fingerprint artifact.
+        """
+        service = FingerprintService()
+        map_df, _ = service.load_record_structure_mapping("egfr")
+        fp_df, _ = service.load_dataset_fingerprints("egfr")
+
+        # 1. Total record count equals sum of fingerprint replicates
+        assert len(map_df) == 5568
+        assert fp_df["replicate_count"].sum() == 5568
+
+        # 2. Every structure hash in record mapping exists in fingerprints table
+        mapping_hashes = set(map_df["standardized_structure_hash"])
+        fp_hashes = set(fp_df["structure_hash"])
+        assert mapping_hashes == fp_hashes
+        assert len(mapping_hashes) == 5531
+
+        # 3. For every structure hash, row count in map_df equals replicate_count in fp_df
+        replicate_counts = map_df["standardized_structure_hash"].value_counts().to_dict()
+        for _, fp_row in fp_df.iterrows():
+            shash = fp_row["structure_hash"]
+            assert replicate_counts[shash] == fp_row["replicate_count"]
+
+    def test_reproducibility_using_persisted_configuration(self):
+        """
+        Verify that initializing a generator from persisted metadata configuration reproduces
+        all stored fingerprints with 100% bit-exact equivalence.
+        """
+        service = FingerprintService()
+        fp_df, meta = service.load_dataset_fingerprints("egfr")
+
+        # Recreate generator strictly from stored config dict
+        persisted_config = FingerprintConfig(**meta["config"])
+        generator = MorganFingerprintGenerator(config=persisted_config)
+
+        # Verify generator properties
+        assert generator.config.algorithm == "Morgan"
+        assert generator.config.radius == 2
+        assert generator.config.n_bits == 2048
+        assert generator.config.include_chirality is True
+
+        # Test full reproducibility across all 5,531 structures
+        mismatches = 0
+        for _, row in fp_df.iterrows():
+            fp = generator.generate_bitvect(row["standardized_smiles"])
+            b64_str = generator.to_base64(fp)
+            if b64_str != row["fp_bytes_b64"]:
+                mismatches += 1
+
+        assert mismatches == 0
+

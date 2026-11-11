@@ -46,6 +46,58 @@ class FingerprintConfig(BaseModel):
         default_factory=lambda: str(rdkit.__version__),
         description="Exact RDKit version active at runtime",
     )
+    use_bond_types: bool = Field(
+        default=True,
+        description="Whether bond types are included as part of default bond invariants",
+    )
+    count_simulation: bool = Field(
+        default=False,
+        description="Whether to use count simulation for binary fingerprint",
+    )
+    include_ring_membership: bool = Field(
+        default=True,
+        description="Whether to include ring membership in atom invariants",
+    )
+
+
+class RecordStructureMapping(BaseModel):
+    """
+    Mapping model linking an individual experimental assay record to its parent standardized structure.
+    Preserves experimental measurement independence, source row identification, and pipeline status.
+    """
+
+    source_record_id: int = Field(
+        ...,
+        description="Original row index or identifier from raw/standardized dataset",
+    )
+    molecule_chembl_id: str = Field(
+        ...,
+        description="ChEMBL molecule identifier",
+    )
+    standardized_structure_hash: str = Field(
+        ...,
+        description="SHA-256 hash of standardized parent structure",
+    )
+    IC50_nM: Optional[float] = Field(
+        default=None,
+        description="Harmonized IC50 measurement in nM",
+    )
+    calculated_pIC50: Optional[float] = Field(
+        default=None,
+        description="Calculated pIC50 value (-log10(M))",
+    )
+    pipeline_status: str = Field(
+        ...,
+        description="Preprocessing status for this individual experimental record",
+    )
+    is_model_ready: bool = Field(
+        ...,
+        description="Whether this experimental record meets strict modeling eligibility criteria",
+    )
+    duplicate_group_id: Optional[str] = Field(
+        default=None,
+        description="Group identifier for duplicate structures, if applicable",
+    )
 
 
 class FingerprintResult(BaseModel):
@@ -113,3 +165,4 @@ class FingerprintDatasetSummary(BaseModel):
         default=None,
         description="Relative storage path of serialized fingerprint artifact",
     )
+
