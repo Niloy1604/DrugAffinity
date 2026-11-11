@@ -68,7 +68,7 @@ updated: 2026-11-11T22:55:00+05:30
 **Plans:**
 - [x] Plan 3.1: Morgan Fingerprint Generator (2048-bit ECFP4) & Vector Storage (`backend/cheminformatics/fingerprints.py`)
 - [x] Plan 3.2: Reference Compound Selection & Tanimoto Similarity Screening Engine (`backend/cheminformatics/similarity.py`)
-- [ ] Plan 3.3: 2D Molecular Structure Depiction Rendering via RDKit (`backend/cheminformatics/visualization.py`)
+- [x] Plan 3.3: 2D Molecular Structure Depiction Rendering via RDKit (`backend/cheminformatics/visualization.py`)
 - [ ] Plan 3.4: Cheminformatics & Similarity REST Endpoints
 
 ---

@@ -6,9 +6,14 @@ and chemical representation services.
 """
 
 from backend.cheminformatics.models import (
+    DepictionFormat,
     FingerprintConfig,
     FingerprintResult,
     IncompatibleFingerprintConfigError,
+    MolecularDepiction,
+    MolecularDepictionBatch,
+    MolecularDrawingConfig,
+    MolecularVisualizationError,
     RankedStructureResult,
     RecordStructureMapping,
     ReferenceCompoundInput,
@@ -25,6 +30,7 @@ from backend.cheminformatics.fingerprints import (
     FingerprintService,
 )
 from backend.cheminformatics.similarity import SimilarityScreeningService
+from backend.cheminformatics.visualization import MolecularVisualizationService
 
 __all__ = [
     "FingerprintConfig",
@@ -43,5 +49,11 @@ __all__ = [
     "MorganFingerprintGenerator",
     "FingerprintService",
     "SimilarityScreeningService",
+    "DepictionFormat",
+    "MolecularDrawingConfig",
+    "MolecularDepiction",
+    "MolecularDepictionBatch",
+    "MolecularVisualizationError",
+    "MolecularVisualizationService",
 ]
 

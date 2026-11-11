@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-12T02:35:00+05:30
+updated: 2026-11-12T03:45:00+05:30
 ---
 
 # Project State
@@ -9,42 +9,34 @@ updated: 2026-11-12T02:35:00+05:30
 **Milestone:** v1.0 — Python Backend & ML Pipeline
 **Phase:** 3 - Molecular Fingerprinting & User-Selected Reference Similarity Screening
 **Status:** awaiting_review
-**Plan:** Plan 3.2 Complete (Reference Compound Selection & Tanimoto Similarity Screening Engine); Awaiting approval before Plan 3.3
+**Plan:** Plan 3.3 Complete (2D Molecular Structure Depiction Rendering via RDKit); Awaiting approval before Plan 3.4
 
 ## Last Action
 
-Completed Plan 3.2 (Reference Compound Selection & Tanimoto Similarity Screening Engine):
-1. Created `backend/cheminformatics/similarity.py` (`SimilarityScreeningService`):
-   - Chemical validation and standardized representation of user-provided reference molecules via `MolecularCleaner`.
-   - Fingerprint configuration compatibility validation against stored metadata before screening.
-   - High-throughput bulk Tanimoto similarity computation using RDKit's C++ `DataStructs.BulkTanimotoSimilarity`.
-   - In-memory caching delivering ~7.9 ms execution for Top-50 candidate retrieval across 5,531 structures.
-   - Deterministic ranking order sorted descending by similarity score, with lexicographical `structure_hash` tie-breaking.
-   - Population score distribution calculations (min, max, mean, median, 25th, 75th percentiles, exact matches found).
-   - Exact match detection (score 1.0, `is_exact_match: True`), with optional exclusion (`exclude_exact_matches: True`).
-   - Integration with `record_map`: each ranked structure provides associated un-averaged experimental assay records.
-   - Enforced scientific disclaimers separating structural resemblance from biological binding affinity/potency.
-2. Added Pydantic domain models in `backend/cheminformatics/models.py`:
-   - `ReferenceCompoundInput`, `StandardizedReferenceCompound`, `SimilaritySearchConfig`, `SimilarityRecordDetail`, `RankedStructureResult`, `SimilarityDistributionSummary`, `SimilarityScreeningResponse`.
-   - Error models: `ReferenceMoleculeValidationError`, `IncompatibleFingerprintConfigError`.
-3. Created comprehensive test suite `tests/test_similarity.py` (22/22 tests passing):
-   - Reference validation (valid SMILES, salts stripped, empty rejection, syntax errors, valences, stereochemistry).
-   - Fingerprint configuration compatibility checks.
-   - Tanimoto math and deterministic tie-breaking.
-   - Real EGFR dataset screening with Gefitinib (exact match detection, monotonic scores, top-k, min_similarity, exclude exact, record-level resolution, caching).
-   - Dataset artifact immutability.
-4. Full project test suite: 150/150 passing (0 failures).
-5. Verified complete raw, standardized, and fingerprint artifact immutability.
+Completed Plan 3.3 (2D Molecular Structure Depiction Rendering via RDKit):
+1. Implemented `MolecularVisualizationService` in `backend/cheminformatics/visualization.py`:
+   - High-fidelity 2D depiction rendering in SVG and PNG (Cairo / Base64 data URI) formats.
+   - Standardized chemical validation via `MolecularCleaner`.
+   - Defensive copying of input `Chem.Mol` objects to guarantee caller molecule immutability (zero modification of atom counts, conformers, or properties).
+   - High-precision stereochemical rendering: wedge/dash bonds, stereocenter annotations ((R)/(S)/(E)/(Z)), without inventing synthetic wedges or CIP labels for unspecified centers.
+   - Comprehensive chemical handling for aromatic rings, formal charges (quaternary ammonium, carboxylates), isotopic labels (Deuterium, Carbon-13), and disconnected components/salts.
+   - Native integration with similarity screening: `depict_ranked_results` and `depict_similarity_response` linking similarity ranks, Tanimoto scores, and exact match flags.
+   - Batch rendering with granular per-molecule error isolation and sub-millisecond execution timing.
+2. Added Pydantic domain models and exceptions in `backend/cheminformatics/models.py`:
+   - `MolecularVisualizationError`, `DepictionFormat`, `MolecularDrawingConfig`, `MolecularDepiction`, `MolecularDepictionBatch`.
+3. Exported all new services and schemas in `backend/cheminformatics/__init__.py`.
+4. Created comprehensive unit test suite `tests/test_visualization.py` (26/26 tests passing).
+5. Executed benchmarks:
+   - Single molecule (Gefitinib): 4.89 ms
+   - Batch of 10 molecules: 32.33 ms (3.23 ms/mol)
+   - Batch of 50 molecules: 168.16 ms (3.36 ms/mol)
+6. Full project test suite: 196/196 passing (0 failures, 1 deprecation warning in starlette testclient).
+7. Verified all 7 dataset and fingerprint artifact SHA-256 hashes remain 100% bitwise identical.
 
 ## Next Steps
 
-1. User reviews Plan 3.2 implementation report.
-2. Await user authorization before beginning Plan 3.3 (2D Molecular Structure Depiction Rendering via RDKit in `backend/cheminformatics/visualization.py`).
-
-## Next Steps
-
-1. User reviews Plan 3.1 implementation report.
-2. Await user authorization before beginning Plan 3.2 (Reference Compound Selection & Tanimoto Similarity Screening Engine).
+1. User reviews Plan 3.3 implementation report.
+2. Await user authorization before beginning Plan 3.4 (Cheminformatics & Similarity REST Endpoints).
 
 ## Active Decisions
 

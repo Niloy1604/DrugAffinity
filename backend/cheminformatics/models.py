@@ -3,6 +3,7 @@ Pydantic models and schemas for molecular fingerprint configuration and results.
 """
 
 from datetime import datetime, timezone
+from enum import Enum
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 import rdkit
@@ -485,4 +486,177 @@ class SimilarityScreeningResponse(BaseModel):
         ge=0.0,
         description="Elapsed execution time for similarity computation and ranking in milliseconds",
     )
+
+
+class MolecularVisualizationError(ValueError):
+    """
+    Exception raised when molecular depiction rendering or configuration fails.
+    """
+    pass
+
+
+class DepictionFormat(str, Enum):
+    """
+    Supported 2D molecular depiction output formats.
+    """
+    SVG = "svg"
+    PNG = "png"
+    BOTH = "both"
+
+
+class MolecularDrawingConfig(BaseModel):
+    """
+    Drawing configuration and style parameters for 2D molecular structure depiction.
+    """
+
+    width: int = Field(
+        default=300,
+        ge=50,
+        le=2000,
+        description="Rendered image width in pixels",
+    )
+    height: int = Field(
+        default=300,
+        ge=50,
+        le=2000,
+        description="Rendered image height in pixels",
+    )
+    bond_line_width: float = Field(
+        default=2.0,
+        gt=0.0,
+        le=10.0,
+        description="Bond line width in pixels",
+    )
+    font_size: Optional[float] = Field(
+        default=None,
+        gt=0.0,
+        le=100.0,
+        description="Atom symbol font size (optional override)",
+    )
+    atom_indices: bool = Field(
+        default=False,
+        description="Whether to render atom index numbers",
+    )
+    show_stereochemistry: bool = Field(
+        default=True,
+        description="Whether to render stereochemical wedges, dashes, and directional bonds",
+    )
+    add_chiral_annotations: bool = Field(
+        default=True,
+        description="Whether to compute and display (R)/(S)/(E)/(Z) stereocenter annotations",
+    )
+    transparent_background: bool = Field(
+        default=False,
+        description="Whether image background should be transparent",
+    )
+    background_color: Optional[str] = Field(
+        default=None,
+        description="Background color hex code (e.g. '#FFFFFF' or '#F8F9FA') or RGBA",
+    )
+    legend: Optional[str] = Field(
+        default=None,
+        description="Optional text legend drawn below the molecule",
+    )
+    format: DepictionFormat = Field(
+        default=DepictionFormat.SVG,
+        description="Output image format: 'svg', 'png', or 'both'",
+    )
+
+
+class MolecularDepiction(BaseModel):
+    """
+    Scientific depiction result for a single chemical structure.
+    """
+
+    structure_hash: Optional[str] = Field(
+        default=None,
+        description="SHA-256 hash of the standardized chemical structure",
+    )
+    input_smiles: str = Field(
+        ...,
+        description="Original input SMILES string provided for rendering",
+    )
+    standardized_smiles: Optional[str] = Field(
+        default=None,
+        description="Standardized canonical isomeric SMILES representation",
+    )
+    compound_name: Optional[str] = Field(
+        default=None,
+        description="Compound name or identifier",
+    )
+    format: DepictionFormat = Field(
+        ...,
+        description="Image format(s) generated for this depiction",
+    )
+    svg_content: Optional[str] = Field(
+        default=None,
+        description="Rendered SVG XML string content",
+    )
+    png_base64: Optional[str] = Field(
+        default=None,
+        description="Rendered PNG encoded as base64 string",
+    )
+    width: int = Field(
+        ...,
+        description="Rendered image width in pixels",
+    )
+    height: int = Field(
+        ...,
+        description="Rendered image height in pixels",
+    )
+    status: str = Field(
+        default="SUCCESS",
+        description="Depiction status ('SUCCESS' or 'ERROR')",
+    )
+    error_message: Optional[str] = Field(
+        default=None,
+        description="Error description if rendering failed",
+    )
+    rank: Optional[int] = Field(
+        default=None,
+        ge=1,
+        description="Optional similarity ranking position (1-based)",
+    )
+    similarity_score: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description="Optional Tanimoto similarity score relative to reference",
+    )
+    is_exact_match: Optional[bool] = Field(
+        default=None,
+        description="Whether structure is an exact match (Tanimoto 1.0 / identical hash)",
+    )
+
+
+class MolecularDepictionBatch(BaseModel):
+    """
+    Batch depiction result for multiple chemical structures.
+    """
+
+    total_requested: int = Field(
+        ...,
+        ge=0,
+        description="Total molecules requested for depiction",
+    )
+    total_rendered: int = Field(
+        ...,
+        ge=0,
+        description="Total molecules successfully rendered",
+    )
+    total_failed: int = Field(
+        ...,
+        ge=0,
+        description="Total molecules that failed rendering",
+    )
+    depictions: List[MolecularDepiction] = Field(
+        default_factory=list,
+        description="List of individual molecular depictions in requested order",
+    )
+    execution_time_ms: float = Field(
+        ...,
+        ge=0.0,
+        description="Total batch rendering execution time in milliseconds",
+    )
+
 
