@@ -238,7 +238,7 @@ Run the full automated test suite (unit, integration, and API tests):
 
 **Test Coverage Summary (196 Passing Tests):**
 - `tests/test_visualization.py` (26 tests) — Valid SVG rendering, invalid/empty SMILES handling, custom dimensions, aromatic rings, formal charges, R/S enantiomers, E/Z isomers, unspecified stereocenter preservation, isotopes, disconnected fragments, batch ordering/metrics, structure hash preservation, input molecule immutability, configuration validation, SVG XML completeness, `RankedStructureResult` integration, and PNG Cairo base64 encoding.
-- `tests/test_similarity.py` (22 tests) — Reference validation, empty/syntax error rejection, stereochemistry, configuration compatibility checks, Tanimoto math, deterministic tie-breaking, Gefitinib exact-match screening, top-k/threshold filtering, record-level resolution, and artifact immutability.
+- `tests/test_similarity.py` (42 tests) — Reference validation, empty/syntax error rejection, stereochemistry, configuration compatibility checks, strict boolean validation, persisted metadata migration verification, Tanimoto math, deterministic tie-breaking, Gefitinib exact-match screening, top-k/threshold filtering, record-level resolution, and artifact immutability.
 - `tests/test_fingerprints.py` (26 tests) — Morgan ECFP4 generation, 2048-bit vector length, R/S and E/Z stereochemical distinctions, Base64/NumPy roundtrip, deduplication, deterministic record UID provenance, and dataset reconciliation.
 - `tests/test_activity.py` (22 tests) — Unit conversion, pIC50 consistency checking, potency boundaries.
 - `tests/test_cleaner.py` (14 tests) — RDKit molecular standardization, fragment stripping, zwitterions, stereocenter auditing.
