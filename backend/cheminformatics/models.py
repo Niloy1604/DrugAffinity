@@ -69,7 +69,7 @@ class RecordStructureMapping(BaseModel):
 
     record_uid: str = Field(
         ...,
-        description="Deterministic SHA-256 hash derived from source_dataset_sha256 and source_row_index",
+        description="Dataset-version-scoped deterministic SHA-256 hash derived from source_dataset_sha256 and source_row_index",
     )
     source_record_id: int = Field(
         ...,

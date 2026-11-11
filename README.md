@@ -197,7 +197,7 @@ All endpoints enforce structured HTTP error responses:
 - **Vector Storage:** `data/fingerprints/{target_id}/{target_id}_compounds_fingerprints.csv` (Base64 lossless RDKit binary text, on-bits, popcount).
 - **Deterministic Record Provenance:** `data/fingerprints/{target_id}/{target_id}_compounds_record_map.csv`
   - Maps every experimental measurement (5,568 rows) to its parent structure fingerprint.
-  - Generates immutable `record_uid = sha256(source_dataset_sha256:source_row_index)`.
+  - Generates dataset-version-scoped deterministic `record_uid = sha256(source_dataset_sha256:source_row_index)`. Note: changing the source dataset bytes (including reordering or modifying records) alters `source_dataset_sha256` and therefore produces different record UIDs.
   - Preserves `source_record_id` and `source_row_index` for backward compatibility.
   - Direct access to original measurement fields (`original_IC50`, `original_units`, `measurement_relation`, `original_pIC50`, `IC50_nM`, `calculated_pIC50`).
   - Preserves individual `pipeline_status` and `is_model_ready` without averaging or vector duplication.

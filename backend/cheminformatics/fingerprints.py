@@ -468,7 +468,10 @@ class FingerprintService:
         assay record to its corresponding standardized structure hash.
 
         Features:
-        - Deterministic record identifier (record_uid) computed as sha256(source_dataset_sha256:source_row_index).
+        - Dataset-version-scoped deterministic record identifier (record_uid) computed as
+          sha256(source_dataset_sha256:source_row_index). Note: any change to source dataset
+          bytes (including record reordering or modification) alters source_dataset_sha256
+          and therefore generates different record UIDs.
         - Preserves source_record_id and source_row_index for backward compatibility.
         - Direct access to original experimental measurements (original_IC50, original_units, measurement_relation, original_pIC50).
         - Preserves individual pipeline_status and is_model_ready without collapsing or averaging.
