@@ -7,24 +7,25 @@ updated: 2026-11-11T22:55:00+05:30
 ## Current Position
 
 **Milestone:** v1.0 — Python Backend & ML Pipeline
-**Phase:** 1 - Foundation, Target Registry, CSV Storage & Initial FastAPI App (COMPLETE)
-**Status:** complete
-**Plan:** Phase 1 Finished (Plans 1.1 - 1.5 verified with 38 passing unit/API tests)
+**Phase:** 2 - Scientific Preprocessing, Structure Standardization & Activity Validation
+**Status:** executing
+**Plan:** Plan 2.1 Complete; Plan 2.2 Ready
 
 ## Last Action
 
-Completed Plan 1.5:
-1. Created `backend/core/config.py` using `pydantic-settings` to manage API settings and CORS.
-2. Implemented `backend/api/routers/health.py` with `/health` and `/api/health`.
-3. Implemented `backend/api/routers/targets.py` connected directly to `TargetRegistry`, providing `/api/targets` and `/api/targets/egfr` with 404 error handling.
-4. Assembled main FastAPI app in `backend/main.py` serving automatic OpenAPI docs and Swagger UI at `/docs`.
-5. Authored comprehensive API integration tests in `tests/test_api_base.py`.
-6. Verified entire project test suite: 38/38 tests passing across API, datasets, storage, and target registry.
+Completed Plan 2.1:
+1. Implemented `backend/preprocessing/models.py` (`CleanedMoleculeResult`, `StandardizationStatus`, `TransformationRecord`).
+2. Implemented `backend/preprocessing/cleaner.py` (`MolecularCleaner`) using RDKit's `rdMolStandardize` (`LargestFragmentChooser` and `Uncharger`).
+3. Preserved `original_smiles`, `canonical_smiles`, `standardized_smiles`, and computed SHA-256 `structure_hash`.
+4. Logged exact removed fragments (e.g. `[Cl-]`) and charge neutralization deltas.
+5. Preserved stereochemistry (`@`/`@@` chiral markers and `E`/`Z` geometric isomers), verified that enantiomers produce distinct structure hashes.
+6. Handled DataFrame batch processing with duplicate structure detection while preserving all original rows and experimental activity measurements (`IC50`, `units`, `pIC50`).
+7. Authored comprehensive test suite in `tests/test_cleaner.py` (10 tests) — all 48 tests across the project passing.
 
 ## Next Steps
 
-1. User reviews Phase 1 completion and test results.
-2. Upon approval, transition to Phase 2: Scientific Preprocessing, Structure Standardization & Activity Validation.
+1. User reviews Plan 2.1 results and scientific explanations.
+2. Execute Plan 2.2: Bioactivity Unit Harmonization & pIC50 Recalculation (`backend/preprocessing/activity.py`).
 
 ## Active Decisions
 

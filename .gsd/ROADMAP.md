@@ -46,15 +46,15 @@ updated: 2026-11-11T22:55:00+05:30
 ---
 
 ### Phase 2: Scientific Preprocessing, Structure Standardization & Activity Validation
-**Status:** ⬜ Not Started
+**Status:** 🔄 In Progress
 **Objective:** Construct cheminformatics preprocessing pipeline with RDKit: distinguish experimental assay records from unique compounds, validate chemical structures, strip salts/solvents with detailed transformation logging, generate canonical SMILES while retaining original SMILES, and validate/recalculate pIC50 without silent averaging.
 **Depends on:** Phase 1
 **Requirements:** REQ-05, REQ-06, REQ-07, NFR-02, NFR-03, NFR-06
 
 **Plans:**
-- [ ] Plan 2.1: Dataset Exploration, Column Mapping & Missing/Duplicate Assay Profiling
-- [ ] Plan 2.2: RDKit Structure Validation, Salt Stripping & Change Logging (`backend/preprocessing/cleaner.py`)
-- [ ] Plan 2.3: Bioactivity Unit Harmonization & pIC50 Recalculation (`backend/preprocessing/activity.py`)
+- [x] Plan 2.1: RDKit Molecular Cleaner & Standardization Engine (`backend/preprocessing/cleaner.py`)
+- [ ] Plan 2.2: Bioactivity Unit Harmonization & pIC50 Recalculation (`backend/preprocessing/activity.py`)
+- [ ] Plan 2.3: EGFR Full Dataset Preprocessing & Duplicate Structure Audit
 - [ ] Plan 2.4: Dataset Preprocessing API Endpoints & Preprocessing Report
 
 ---
@@ -106,7 +106,7 @@ updated: 2026-11-11T22:55:00+05:30
 | Phase | Status | Plans | Complete |
 |-------|--------|-------|----------|
 | 1: Foundation, Target Registry, CSV Storage & Initial FastAPI | ✅ | 5/5 | 100% |
-| 2: Data Cleaning, Standardization & Activity | ⬜ | 0/4 | — |
+| 2: Data Cleaning, Standardization & Activity | 🔄 | 1/4 | 25% |
 | 3: Fingerprinting & Tanimoto Similarity | ⬜ | 0/4 | — |
 | 4: Machine Learning Pipeline & Evaluation | ⬜ | 0/4 | — |
 | 5: Prediction Service, CSV Export & Complete API | ⬜ | 0/4 | — |
