@@ -24,6 +24,7 @@ from backend.api.routers.preprocessing import get_preprocessing_service
 from backend.api.schemas.preprocessing import (
     PreprocessingReportResponse,
     PreprocessingStatusResponse,
+    StereochemistryAuditSchema,
 )
 from backend.main import app
 from backend.preprocessing.service import PreprocessingService
@@ -144,6 +145,13 @@ class TestPreprocessingAPIEndpoints:
         assert stereo["records_with_defined_double_bond_stereochemistry"] == 896
         # Backward-compatible alias
         assert stereo["records_with_defined_geometric_stereocenters"] == 896
+
+    def test_schema_description_for_double_bond_stereochemistry(self):
+        """Verify schema description accurately uses 'double bond with defined E/Z stereochemistry'."""
+        field = StereochemistryAuditSchema.model_fields["records_with_defined_double_bond_stereochemistry"]
+        assert field.description is not None
+        assert "double bond with defined E/Z stereochemistry" in field.description
+        assert "double-bond stereocenter" not in field.description
 
     def test_report_duplicate_audit_and_substantial_discrepancies(self, client: TestClient):
         """Report accurately details duplicate variance screening tiers and substantial discrepancies."""

@@ -165,7 +165,7 @@ class DatasetReconciliationSchema(BaseModel):
 
 
 class StereochemistryAuditSchema(BaseModel):
-    """Audit of chiral and double-bond E/Z stereocenters across the dataset."""
+    """Audit of chiral stereocenters and double bonds with defined E/Z stereochemistry across the dataset."""
 
     records_with_potential_stereocenters: int = Field(
         ..., description="Compounds containing at least one potential tetrahedral stereocenter"
@@ -179,7 +179,7 @@ class StereochemistryAuditSchema(BaseModel):
     records_with_defined_double_bond_stereochemistry: Optional[int] = Field(
         default=None,
         description=(
-            "Count of compound records containing at least one defined E/Z double-bond stereocenter. "
+            "Count of compound records containing at least one double bond with defined E/Z stereochemistry. "
             "Represents record count, distinct from total individual stereogenic double bonds."
         ),
     )
