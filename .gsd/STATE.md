@@ -9,21 +9,21 @@ updated: 2026-11-11T22:55:00+05:30
 **Milestone:** v1.0 — Python Backend & ML Pipeline
 **Phase:** 1 - Foundation, Target Registry, CSV Storage & Initial FastAPI App
 **Status:** executing
-**Plan:** Plan 1.1 Complete; Plan 1.2 Ready
+**Plan:** Plan 1.2 Complete; Plan 1.3 Ready
 
 ## Last Action
 
-Completed Plan 1.1:
-1. Created isolated `.venv` at project root using Python 3.13.7.
-2. Installed and verified all dependencies in 4 logical groups (Foundation, Cheminformatics & Vision, ML & Visualization, API & Testing).
-3. Verified RDKit structure parsing on benzene (`c1ccccc1`) returning 6 atoms, molecular weight 78.11 g/mol, and canonical SMILES `c1ccccc1`.
-4. Verified OpenCV version `5.0.0.93`.
-5. Pinned exact versions in `requirements.txt` and verified via `scripts/verify_env.py`.
+Completed Plan 1.2:
+1. Created `backend/storage/base.py` defining `BaseStorageAdapter` abstract interface.
+2. Implemented `backend/storage/csv_adapter.py` (`CSVStorageAdapter`) using Pandas with atomic writes via temporary files.
+3. Enforced raw experimental dataset immutability (`FileExistsError` on any attempt to overwrite existing raw data).
+4. Added `pytest.ini` for automatic `PYTHONPATH` resolution.
+5. Created comprehensive test suite in `tests/test_storage.py` (11 tests covering saving, loading, immutability, missing files, atomic writes, and metadata persistence) — all 11 passed.
 
 ## Next Steps
 
-1. User reviews Plan 1.1 verification results.
-2. Execute Plan 1.2: Storage Abstraction Layer (`BaseStorageAdapter` & `CSVStorageAdapter`).
+1. User reviews Plan 1.2 implementation and test output.
+2. Execute Plan 1.3: Target Registry Module (`backend/targets/`) & Target Schemas.
 
 ## Active Decisions
 
