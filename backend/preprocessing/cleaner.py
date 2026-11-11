@@ -103,12 +103,7 @@ class MolecularCleaner:
             mol, isomericSmiles=self.preserve_stereochemistry
         )
 
-        # 4. Detect and count chiral stereocenters
-        chiral_centers = Chem.FindMolChiralCenters(mol, includeUnassigned=True)
-        has_chiral_centers = len(chiral_centers) > 0
-        chiral_count = len(chiral_centers)
-
-        # 5. Salt and Fragment Handling
+        # 4. Salt and Fragment Handling
         working_mol = mol
         removed_fragments: List[str] = []
         fragments = Chem.GetMolFrags(working_mol, asMols=True)
@@ -198,12 +193,50 @@ class MolecularCleaner:
                     )
                 )
 
-        # 7. Generate final standardized canonical isomeric SMILES
+        # 7. Comprehensive stereochemical audit on standardized parent structure
+        Chem.AssignStereochemistry(working_mol, force=True, cleanIt=True)
+        stereo_info = Chem.FindPotentialStereo(working_mol)
+
+        # A. Tetrahedral stereocenters (defined vs undefined)
+        tetrahedral_centers = [
+            s for s in stereo_info if s.type == Chem.StereoType.Atom_Tetrahedral
+        ]
+        defined_stereo_count = sum(
+            1
+            for s in tetrahedral_centers
+            if s.specified == Chem.StereoSpecified.Specified
+        )
+        undefined_stereo_count = sum(
+            1
+            for s in tetrahedral_centers
+            if s.specified == Chem.StereoSpecified.Unspecified
+        )
+        has_potential_stereocenters = len(tetrahedral_centers) > 0
+        total_chiral_count = len(tetrahedral_centers)
+        has_chiral_centers = defined_stereo_count > 0
+
+        # B. Geometric double-bond stereocenters (defined vs undefined stereogenic double bonds)
+        double_bond_stereo = [
+            s for s in stereo_info if s.type == Chem.StereoType.Bond_Double
+        ]
+        defined_geometric_count = sum(
+            1
+            for s in double_bond_stereo
+            if s.specified == Chem.StereoSpecified.Specified
+        )
+        undefined_geometric_count = sum(
+            1
+            for s in double_bond_stereo
+            if s.specified == Chem.StereoSpecified.Unspecified
+        )
+        has_geometric_stereocenters = defined_geometric_count > 0
+
+        # 8. Generate final standardized canonical isomeric SMILES
         standardized_smiles = Chem.MolToSmiles(
             working_mol, isomericSmiles=self.preserve_stereochemistry
         )
 
-        # 8. Generate deterministic structure hash
+        # 9. Generate deterministic structure hash
         structure_hash = hashlib.sha256(
             standardized_smiles.encode("utf-8")
         ).hexdigest()
@@ -217,7 +250,13 @@ class MolecularCleaner:
             transformations_applied=transformations,
             removed_fragments=removed_fragments,
             has_chiral_centers=has_chiral_centers,
-            chiral_centers_count=chiral_count,
+            chiral_centers_count=total_chiral_count,
+            has_potential_stereocenters=has_potential_stereocenters,
+            defined_stereocenters_count=defined_stereo_count,
+            undefined_stereocenters_count=undefined_stereo_count,
+            has_geometric_stereocenters=has_geometric_stereocenters,
+            geometric_stereocenters_count=defined_geometric_count,
+            undefined_geometric_stereocenters_count=undefined_geometric_count,
             formal_charge_before=formal_charge_before,
             formal_charge_after=formal_charge_after,
         )
@@ -255,6 +294,14 @@ class MolecularCleaner:
         removed_frags_list: List[str] = []
         statuses: List[str] = []
         errors_list: List[Optional[str]] = []
+        has_chiral_centers_list: List[bool] = []
+        chiral_centers_count_list: List[int] = []
+        has_potential_stereocenters_list: List[bool] = []
+        defined_stereocenters_count_list: List[int] = []
+        undefined_stereocenters_count_list: List[int] = []
+        has_geometric_stereocenters_list: List[bool] = []
+        geometric_stereocenters_count_list: List[int] = []
+        undefined_geometric_stereocenters_count_list: List[int] = []
 
         for _, row in out_df.iterrows():
             raw_smi = row[smiles_column]
@@ -269,6 +316,16 @@ class MolecularCleaner:
             removed_frags_list.append(json.dumps(result.removed_fragments))
             statuses.append(result.status.value)
             errors_list.append(result.error_message)
+            has_chiral_centers_list.append(result.has_chiral_centers)
+            chiral_centers_count_list.append(result.chiral_centers_count)
+            has_potential_stereocenters_list.append(result.has_potential_stereocenters)
+            defined_stereocenters_count_list.append(result.defined_stereocenters_count)
+            undefined_stereocenters_count_list.append(result.undefined_stereocenters_count)
+            has_geometric_stereocenters_list.append(result.has_geometric_stereocenters)
+            geometric_stereocenters_count_list.append(result.geometric_stereocenters_count)
+            undefined_geometric_stereocenters_count_list.append(
+                result.undefined_geometric_stereocenters_count
+            )
 
         # Attach new standardized fields
         out_df["canonical_smiles"] = canonical_smiles_list
@@ -278,6 +335,14 @@ class MolecularCleaner:
         out_df["removed_fragments"] = removed_frags_list
         out_df["standardization_status"] = statuses
         out_df["standardization_error"] = errors_list
+        out_df["has_chiral_centers"] = has_chiral_centers_list
+        out_df["chiral_centers_count"] = chiral_centers_count_list
+        out_df["has_potential_stereocenters"] = has_potential_stereocenters_list
+        out_df["defined_stereocenters_count"] = defined_stereocenters_count_list
+        out_df["undefined_stereocenters_count"] = undefined_stereocenters_count_list
+        out_df["has_geometric_stereocenters"] = has_geometric_stereocenters_list
+        out_df["geometric_stereocenters_count"] = geometric_stereocenters_count_list
+        out_df["undefined_geometric_stereocenters_count"] = undefined_geometric_stereocenters_count_list
 
         # Duplicate structure detection across the dataset
         valid_hashes = out_df["structure_hash"].dropna()

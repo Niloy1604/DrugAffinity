@@ -41,6 +41,27 @@ class ActivityWarningType(str, Enum):
     WARNING_EXTREME_LOW_POTENCY = "WARNING_EXTREME_LOW_POTENCY"
 
 
+class PipelineRecordStatus(str, Enum):
+    """Composite pipeline validation status for an individual compound record."""
+
+    READY_FOR_MODELING = "READY_FOR_MODELING"
+    READY_WITH_WARNINGS = "READY_WITH_WARNINGS"
+    EXCLUDED_CENSORED_ACTIVITY = "EXCLUDED_CENSORED_ACTIVITY"
+    EXCLUDED_INVALID_ACTIVITY = "EXCLUDED_INVALID_ACTIVITY"
+    EXCLUDED_INVALID_STRUCTURE = "EXCLUDED_INVALID_STRUCTURE"
+    EXCLUDED_FAILED_BOTH = "EXCLUDED_FAILED_BOTH"
+
+
+class DuplicateVarianceTier(str, Enum):
+    """Screening classification for affinity variance across duplicate parent structures."""
+
+    NONE = "NONE"
+    LOW_VARIATION = "LOW_VARIATION"
+    MODERATE_VARIATION = "MODERATE_VARIATION"
+    SUBSTANTIAL_DISCREPANCY = "SUBSTANTIAL_DISCREPANCY"
+    INSUFFICIENT_EXACT_DATA = "INSUFFICIENT_EXACT_DATA"
+
+
 class ActivityRecordResult(BaseModel):
     """Structured result of bioactivity unit conversion and validation."""
 
@@ -101,8 +122,14 @@ class CleanedMoleculeResult(BaseModel):
     status: StandardizationStatus = Field(..., description="Overall standardization status")
     transformations_applied: List[TransformationRecord] = Field(default_factory=list, description="Audit log of modifications")
     removed_fragments: List[str] = Field(default_factory=list, description="SMILES of disconnected fragments removed (e.g. salts/solvents)")
-    has_chiral_centers: bool = Field(default=False, description="Whether compound contains defined stereocenters")
-    chiral_centers_count: int = Field(default=0, description="Count of stereocenters identified")
+    has_chiral_centers: bool = Field(default=False, description="Whether compound contains defined stereocenters (deprecated alias)")
+    chiral_centers_count: int = Field(default=0, description="Total tetrahedral stereocenters identified (deprecated alias)")
+    has_potential_stereocenters: bool = Field(default=False, description="Whether molecule contains any potential tetrahedral stereocenters")
+    defined_stereocenters_count: int = Field(default=0, description="Count of stereocenters with explicitly defined R/S stereochemistry")
+    undefined_stereocenters_count: int = Field(default=0, description="Count of stereocenters with undefined/unassigned stereochemistry")
+    has_geometric_stereocenters: bool = Field(default=False, description="Whether molecule contains defined E/Z or cis/trans double bonds")
+    geometric_stereocenters_count: int = Field(default=0, description="Count of defined geometric E/Z stereocenters")
+    undefined_geometric_stereocenters_count: int = Field(default=0, description="Count of stereogenic double bonds with unspecified geometry")
     formal_charge_before: Optional[int] = Field(default=None, description="Total formal charge before standardization")
     formal_charge_after: Optional[int] = Field(default=None, description="Total formal charge after standardization")
     error_message: Optional[str] = Field(default=None, description="Descriptive error message if parsing/standardization failed")

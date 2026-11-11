@@ -10,6 +10,7 @@ and flags potency extremes.
 import json
 import math
 import re
+from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Optional, Union
 import numpy as np
 import pandas as pd
@@ -19,6 +20,75 @@ from backend.preprocessing.models import (
     ActivityValidationStatus,
     ActivityWarningType,
 )
+
+
+class BaseActivityHandler(ABC):
+    """Abstract strategy for validating and deriving logarithmic affinity metrics."""
+
+    @property
+    @abstractmethod
+    def activity_type(self) -> str:
+        """Name of the activity endpoint (e.g. 'IC50', 'Ki', 'Kd', 'EC50')."""
+        pass
+
+    @property
+    @abstractmethod
+    def log_affinity_label(self) -> str:
+        """Name of the derived logarithmic affinity metric (e.g. 'pIC50', 'pKi')."""
+        pass
+
+    @abstractmethod
+    def calculate_log_affinity(self, value_nm: float) -> float:
+        """
+        Derive logarithmic affinity metric from concentration in nanomolar (nM).
+        Formula: -log10(value in M) = 9.0 - log10(value in nM).
+        """
+        pass
+
+
+class IC50Handler(BaseActivityHandler):
+    """Activity handler for half-maximal inhibitory concentration (IC50)."""
+
+    @property
+    def activity_type(self) -> str:
+        return "IC50"
+
+    @property
+    def log_affinity_label(self) -> str:
+        return "pIC50"
+
+    def calculate_log_affinity(self, value_nm: float) -> float:
+        # pIC50 = -log10(IC50_M) = 9.0 - log10(IC50_nM)
+        return 9.0 - math.log10(value_nm)
+
+
+class ActivityHandlerRegistry:
+    """Registry maintaining active bioactivity transformation strategies."""
+
+    def __init__(self) -> None:
+        self._handlers: Dict[str, BaseActivityHandler] = {}
+        # Pre-seed with IC50 handler for Phase 2
+        self.register(IC50Handler())
+
+    def register(self, handler: BaseActivityHandler) -> None:
+        """Register an activity handler for an endpoint type."""
+        self._handlers[handler.activity_type.upper()] = handler
+
+    def get(self, activity_type: str) -> Optional[BaseActivityHandler]:
+        """Look up the handler for an activity type."""
+        norm_type = activity_type.upper().replace("-", "").replace("_", "")
+        for key, handler in self._handlers.items():
+            if key.replace("-", "").replace("_", "") == norm_type:
+                return handler
+        return None
+
+    def is_supported(self, activity_type: str) -> bool:
+        """Check whether an activity type is currently supported."""
+        return self.get(activity_type) is not None
+
+    def supported_types(self) -> List[str]:
+        """List all currently supported activity types."""
+        return list(self._handlers.keys())
 
 
 # Supported molar unit conversion factors to Nanomolar (nM)
@@ -55,6 +125,7 @@ class ActivityHarmonizer:
         extreme_low_nm: float = 0.01,
         extreme_high_nm: float = 100000.0,
         allowed_activity_types: Optional[List[str]] = None,
+        registry: Optional[ActivityHandlerRegistry] = None,
     ) -> None:
         """
         Initialize the ActivityHarmonizer.
@@ -65,10 +136,12 @@ class ActivityHarmonizer:
             extreme_low_nm: Lower boundary for extreme potency warning (< 0.01 nM = 10 pM).
             extreme_high_nm: Upper boundary for extreme potency warning (> 100,000 nM = 100 µM).
             allowed_activity_types: Permitted assay types. Defaults to ["IC50", "IC-50", "IC_50"].
+            registry: Optional ActivityHandlerRegistry instance managing activity strategies.
         """
         self.pic50_tolerance = pic50_tolerance
         self.extreme_low_nm = extreme_low_nm
         self.extreme_high_nm = extreme_high_nm
+        self.registry = registry or ActivityHandlerRegistry()
         self.allowed_activity_types = (
             [t.upper() for t in allowed_activity_types]
             if allowed_activity_types is not None
@@ -251,9 +324,12 @@ class ActivityHarmonizer:
                 warnings=warnings,
             )
 
-        # 7. Exact pIC50 Calculation
-        # pIC50 = -log10(IC50 in M) = -log10(IC50 in nM * 10^-9) = 9.0 - log10(IC50 in nM)
-        calculated_pic50 = 9.0 - math.log10(ic50_nm)
+        # 7. Exact Logarithmic Affinity (e.g. pIC50) Calculation
+        handler = self.registry.get(act_type_str)
+        if handler is not None:
+            calculated_pic50 = handler.calculate_log_affinity(ic50_nm)
+        else:
+            calculated_pic50 = 9.0 - math.log10(ic50_nm)
 
         # 8. Consistency Check with Reported pIC50
         parsed_orig_pic50: Optional[float] = None
@@ -494,3 +570,4 @@ class ActivityHarmonizer:
             if cand in df.columns:
                 return cand
         return None if optional else candidates[0]
+

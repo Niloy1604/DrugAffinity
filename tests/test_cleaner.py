@@ -276,3 +276,56 @@ class TestMolecularCleanerDataFrame:
         assert out_df.loc[3, "standardization_status"] == StandardizationStatus.FAILED_INVALID_SMILES.value
         assert pd.isna(out_df.loc[3, "standardized_smiles"])
         assert "empty or missing" in out_df.loc[3, "standardization_error"].lower()
+
+    def test_detailed_stereochemistry_auditing(self, cleaner: MolecularCleaner):
+        """
+        Verifies distinction between:
+        - defined chiral centers (e.g. (R)-lactic acid: defined=1, undefined=0)
+        - undefined chiral centers (e.g. lactic acid with unspecified stereochemistry CC(O)C(=O)O: defined=0, undefined=1, potential=True)
+        - geometric E/Z stereogenic double bonds:
+            * E-butene and Z-butene are distinguished and preserved
+            * Unspecified 2-butene CC=CC has undefined_geometric=1 and defined=0
+            * Non-stereogenic double bonds (ethene C=C, propene CC=C) have geometric=0
+        """
+        # Defined (R)-lactic acid
+        res_defined = cleaner.clean_smiles("C[C@H](O)C(=O)O")
+        assert res_defined.has_potential_stereocenters is True
+        assert res_defined.defined_stereocenters_count == 1
+        assert res_defined.undefined_stereocenters_count == 0
+        assert res_defined.has_geometric_stereocenters is False
+
+        # Lactic acid with unspecified stereochemistry
+        res_undefined = cleaner.clean_smiles("CC(O)C(=O)O")
+        assert res_undefined.has_potential_stereocenters is True
+        assert res_undefined.defined_stereocenters_count == 0
+        assert res_undefined.undefined_stereocenters_count == 1
+        assert res_undefined.has_geometric_stereocenters is False
+
+        # Defined geometric E-butene (trans) vs Z-butene (cis)
+        res_trans = cleaner.clean_smiles("C/C=C/C")
+        res_cis = cleaner.clean_smiles(r"C/C=C\C")
+        assert res_trans.has_geometric_stereocenters is True
+        assert res_trans.geometric_stereocenters_count == 1
+        assert res_trans.undefined_geometric_stereocenters_count == 0
+        assert res_cis.has_geometric_stereocenters is True
+        assert res_cis.geometric_stereocenters_count == 1
+        assert res_cis.undefined_geometric_stereocenters_count == 0
+        # E and Z must yield distinct standardized SMILES and hashes
+        assert res_trans.standardized_smiles != res_cis.standardized_smiles
+        assert res_trans.structure_hash != res_cis.structure_hash
+
+        # Alkene with unspecified geometry (2-butene CC=CC)
+        res_unspec_alkene = cleaner.clean_smiles("CC=CC")
+        assert res_unspec_alkene.has_geometric_stereocenters is False
+        assert res_unspec_alkene.geometric_stereocenters_count == 0
+        assert res_unspec_alkene.undefined_geometric_stereocenters_count == 1
+
+        # Non-stereogenic double bonds (ethene, propene)
+        res_ethene = cleaner.clean_smiles("C=C")
+        res_propene = cleaner.clean_smiles("CC=C")
+        assert res_ethene.has_geometric_stereocenters is False
+        assert res_ethene.geometric_stereocenters_count == 0
+        assert res_ethene.undefined_geometric_stereocenters_count == 0
+        assert res_propene.has_geometric_stereocenters is False
+        assert res_propene.geometric_stereocenters_count == 0
+        assert res_propene.undefined_geometric_stereocenters_count == 0

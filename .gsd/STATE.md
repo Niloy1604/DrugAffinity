@@ -9,29 +9,32 @@ updated: 2026-11-11T22:55:00+05:30
 **Milestone:** v1.0 — Python Backend & ML Pipeline
 **Phase:** 2 - Scientific Preprocessing, Structure Standardization & Activity Validation
 **Status:** executing
-**Plan:** Plan 2.2 Complete; Plan 2.3 Ready
+**Plan:** Plan 2.3 Complete; Plan 2.4 Ready
 
 ## Last Action
 
-Completed Plan 2.2:
-1. Implemented Plan 2.1 carried-forward test suite improvements (zwitterions, stereochemistry with salt/charge transformations, and full DataFrame failure retention with descriptive error logging).
-2. Extended `backend/preprocessing/models.py` with `ActivityValidationStatus`, `ActivityWarningType`, and `ActivityRecordResult`.
-3. Implemented `backend/preprocessing/activity.py` (`ActivityHarmonizer`):
-   - Molar unit conversions to standard nM (M: $10^9$, mM: $10^6$, uM/µM: $10^3$, nM: $1$, pM: $10^{-3}$, fM: $10^{-6}$).
-   - Case/whitespace normalization and strict rejection of unsupported / mass-based units (e.g. mg/ml, %).
-   - Censored measurement parsing (`>`, `<`, `>=`, `<=`, `~`) flagged with `INVALID_QUALIFIED_VALUE_REQUIRES_SPECIAL_HANDLING` without point pIC50 derivation.
-   - Non-positive concentration rejection (`INVALID_NON_POSITIVE_VALUE`).
-   - Consistency check comparing reported pIC50 against calculated $\text{pIC}_{50} = 9 - \log_{10}(\text{IC}_{50}\text{ in nM})$ with configurable 0.01 tolerance (~2.3% concentration ratio).
-   - Extreme potency boundary warnings ($< 0.01\text{ nM}$ and $> 100,000\text{ nM}$).
-   - DataFrame batch harmonization preserving all input rows, original measurements, and duplicate entries without averaging.
-   - Comprehensive summary reporting (`get_summary_report`).
-4. Authored `tests/test_activity.py` (22 unit tests) testing unit conversions, edge cases, qualifiers, tolerance, extreme potencies, DataFrame batch processing, and empirical verification on the real 5,568-compound EGFR dataset (`data/raw/egfr/EGFR_compounds.csv`).
-5. Verified 100% test pass rate (73/73 tests passing across entire project) and raw EGFR CSV immutability via SHA-256 (`58205d3f80e2a3157a00ff4cfcca3a8a05e7d0e662c99e701497deb486b34016`).
+Completed Plan 2.3 (EGFR Full Dataset Preprocessing & Duplicate Structure Audit):
+1. Implemented `backend/preprocessing/pipeline.py` (`PreprocessingPipeline`) connecting `MolecularCleaner`, `ActivityHarmonizer`, and atomic persistence.
+2. Implemented `BaseActivityHandler`, `IC50Handler`, and `ActivityHandlerRegistry` in `backend/preprocessing/activity.py` establishing extensible architecture for future endpoints ($K_i, K_d, \text{EC}_{50}$) while restricting current execution strictly to $\text{IC}_{50}$.
+3. Executed preprocessing on all 5,568 raw EGFR records (`data/raw/egfr/EGFR_compounds.csv`):
+   - Input records: 5,568 | Output records: 5,568 (100% row preservation).
+   - Structure valid: 5,568 (0 failed).
+   - Model-ready: 5,568 (5,446 `READY_FOR_MODELING`, 122 `READY_WITH_WARNINGS`).
+   - Unique standardized parent structures: 5,531.
+   - Duplicate parent structure groups: 37 (accounting for 74 records, 2 replicates each).
+   - Duplicate variance screening: 29 pairs Low Variation ($\le 3\times$), 6 pairs Moderate Variation ($3\times-10\times$), 2 pairs Substantial Discrepancy ($> 10\times$).
+   - Replicate measurements preserved without averaging.
+   - Stereochemistry audited: 1,267 potential, 759 defined, 508 undefined, 896 geometric $E/Z$.
+4. Generated output artifacts:
+   - `data/processed/egfr/EGFR_compounds_standardized.csv` (2,848.38 KB).
+   - `data/processed/egfr/EGFR_preprocessing_report.json` (4.27 KB).
+5. Verified 100% raw file immutability post-execution (`SHA-256: 58205d3f80e2a3157a00ff4cfcca3a8a05e7d0e662c99e701497deb486b34016`).
+6. Full test suite: 80/80 tests passing (0 failures).
 
 ## Next Steps
 
-1. User reviews Plan 2.2 results and scientific explanations.
-2. Execute Plan 2.3: EGFR Full Dataset Preprocessing & Duplicate Structure Audit.
+1. User reviews Plan 2.3 execution results and reconciliation statistics.
+2. Implement Plan 2.4: Dataset Preprocessing API Endpoints & Preprocessing Report (`/api/preprocessing/status`, `/api/preprocessing/report`).
 
 ## Active Decisions
 
