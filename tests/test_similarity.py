@@ -142,6 +142,8 @@ class TestFingerprintCompatibilityChecks:
                 "radius": 2,
                 "n_bits": 166,
                 "include_chirality": True,
+                "use_bond_types": True,
+                "include_ring_membership": True,
             }
         }
         storage.save_fingerprints("test_target", "test_target_compounds_fingerprints", mock_df, meta)
@@ -162,6 +164,8 @@ class TestFingerprintCompatibilityChecks:
                 "radius": 3,
                 "n_bits": 2048,
                 "include_chirality": True,
+                "use_bond_types": True,
+                "include_ring_membership": True,
             }
         }
         storage.save_fingerprints("test_target", "test_target_compounds_fingerprints", mock_df, meta)
@@ -182,6 +186,8 @@ class TestFingerprintCompatibilityChecks:
                 "radius": 2,
                 "n_bits": 2048,
                 "include_chirality": False,
+                "use_bond_types": True,
+                "include_ring_membership": True,
             }
         }
         storage.save_fingerprints("test_target", "test_target_compounds_fingerprints", mock_df, meta)
@@ -203,6 +209,7 @@ class TestFingerprintCompatibilityChecks:
                 "n_bits": 2048,
                 "include_chirality": True,
                 "use_bond_types": False,
+                "include_ring_membership": True,
             }
         }
         storage.save_fingerprints("test_target", "test_target_compounds_fingerprints", mock_df, meta)
@@ -223,6 +230,7 @@ class TestFingerprintCompatibilityChecks:
                 "radius": 2,
                 "n_bits": 2048,
                 "include_chirality": True,
+                "use_bond_types": True,
                 "include_ring_membership": False,
             }
         }
@@ -233,6 +241,129 @@ class TestFingerprintCompatibilityChecks:
 
         with pytest.raises(IncompatibleFingerprintConfigError, match="ring membership"):
             sim_service._load_and_validate_library("test_target")
+
+    def test_strict_boolean_true_accepted(self):
+        """1. Explicit Boolean True is strictly accepted for use_bond_types and include_ring_membership."""
+        sim_service = SimilarityScreeningService()
+        cfg = {
+            "algorithm": "Morgan",
+            "radius": 2,
+            "n_bits": 2048,
+            "include_chirality": True,
+            "use_bond_types": True,
+            "include_ring_membership": True,
+        }
+        res = sim_service.validate_fingerprint_config(cfg)
+        assert res.use_bond_types is True
+        assert res.include_ring_membership is True
+        assert type(res.use_bond_types) is bool
+        assert type(res.include_ring_membership) is bool
+
+    def test_strict_boolean_false_rejected(self):
+        """2. Explicit False is rejected with IncompatibleFingerprintConfigError."""
+        sim_service = SimilarityScreeningService()
+        base_cfg = {
+            "algorithm": "Morgan",
+            "radius": 2,
+            "n_bits": 2048,
+            "include_chirality": True,
+            "use_bond_types": True,
+            "include_ring_membership": True,
+        }
+
+        cfg_false_bond = dict(base_cfg, use_bond_types=False)
+        with pytest.raises(IncompatibleFingerprintConfigError, match="use_bond_types"):
+            sim_service.validate_fingerprint_config(cfg_false_bond)
+
+        cfg_false_ring = dict(base_cfg, include_ring_membership=False)
+        with pytest.raises(IncompatibleFingerprintConfigError, match="include_ring_membership"):
+            sim_service.validate_fingerprint_config(cfg_false_ring)
+
+    def test_missing_use_bond_types_rejected(self):
+        """3. Missing use_bond_types key is rejected with IncompatibleFingerprintConfigError."""
+        sim_service = SimilarityScreeningService()
+        cfg = {
+            "algorithm": "Morgan",
+            "radius": 2,
+            "n_bits": 2048,
+            "include_chirality": True,
+            "include_ring_membership": True,
+        }
+        with pytest.raises(IncompatibleFingerprintConfigError, match="Missing required 'use_bond_types' parameter"):
+            sim_service.validate_fingerprint_config(cfg)
+
+    def test_missing_include_ring_membership_rejected(self):
+        """4. Missing include_ring_membership key is rejected with IncompatibleFingerprintConfigError."""
+        sim_service = SimilarityScreeningService()
+        cfg = {
+            "algorithm": "Morgan",
+            "radius": 2,
+            "n_bits": 2048,
+            "include_chirality": True,
+            "use_bond_types": True,
+        }
+        with pytest.raises(IncompatibleFingerprintConfigError, match="Missing required 'include_ring_membership' parameter"):
+            sim_service.validate_fingerprint_config(cfg)
+
+    def test_none_value_rejected(self):
+        """5. None value is rejected with IncompatibleFingerprintConfigError."""
+        sim_service = SimilarityScreeningService()
+        base_cfg = {
+            "algorithm": "Morgan",
+            "radius": 2,
+            "n_bits": 2048,
+            "include_chirality": True,
+            "use_bond_types": True,
+            "include_ring_membership": True,
+        }
+
+        cfg_none_bond = dict(base_cfg, use_bond_types=None)
+        with pytest.raises(IncompatibleFingerprintConfigError, match="use_bond_types"):
+            sim_service.validate_fingerprint_config(cfg_none_bond)
+
+        cfg_none_ring = dict(base_cfg, include_ring_membership=None)
+        with pytest.raises(IncompatibleFingerprintConfigError, match="include_ring_membership"):
+            sim_service.validate_fingerprint_config(cfg_none_ring)
+
+    def test_string_true_rejected(self):
+        """6. String 'true' (truthy) is rejected with IncompatibleFingerprintConfigError."""
+        sim_service = SimilarityScreeningService()
+        base_cfg = {
+            "algorithm": "Morgan",
+            "radius": 2,
+            "n_bits": 2048,
+            "include_chirality": True,
+            "use_bond_types": True,
+            "include_ring_membership": True,
+        }
+
+        cfg_str_bond = dict(base_cfg, use_bond_types="true")
+        with pytest.raises(IncompatibleFingerprintConfigError, match="use_bond_types"):
+            sim_service.validate_fingerprint_config(cfg_str_bond)
+
+        cfg_str_ring = dict(base_cfg, include_ring_membership="true")
+        with pytest.raises(IncompatibleFingerprintConfigError, match="include_ring_membership"):
+            sim_service.validate_fingerprint_config(cfg_str_ring)
+
+    def test_integer_one_rejected(self):
+        """7. Integer 1 (truthy) is rejected with IncompatibleFingerprintConfigError."""
+        sim_service = SimilarityScreeningService()
+        base_cfg = {
+            "algorithm": "Morgan",
+            "radius": 2,
+            "n_bits": 2048,
+            "include_chirality": True,
+            "use_bond_types": True,
+            "include_ring_membership": True,
+        }
+
+        cfg_int_bond = dict(base_cfg, use_bond_types=1)
+        with pytest.raises(IncompatibleFingerprintConfigError, match="use_bond_types"):
+            sim_service.validate_fingerprint_config(cfg_int_bond)
+
+        cfg_int_ring = dict(base_cfg, include_ring_membership=1)
+        with pytest.raises(IncompatibleFingerprintConfigError, match="include_ring_membership"):
+            sim_service.validate_fingerprint_config(cfg_int_ring)
 
 
 class TestTanimotoMathAndRankingOrder:
@@ -303,6 +434,8 @@ class TestTanimotoMathAndRankingOrder:
                 "radius": 2,
                 "n_bits": 2048,
                 "include_chirality": True,
+                "use_bond_types": True,
+                "include_ring_membership": True,
             }
         }
         storage.save_fingerprints("test_target", "test_target_compounds_fingerprints", mock_df, meta)
@@ -393,6 +526,8 @@ class TestTanimotoMathAndRankingOrder:
                 "radius": 2,
                 "n_bits": 2048,
                 "include_chirality": True,
+                "use_bond_types": True,
+                "include_ring_membership": True,
             }
         }
         storage.save_fingerprints("test_target", "test_target_compounds_fingerprints", mock_df, meta)
