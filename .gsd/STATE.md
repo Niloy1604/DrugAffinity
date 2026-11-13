@@ -22,18 +22,24 @@ Completed, tested, and fully verified Plan 4.2:
    - Replicate weighting: 5,493 single-record compounds assigned $w_i = 1.0$; 35 duplicate groups (70 records) assigned $w_i = 1/m_s$ ($0.5$ per replicate).
    - Strict exclusions enforced: 2 discordant duplicate structures (4 records total, $\Delta\text{pIC}_{50} = 1.835$ and $1.422$) and monatomic zinc dication $[Zn+2]$ (1 record, CHEMBL1200679).
    - Retained edge case: Sulforaphane (`CHEMBL48802`, acyclic isothiocyanate with 23 Morgan bits) retained with explicit acyclic assignment handling.
-2. **Sensitivity Dataset Loaders:**
+2. **Sensitivity Dataset Loaders & Semantics:**
    - `load_sensitivity_dataset_with_zinc`: $N = 5,564$ records, 5,529 unique structures, total weight sum $= 5,529.0$.
-   - `load_consensus_averaged_dataset`: $N = 5,528$ records, 5,528 unique structures, unweighted ($w = \mathbf{1}$).
+   - `load_consensus_averaged_dataset`: $N = 5,528$ records, 5,528 unique structures, unweighted ($w = \mathbf{1}$). Strictly designated for secondary sensitivity analysis; arithmetic averaging is documented as an empirical heuristic, not a biologically verified consensus measurement.
 3. **Bemis–Murcko Scaffold Splitting (`backend/ml/scaffold.py`):**
    - 80/20 outer train/test partition:
-     - Train: 4,432 records, 4,423 unique structures, sample weight sum $= 4,423.0$ ($80.01\%$), 1,514 unique cyclic scaffolds.
-     - Test: 1,131 records, 1,105 unique structures, sample weight sum $= 1,105.0$ ($19.99\%$), 380 unique cyclic scaffolds.
+     - Train: 4,432 records, 4,423 unique structures, sample weight sum $= 4,423.0$ ($80.01\%$), 1,676 unique cyclic scaffolds.
+     - Test: 1,131 records, 1,105 unique structures, sample weight sum $= 1,105.0$ ($19.99\%$), 238 unique cyclic scaffolds.
+     - Total cyclic scaffolds: $1,676 + 238 = 1,914$ unique scaffolds (100% accounted for, exactly matching the 1,914 cyclic scaffolds across 5,527 cyclic structures).
      - Zero non-empty scaffold leakage ($\mathcal{S}_{\text{train}} \cap \mathcal{S}_{\text{test}} = \emptyset$).
      - Zero structure leakage ($\mathcal{G}_{\text{train}} \cap \mathcal{G}_{\text{test}} = \emptyset$).
      - Sulforaphane allocated deterministically to outer training partition.
+   - Descriptive potency distributions & exploratory empirical CDF divergence:
+     - Train: Mean $= 6.575$, Std $= 1.409$, Median $= 6.565$, IQR $= 1.959$
+     - Test: Mean $= 6.967$, Std $= 1.323$, Median $= 7.092$, IQR $= 1.838$
+     - Maximum empirical CDF distance $D = 0.1420$ ($p < 10^{-18}$) reflecting inherent chemotype potency shifts under out-of-scaffold partitioning. Evaluated strictly as an exploratory diagnostic given violation of i.i.d. independence assumptions.
 4. **Custom `ScaffoldGroupKFold` 5-Fold Cross-Validation:**
    - Bin-packed cyclic scaffolds across $K=5$ folds to ensure balanced fold weights: $1106.0, 1106.0, 1105.0, 1105.0, 1105.0$ (sum $= 5527.0$).
+   - Validation scaffold distribution per fold: 365, 387, 387, 387, 388 (sum $= 1,914$).
    - Zero scaffold overlap and zero structure leakage across all pairs of validation folds.
    - Sulforaphane included in training fit subsets and filtered out of validation scoring sets.
 5. **Grouped Random Split Comparison:**

@@ -55,6 +55,7 @@ def test_primary_dataset_dimensions(primary_dataset: MLDataset):
     assert len(ds.structure_hashes) == 5563
     assert len(ds.scaffolds) == 5563
     assert len(ds.molecule_ids) == 5563
+    assert len(set(ds.scaffolds) - {""}) == 1914, "Expected exactly 1,914 unique cyclic Bemis-Murcko scaffolds"
 
 
 def test_primary_dataset_binary_features(primary_dataset: MLDataset):
@@ -186,6 +187,9 @@ def test_outer_scaffold_split_leakage_and_invariants(primary_dataset: MLDataset)
     train_scaffolds = set(ds.scaffolds[train_idx]) - {""}
     test_scaffolds = set(ds.scaffolds[test_idx]) - {""}
     assert len(train_scaffolds.intersection(test_scaffolds)) == 0, "Non-empty scaffold leaked between train and test!"
+    assert len(train_scaffolds) == 1676, f"Expected 1,676 train scaffolds, got {len(train_scaffolds)}"
+    assert len(test_scaffolds) == 238, f"Expected 238 test scaffolds, got {len(test_scaffolds)}"
+    assert len(train_scaffolds) + len(test_scaffolds) == 1914, "Scaffold partition sum must equal 1,914"
 
     # 2. Zero structure leakage
     train_hashes = set(ds.structure_hashes[train_idx])
@@ -268,6 +272,11 @@ def test_scaffold_group_kfold(primary_dataset: MLDataset):
 
     # Total cyclic structure weight in validation is 5527.0 (5528.0 minus Sulforaphane 1.0)
     assert np.isclose(total_val_weight, 5527.0, atol=1e-4)
+
+    # 5. Exact scaffold partition counts across folds
+    val_scaffold_counts = [len(s) for s in val_scaffolds_list]
+    assert val_scaffold_counts == [365, 387, 387, 387, 388], f"Unexpected fold scaffold counts: {val_scaffold_counts}"
+    assert sum(val_scaffold_counts) == 1914, "Sum of validation scaffolds across 5 folds must equal 1,914"
 
 
 # ============================================================================

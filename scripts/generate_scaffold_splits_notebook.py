@@ -268,24 +268,77 @@ from scipy.stats import ks_2samp
 y_train = ds.y[train_idx]
 y_test = ds.y[test_idx]
 
-ks_stat, ks_pval = ks_2samp(y_train, y_test)
+# Descriptive statistics
+q25_trn, q75_trn = np.percentile(y_train, [25, 75])
+q25_tst, q75_tst = np.percentile(y_test, [25, 75])
 
-print("Potency Summary Statistics (Train vs Test):")
-print(f"Train pIC50 : Mean = {y_train.mean():.3f}, Std = {y_train.std():.3f}, Median = {np.median(y_train):.3f}")
-print(f"Test pIC50  : Mean = {y_test.mean():.3f}, Std = {y_test.std():.3f}, Median = {np.median(y_test):.3f}")
-print(f"Kolmogorov-Smirnov Statistic : {ks_stat:.4f} (p-value: {ks_pval:.4f})")
+print("Record-Level Potency Summary Statistics:")
+print(f"  Train pIC50 (N = {len(y_train)}): Mean = {y_train.mean():.3f}, Std = {y_train.std():.3f}, "
+      f"Median = {np.median(y_train):.3f}, IQR = {q75_trn - q25_trn:.3f} [{q25_trn:.3f}, {q75_trn:.3f}]")
+print(f"  Test pIC50  (N = {len(y_test)}): Mean = {y_test.mean():.3f}, Std = {y_test.std():.3f}, "
+      f"Median = {np.median(y_test):.3f}, IQR = {q75_tst - q25_tst:.3f} [{q25_tst:.3f}, {q75_tst:.3f}]")
+
+# Structure-level consensus potencies (one potency per unique structure)
+df_trn_struct = ds.records_df.iloc[train_idx].groupby("structure_hash")["calculated_pIC50"].mean()
+df_tst_struct = ds.records_df.iloc[test_idx].groupby("structure_hash")["calculated_pIC50"].mean()
+
+print("\\nStructure-Level Consensus Potency Summary:")
+print(f"  Train Structures (N = {len(df_trn_struct)}): Mean = {df_trn_struct.mean():.3f}, Median = {df_trn_struct.median():.3f}")
+print(f"  Test Structures  (N = {len(df_tst_struct)}): Mean = {df_tst_struct.mean():.3f}, Median = {df_tst_struct.median():.3f}")
+
+# Exploratory Empirical CDF Divergence
+ks_rec_stat, ks_rec_pval = ks_2samp(y_train, y_test)
+ks_struct_stat, ks_struct_pval = ks_2samp(df_trn_struct, df_tst_struct)
+
+print(f"\\nExploratory Two-Sample Kolmogorov-Smirnov Diagnostics:")
+print(f"  Record-Level    : Maximum empirical CDF distance D = {ks_rec_stat:.4f} (p-value: {ks_rec_pval:.4e})")
+print(f"  Structure-Level : Maximum empirical CDF distance D = {ks_struct_stat:.4f} (p-value: {ks_struct_pval:.4e})")
 
 # Visualization of potency distributions
-fig, ax = plt.subplots(figsize=(8, 4.5))
-ax.hist(y_train, bins=40, density=True, alpha=0.55, color="#1f77b4", label=f"Train (N = {len(train_idx)}, w = {ds.weights[train_idx].sum():.0f})")
-ax.hist(y_test, bins=40, density=True, alpha=0.55, color="#d62728", label=f"Test (N = {len(test_idx)}, w = {ds.weights[test_idx].sum():.0f})")
-ax.set_title("Target Potency (pIC50) Distribution: Train vs Test Partitions", fontsize=12, fontweight="bold")
-ax.set_xlabel("Experimental pIC50 (-log10 M)", fontsize=11)
-ax.set_ylabel("Probability Density", fontsize=11)
-ax.legend(fontsize=10)
-ax.grid(True, ls="--", alpha=0.4)
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 4.5))
+
+# Histograms
+ax1.hist(y_train, bins=40, density=True, alpha=0.55, color="#1f77b4",
+         label=f"Train (N = {len(train_idx)}, w = {ds.weights[train_idx].sum():.0f})")
+ax1.hist(y_test, bins=40, density=True, alpha=0.55, color="#d62728",
+         label=f"Test (N = {len(test_idx)}, w = {ds.weights[test_idx].sum():.0f})")
+ax1.set_title("Potency Density Distribution: Train vs Test", fontsize=12, fontweight="bold")
+ax1.set_xlabel("Experimental pIC50 (-log10 M)", fontsize=11)
+ax1.set_ylabel("Probability Density", fontsize=11)
+ax1.legend(fontsize=10)
+ax1.grid(True, ls="--", alpha=0.4)
+
+# Empirical CDFs
+sorted_trn = np.sort(y_train)
+sorted_tst = np.sort(y_test)
+cdf_trn = np.arange(1, len(sorted_trn) + 1) / len(sorted_trn)
+cdf_tst = np.arange(1, len(sorted_tst) + 1) / len(sorted_tst)
+
+ax2.plot(sorted_trn, cdf_trn, color="#1f77b4", lw=2, label="Train Empirical CDF")
+ax2.plot(sorted_tst, cdf_tst, color="#d62728", lw=2, label="Test Empirical CDF")
+ax2.set_title(f"Empirical CDF Divergence (D = {ks_rec_stat:.4f})", fontsize=12, fontweight="bold")
+ax2.set_xlabel("Experimental pIC50 (-log10 M)", fontsize=11)
+ax2.set_ylabel("Cumulative Probability", fontsize=11)
+ax2.legend(fontsize=10)
+ax2.grid(True, ls="--", alpha=0.4)
+
 plt.tight_layout()
-plt.show()""")
+plt.show()
+
+print("\\n[SCIENTIFIC INTERPRETATION & METHODOLOGICAL LIMITATIONS]")
+print("1. Domain Shift Under Scaffold Splitting: Unlike random splitting (which artificially homogenizes")
+print("   distributions by placing close chemical analogues into both sets), scaffold splitting groups entire")
+print("   chemical series into one partition or the other. Because different chemotype series possess different")
+print("   mean activities, a modest potency shift (Train mean: 6.575 vs Test mean: 6.967) is an inherent and expected")
+print("   feature of testing out-of-scaffold generalization.")
+print("2. Violation of KS Independence Assumption: The classical Kolmogorov-Smirnov test strictly requires")
+print("   independent and identically distributed (i.i.d.) observations. Because the primary dataset contains duplicate")
+print("   measurements (35 pairs) and intra-scaffold series covariance, record-level observations violate independence.")
+print("   Therefore, the KS distance D is reported strictly as an exploratory descriptive metric of empirical CDF")
+print("   divergence, not as a formal inferential proof of distribution equivalence.")
+print("3. Structural Sanctity: Potency distribution similarity must never be conflated with or substituted for")
+print("   rigorous topological separation. Strict zero scaffold leakage and zero structure leakage remain the")
+print("   foundational empirical proof of generalization integrity.")""")
 
     # Section 5: Custom ScaffoldGroupKFold Cross-Validation
     add_md("""## 5. Custom `ScaffoldGroupKFold` 5-Fold Cross-Validation

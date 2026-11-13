@@ -246,9 +246,28 @@ def load_consensus_averaged_dataset(
     repo_root: Optional[Path] = None,
 ) -> MLDataset:
     """
-    Load alternative sensitivity dataset where duplicate measurements are arithmetic-mean averaged
-    into a single record per unique structure (N = 5,528).
-    Explicitly designated for sensitivity comparison against record-level sample weighting.
+    Load alternative sensitivity dataset where duplicate experimental measurements are
+    arithmetic-mean averaged into a single record per unique standardized structure (N = 5,528).
+
+    CRITICAL SCIENTIFIC & METHODOLOGICAL SPECIFICATION:
+    1. Sensitivity Analysis Only: This dataset is strictly designated for secondary sensitivity
+       experiments to evaluate whether model predictions differ when trained on consensus-averaged
+       labels versus structure-weighted individual experimental records. It MUST NOT be used as the
+       primary training dataset.
+    2. Primary Dataset Sanctity: The primary supervised ML dataset remains load_primary_ml_dataset()
+       (N = 5,563 records, 5,528 unique structures, total sample weight = 5,528.0), which preserves
+       all individual experimental records and their observed variance.
+    3. Not Verified Biological Consensus: Simple arithmetic averaging of pIC50 values across
+       independent literature reports does NOT constitute a biologically verified consensus potency.
+       Because primary assay metadata (e.g., ATP concentration, incubation time, construct, cell line)
+       are not standardized across source publications, arithmetic averaging is an empirical heuristic
+       rather than a biological ground truth.
+    4. Limitations & Assumptions: This sensitivity baseline assumes equal reliability across duplicate
+       assay sources and discards inter-laboratory variance. Its sole purpose is methodological
+       comparison against the approved structure-aware sample-weighted protocol.
+
+    Returns:
+        MLDataset container with N = 5,528 unweighted structures (weights = 1.0).
     """
     if isinstance(target_id, (Path, os.PathLike)):
         repo_root = Path(target_id)
