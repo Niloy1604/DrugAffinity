@@ -294,9 +294,10 @@ plt.tight_layout()
 plt.show()""")
 
     add_md("""**Figure 2 Explanation:**  
-- The majority of compounds ($47.3\\%$) reside in the **intermediate potency tier** ($6.0 \\le \\text{pIC}_{50} < 8.0$), representing active lead series in drug discovery programs.
-- **Weak / inactive compounds** ($33.1\\%$) provide necessary negative/low-potency contrast for machine learning models, preventing models from predicting high activity for arbitrary molecules.
-- **Highly potent compounds** ($19.6\\%$) capture nanomolar and sub-nanomolar kinase inhibitors, which represent the target region of interest for virtual screening prioritization.""")
+- **Intermediate Potency Tier ($6.0 \\le \\text{pIC}_{50} < 8.0$):** Contains **$2{,}632$ records** ($47.31\\%$, or $47.3\\%$), representing compounds with intermediate measured inhibitory potencies ($10\\,\\text{nM} \\le \\text{IC}_{50} < 1\\,\\mu\\text{M}$).
+- **Weak / Inactive Tier ($\\text{pIC}_{50} < 6.0$):** Contains **$1{,}842$ records** ($33.11\\%$, or $33.1\\%$), providing necessary low-potency contrast data across the regression target space.
+- **Highly Potent Tier ($\\text{pIC}_{50} \\ge 8.0$):** Contains **$1{,}089$ records** ($19.58\\%$, or $19.6\\%$), representing compounds with nanomolar and sub-nanomolar measured activity ($\text{IC}_{50} < 10\\,\\text{nM}$).
+- **Accounting Verification:** The three tiers sum to exactly $1{,}842 + 2{,}632 + 1{,}089 = 5{,}563$ records ($100.0\\%$ of the primary modeling dataset).""")
 
     # Cell 6: Extreme Potency Observations & Outlier Analysis
     add_md("""## 6. Extreme Potency Observations & Outlier Investigation
@@ -339,8 +340,8 @@ plt.show()""")
 
     add_md("""**Figure 3 Explanation:**  
 - **Statistical Fences:** Based on Tukey's standard interquartile rule ($1.5 \\times \\text{IQR}$), the lower fence sits at $\\text{pIC}_{50} = 2.40$ and the upper fence at $\\text{pIC}_{50} = 11.05$.
-- **High-Potency Range ($\text{pIC}_{50} \\ge 11.0$):** Five compounds exhibit extreme sub-nanomolar inhibitory potency ($\text{IC}_{50} \\le 0.01\\,\\text{nM}$), with the top compound `CHEMBL63786` reaching $\\text{pIC}_{50} = 11.52$ ($\text{IC}_{50} = 0.003\\,\\text{nM}$ / $3\\,\\text{pM}$). Structural inspection reveals fused poly-aromatic heteroaromatic scaffolds (e.g. benzo[g]quinazoline derivatives such as `CHEMBL63786` and quinazoline carboxamides) that fit within the ATP-binding cleft of the EGFR kinase domain.
-- **Low-Potency Range ($\text{pIC}_{50} \\le 3.0$):** Nineteen compounds exhibit measured inhibitory concentrations in the millimolar range ($\text{IC}_{50} \\ge 1,\\!000,\\!000\\,\\text{nM}$, reaching $25,\\!000,\\!000\\,\\text{nM}$ for `CHEMBL45068`), representing inactive compounds or negative controls evaluated at high screening concentrations in primary bioassays.""")
+- **High-Potency Range ($\text{pIC}_{50} \\ge 11.0$):** Five records exhibit measured sub-nanomolar inhibitory concentrations ($\text{IC}_{50} \\le 0.01\\,\\text{nM}$), with the lowest measured value reported for `CHEMBL63786` ($\text{pIC}_{50} = 11.52$, $\text{IC}_{50} = 0.003\\,\\text{nM}$ / $3\\,\\text{pM}$). Structural examination shows that these records correspond to fused poly-aromatic heteroaromatic core structures (such as benzo[g]quinazoline derivatives like `CHEMBL63786` and quinazoline carboxamides). In the absence of direct crystallographic or biophysical binding data, we report these strictly as observed high-potency measurements without inferring specific pocket binding modes or mechanisms.
+- **Low-Potency Range ($\text{pIC}_{50} \\le 3.0$):** Nineteen records report measured inhibitory concentrations in the millimolar range ($\text{IC}_{50} \\ge 1{,}000{,}000\\,\\text{nM}$, reaching $25{,}000{,}000\\,\\text{nM}$ / $25\\,\\text{mM}$ for `CHEMBL45068`). These records represent compounds with weak or unobserved inhibition within the concentration ranges tested in their respective bioassays; because primary assay protocol context is not present in the ingested dataset, we do not infer their specific experimental intent (e.g., whether tested as controls or exploratory analogs).""")
 
     # Cell 7: Duplicate Measurement & Variance Analysis
     add_md("""## 7. Duplicate Measurement Analysis & Replicate Discordancy
@@ -468,8 +469,8 @@ plt.tight_layout()
 plt.show()""")
 
     add_md("""**Figure 5 Explanation:**  
-- **Sample Weighting Mechanics:** Mathematically, setting $w_i = 1 / k_s$ guarantees that each unique standardized structure receives a cumulative weight of exactly $1.0$ during training and evaluation, preventing chemistries with duplicate measurements from exerting double the influence of singleton chemistries on the loss function.
-- **Empirical Alignment:** The maximum Kolmogorov-Smirnov-style CDF divergence between the unweighted record-level distribution ($N = 5,\\!563$) and the structure-weighted distribution ($\\sum w_i = 5,\\!528.0$) is less than $0.003$ ($0.29\\%$). This empirical observation demonstrates that structure-aware sample weighting equalizes structural representation with negligible distortion to the global empirical potency curve. This alignment reflects the fact that duplicate structures constitute a small fraction ($0.6\\%$) of the library, rather than a mathematical guarantee that weighting eliminates all experimental or assay biases in the underlying measurements.""")
+- **Sample Weighting Mechanics:** Setting $w_i = 1 / k_s$ ensures that each unique standardized structure receives an aggregate weight of $1.0$ during model training and evaluation, preventing duplicate structures from exerting double the influence of singleton structures on regression loss functions.
+- **Empirical Distribution Comparison:** The Kolmogorov-Smirnov-style maximum difference between the unweighted empirical CDF ($N = 5{,}563$) and the structure-weighted CDF ($\\sum w_i = 5{,}528.0$) is less than $0.003$ ($0.29\\%$). This comparison demonstrates empirically that applying structure weights does not noticeably alter the overall shape of the experimental potency distribution across the dataset as a whole. This alignment is an empirical reflection of the low proportion of duplicate structures ($0.6\\%$ of the library); it serves as a global distribution check and does not constitute proof that every form of sampling, selection, or measurement bias in historical bioassay data has been eliminated.""")
 
     # Cell 9: Morgan Fingerprint Bit-Count Distribution
     add_md("""## 9. Morgan Fingerprint Bit-Count Distribution & Vector Sparsity
@@ -554,8 +555,8 @@ plt.tight_layout()
 plt.show()""")
 
     add_md("""**Figure 7 Explanation:**  
-- **Chemical Clustering:** The top 10 most abundant scaffolds encompass over **$18\\%$ of all compounds in the library**, dominated by canonical 4-anilinoquinazoline kinase inhibitor frameworks.
-- **Broad Chemical Tail:** Simultaneously, **$1,\\!300$ scaffolds ($67.9\\%$) are singletons** (scaffolds represented by only a single compound), reflecting diverse chemical probe series.
+- **Chemical Clustering:** The top 10 most abundant scaffolds encompass over **$18\\%$ of all compounds in the library**, frequently featuring 4-anilinoquinazoline and related bicyclic ring systems common in published EGFR small-molecule literature.
+- **Broad Chemical Tail:** Simultaneously, **$1,\\!300$ scaffolds ($67.9\\%$) are singletons** (scaffolds represented by only a single compound), reflecting diverse chemical series.
 - **Scaffold Splitting Implication:** Standard random splitting would inevitably disperse members of the top frequent scaffolds across train and test sets, artificially inflating test metrics through structural memorization. Scaffold-based splitting forces the model to predict on entirely unseen ring systems, properly testing generalization.""")
 
     # Cell 11: Preprocessing Warnings Audit
