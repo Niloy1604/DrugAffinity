@@ -175,12 +175,11 @@ print("[PASS] All dataset accounting checks match the approved Phase 4 specifica
 
     # Cell 4: IC50 vs pIC50 Logarithmic Transformation
     add_md("""## 4. IC50 vs. pIC50 Logarithmic Transformation Analysis
-Experimental half-maximal inhibitory concentrations ($\\text{IC}_{50}$) in kinase assays span over **eight orders of magnitude**, from sub-nanomolar potent inhibitors ($< 1\\,\\text{nM}$) to micromolar/millimolar weak binders ($> 100,\\!000\\,\\text{nM}$).
+Experimental half-maximal inhibitory concentrations ($\\text{IC}_{50}$) in kinase assays span over **nine orders of magnitude**, from sub-nanomolar potent inhibitors ($< 1\\,\\text{nM}$) to high-micromolar and millimolar weak or inactive compounds ($> 100,\\!000\\,\\text{nM}$, extending to $25\\,\\text{mM}$).
 
 Direct regression on raw $\\text{IC}_{50}$ values fails because linear loss functions (e.g. MSE) are overwhelmed by extreme numerical values of inactive compounds, rendering errors on nanomolar drug candidates negligible. The negative logarithmic transformation:
 $$\\text{pIC}_{50} = -\\log_{10}(\\text{IC}_{50}\\,[\\text{M}]) = 9 - \\log_{10}(\\text{IC}_{50}\\,[\\text{nM}])$$
-harmonizes the measurement into a continuous, near-normal logarithmic energy scale directly proportional to the binding free energy:
-$$\\Delta G^\\circ = -R T \\ln K_i \\approx -2.303\\,R T \\cdot \\text{pIC}_{50}$$""")
+transforms the measurement into a continuous logarithmic scale. This transformation reduces scale variance, compresses extreme numerical values across 9 orders of magnitude into a manageable range, and yields a continuous, symmetric target well-suited for regression loss functions (such as mean squared error or mean absolute error). While $\\text{pIC}_{50}$ is mathematically analogous to $-\\log_{10} K_i$ under standard Cheng-Prusoff competitive inhibition assumptions, $\\text{IC}_{50}$ is an assay-dependent functional inhibition measurement rather than a direct thermodynamic binding affinity.""")
 
     add_code("""fig, axes = plt.subplots(1, 2, figsize=(13, 5))
 
@@ -202,23 +201,23 @@ axes[0].text(0.05, 0.90, f"Min: {min_ic50:.3f} nM\\nMax: {max_ic50:,.1f} nM\\nDy
 # Plot 1B: Log-transformed pIC50 distribution
 p_vals = df_primary["calculated_pIC50"]
 axes[1].hist(p_vals, bins=50, color="#1B7837", edgecolor="white", alpha=0.85, density=True)
-axes[1].set_title("Log-Harmonized pIC50 Distribution\\n(Near-Normal Target for Regression)", fontweight="bold")
+axes[1].set_title("Log-Transformed pIC50 Distribution\\n(Continuous, Symmetric Target for Regression)", fontweight="bold")
 axes[1].set_xlabel("Calculated pIC50 (-log10[M])")
 axes[1].set_ylabel("Probability Density")
 axes[1].grid(True)
 
-# Overlay normal fit curve
+# Overlay normal reference curve
 mu, sigma = p_vals.mean(), p_vals.std()
 x_norm = np.linspace(p_vals.min(), p_vals.max(), 200)
-axes[1].plot(x_norm, stats.norm.pdf(x_norm, mu, sigma), color="#D73027", lw=2, linestyle="-", label=f"Normal Fit (μ={mu:.2f}, σ={sigma:.2f})")
+axes[1].plot(x_norm, stats.norm.pdf(x_norm, mu, sigma), color="#D73027", lw=2, linestyle="-", label=f"Gaussian Reference Curve (μ={mu:.2f}, σ={sigma:.2f})")
 axes[1].legend(loc="upper right", frameon=True)
 
 plt.tight_layout()
 plt.show()""")
 
     add_md("""**Figure 1 Explanation:**  
-- **Left Panel (Raw $\\text{IC}_{50}$):** The raw $\\text{IC}_{50}$ measurements span from $0.003\\,\\text{nM}$ to over $31,\\!600,\\!000\\,\\text{nM}$ (more than 7 orders of magnitude). Over 95% of data points are compressed into the lowest 1% of the axis, making direct regression intractable.
-- **Right Panel (Harmonized $\\text{pIC}_{50}$):** The logarithmic transformation maps the experimental measurements into a smooth, unimodal distribution ranging from $\\sim 2.5$ to $11.5$, centered at $\\mu \\approx 6.78$ with $\\sigma \\approx 1.25$. This confirms that $\\text{pIC}_{50}$ provides an appropriate target distribution for linear and non-linear regression models.""")
+- **Left Panel (Raw $\\text{IC}_{50}$):** The raw $\\text{IC}_{50}$ measurements span from $0.003\\,\\text{nM}$ to $25,\\!000,\\!000\\,\\text{nM}$ (spanning over 9 orders of magnitude, dynamic range $\\sim 8.3 \\times 10^9$). Over 95% of records have raw $\\text{IC}_{50} < 10,\\!000\\,\\text{nM}$, while extreme inactive records extend out to $25\\,\\text{mM}$ (`CHEMBL45068`), causing severe positive skew if left untransformed. Direct regression on raw $\\text{IC}_{50}$ would allow inactive outliers to dominate the loss function.
+- **Right Panel (Log-Transformed $\\text{pIC}_{50}$):** The logarithmic transformation maps the experimental measurements into a continuous, unimodal distribution ranging from $1.6021$ ($\\text{IC}_{50} = 25,\\!000,\\!000\\,\\text{nM}$) to $11.5229$ ($\\text{IC}_{50} = 0.003\\,\\text{nM}$), centered at mean $\\mu = 6.65$ and median $6.70$ with standard deviation $\\sigma = 1.40$. The distribution exhibits mild negative skew ($-0.0848$) and platykurtic spread (Fisher excess kurtosis $-0.5168$, flatter than Gaussian). The Gaussian curve is shown strictly as a visual reference; machine learning models (particularly tree ensembles and regularized linear models) do not require target normality, but benefit from the continuous range and compressed scale variance provided by $\\text{pIC}_{50}$.""")
 
     # Cell 5: Detailed Statistical Characterization of pIC50
     add_md("""## 5. Statistical Characterization & Potency Tier Breakdown
@@ -340,8 +339,8 @@ plt.show()""")
 
     add_md("""**Figure 3 Explanation:**  
 - **Statistical Fences:** Based on Tukey's standard interquartile rule ($1.5 \\times \\text{IQR}$), the lower fence sits at $\\text{pIC}_{50} = 2.40$ and the upper fence at $\\text{pIC}_{50} = 11.05$.
-- **High-Potency Range ($\text{pIC}_{50} \\ge 11.0$):** Five compounds exhibit extreme sub-nanomolar activity ($\text{IC}_{50} < 0.01\\,\\text{nM}$), with the top compound `CHEMBL63786` reaching $\\text{pIC}_{50} = 11.52$ ($\text{IC}_{50} = 3\\,\\text{pM}$). Inspection of the chemical structures reveals extensive poly-aromatic quinazoline/isoquinoline scaffolds characteristic of irreversible EGFR kinase inhibitors.
-- **Low-Potency Range ($\text{pIC}_{50} \\le 3.0$):** Nineteen compounds exhibit millimolar binding ($\text{IC}_{50} \\ge 1,\\!000,\\!000\\,\\text{nM}$), representing completely inactive chemical series tested at maximum assay solubility limits.""")
+- **High-Potency Range ($\text{pIC}_{50} \\ge 11.0$):** Five compounds exhibit extreme sub-nanomolar inhibitory potency ($\text{IC}_{50} \\le 0.01\\,\\text{nM}$), with the top compound `CHEMBL63786` reaching $\\text{pIC}_{50} = 11.52$ ($\text{IC}_{50} = 0.003\\,\\text{nM}$ / $3\\,\\text{pM}$). Structural inspection reveals fused poly-aromatic heteroaromatic scaffolds (e.g. benzo[g]quinazoline derivatives such as `CHEMBL63786` and quinazoline carboxamides) that fit within the ATP-binding cleft of the EGFR kinase domain.
+- **Low-Potency Range ($\text{pIC}_{50} \\le 3.0$):** Nineteen compounds exhibit measured inhibitory concentrations in the millimolar range ($\text{IC}_{50} \\ge 1,\\!000,\\!000\\,\\text{nM}$, reaching $25,\\!000,\\!000\\,\\text{nM}$ for `CHEMBL45068`), representing inactive compounds or negative controls evaluated at high screening concentrations in primary bioassays.""")
 
     # Cell 7: Duplicate Measurement & Variance Analysis
     add_md("""## 7. Duplicate Measurement Analysis & Replicate Discordancy
@@ -427,7 +426,7 @@ print(df_dup_summary[df_dup_summary["is_discordant"] == True][
     add_md("""## 8. Structure-Level vs. Record-Level Distribution & Sample Weighting
 Under the approved Phase 4 policy, each unique standardized structure receives an aggregate sample weight of $1.0$. Replicate records receive weight $w_i = 0.5$, while single-record structures receive $w_i = 1.0$.
 
-We compare the unweighted record-level distribution ($N = 5,\\!563$) against the structure-weighted distribution ($\sum w_i = 5,\\!528.0$) to verify that weighting prevents duplicate-record overrepresentation without distorting the global target distribution.""")
+We compare the unweighted record-level distribution ($N = 5,\\!563$) against the structure-weighted distribution ($\\sum w_i = 5,\\!528.0$) to verify that weighting prevents duplicate-record overrepresentation without distorting the global target distribution.""")
 
     add_code("""fig, axes = plt.subplots(1, 2, figsize=(13, 4.5))
 
@@ -469,8 +468,8 @@ plt.tight_layout()
 plt.show()""")
 
     add_md("""**Figure 5 Explanation:**  
-- **Density & CDF Alignment:** The maximum divergence between the unweighted empirical CDF and the structure-weighted CDF is less than $0.003$ ($0.3\\%$).
-- **Theoretical Confirmation:** Because duplicate structures constitute only $0.6\\%$ of the library (35 duplicate structures vs. 5,493 singletons), structure-aware sample weighting successfully eliminates frequency bias on duplicate chemistries while maintaining complete alignment with the true underlying experimental potency distribution.""")
+- **Sample Weighting Mechanics:** Mathematically, setting $w_i = 1 / k_s$ guarantees that each unique standardized structure receives a cumulative weight of exactly $1.0$ during training and evaluation, preventing chemistries with duplicate measurements from exerting double the influence of singleton chemistries on the loss function.
+- **Empirical Alignment:** The maximum Kolmogorov-Smirnov-style CDF divergence between the unweighted record-level distribution ($N = 5,\\!563$) and the structure-weighted distribution ($\\sum w_i = 5,\\!528.0$) is less than $0.003$ ($0.29\\%$). This empirical observation demonstrates that structure-aware sample weighting equalizes structural representation with negligible distortion to the global empirical potency curve. This alignment reflects the fact that duplicate structures constitute a small fraction ($0.6\\%$) of the library, rather than a mathematical guarantee that weighting eliminates all experimental or assay biases in the underlying measurements.""")
 
     # Cell 9: Morgan Fingerprint Bit-Count Distribution
     add_md("""## 9. Morgan Fingerprint Bit-Count Distribution & Vector Sparsity
@@ -667,11 +666,11 @@ print(comparison_df.to_string(index=False))""")
 
     # Cell 13: Summary Conclusions
     add_md("""## 13. Summary Findings & Phase 4 Preparation
-1. **Dataset Integrity Verified:** 5,568 raw and standardized records account for 5,531 unique parent structures.
-2. **Primary Modeling Dataset Established:** 5,528 unique structures across 5,563 experimental records with total sample weight sum equal to **5,528.0**.
-3. **Target Distribution Well-Behaved:** $\\text{pIC}_{50}$ spans from $1.60$ to $11.52$ with mean $\\mu = 6.65$, median $6.70$, and std $\\sigma = 1.40$.
-4. **Duplicate Policy Grounded:** 35 duplicate groups are preserved with structure-aware sample weighting ($w = 0.5$ per record); 2 substantially discordant structures are isolated as qualitative case studies.
-5. **Scaffold Diversity Confirmed:** 1,914 unique Murcko scaffolds provide strong structural grouping for the upcoming `ScaffoldGroupKFold` cross-validation protocol in Plan 4.2.
+1. **Dataset Integrity Verified:** 5,568 raw and standardized records account for 5,531 unique parent structures across all Phase 2 and Phase 3 artifacts.
+2. **Primary Modeling Dataset Established:** 5,528 unique structures across 5,563 experimental records with total sample weight sum equal to **5,528.0** ($w_i = 1.0$ for singletons, $w_i = 0.5$ for duplicates).
+3. **Target Distribution Well-Behaved:** $\\text{pIC}_{50}$ spans from $1.6021$ ($\\text{IC}_{50} = 25,\\!000,\\!000\\,\\text{nM}$) to $11.5229$ ($\\text{IC}_{50} = 0.003\\,\\text{nM}$) with mean $\\mu = 6.6545$, median $6.6990$, and standard deviation $\\sigma = 1.4010$. The distribution is continuous and unimodal with mild negative skew ($-0.0848$) and platykurtic spread (Fisher excess kurtosis $-0.5168$). Log transformation reduces scale variance across 9 orders of magnitude, providing a balanced target for regression without requiring normality.
+4. **Duplicate Measurement Policy & Metric-Level Aggregation:** 35 duplicate groups are preserved as distinct experimental records in the primary training dataset with structure-aware sample weighting ($w = 0.5$ per record); 2 substantially discordant structures are isolated as qualitative case studies. When evaluating structure-level ranking metrics (such as structure-level Spearman rank correlation $\\rho_s$ in Plan 4.3), calculating the mean experimental $\\text{pIC}_{50}$ across duplicate records serves strictly as a metric-level aggregation for assessing unique chemical rankings; it does not replace the individual experimental records or imply an experimentally verified consensus measurement.
+5. **Chemical Diversity & Edge Cases Characterized:** 1,914 unique Murcko scaffolds provide strong structural grouping for scaffold-based cross-validation in Plan 4.2. Monatomic `[Zn+2]` (0 carbons, 1 Morgan bit) is excluded from primary training to prevent artificial leaf-node bias, while Sulforaphane (6 carbons, 23 Morgan bits) is retained in the primary dataset training partition.
 
 **Plan 4.1 EDA is complete. Ready for Plan 4.2 dataset preparation.**""")
 
