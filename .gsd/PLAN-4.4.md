@@ -65,6 +65,7 @@ To ensure unambiguous and exhaustive verification across all stages of the workf
 
 ```
 EVALUATION_CRITICAL_PATHS = [
+    ".gsd/PLAN-4.4.md",         # Approved evaluation protocol, scientific safeguards, and unlock conditions
     "backend/ml/",              # Core ML modeling, training, evaluation, domain, and freeze logic
     "backend/cheminformatics/", # Molecular fingerprinting, vector storage, and constants
     "backend/preprocessing/",   # Chemical standardization, cleaning, and activity pipelines

@@ -22,12 +22,17 @@ from backend.ml.freeze import (
 
 def test_evaluation_critical_paths_contains_all_required():
     """Verify that EVALUATION_CRITICAL_PATHS centrally defines all required directories and files."""
+    assert ".gsd/PLAN-4.4.md" in EVALUATION_CRITICAL_PATHS
     assert "backend/ml/" in EVALUATION_CRITICAL_PATHS
     assert "backend/cheminformatics/" in EVALUATION_CRITICAL_PATHS
+    assert "backend/preprocessing/" in EVALUATION_CRITICAL_PATHS
+    assert "backend/datasets/" in EVALUATION_CRITICAL_PATHS
+    assert "backend/core/" in EVALUATION_CRITICAL_PATHS
     assert "tests/" in EVALUATION_CRITICAL_PATHS
     assert "scripts/" in EVALUATION_CRITICAL_PATHS
     assert "requirements.txt" in EVALUATION_CRITICAL_PATHS
     assert "pytest.ini" in EVALUATION_CRITICAL_PATHS
+    assert "VERSION" in EVALUATION_CRITICAL_PATHS
 
 
 def test_compute_file_sha256(tmp_path):

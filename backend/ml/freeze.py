@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 # Centralized list of all evaluation-critical paths
 EVALUATION_CRITICAL_PATHS: List[str] = [
+    ".gsd/PLAN-4.4.md",
     "backend/ml/",
     "backend/cheminformatics/",
     "backend/preprocessing/",
