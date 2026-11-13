@@ -10,19 +10,20 @@ updated: 2026-11-14T00:30:00+05:30
 **Phase:** Phase 4 — Machine Learning Bioactivity Pipeline & Generalization Evaluation
 **Status:** 🎯 Plan 4.4 Approved (v1.3.4) | Sub-Plan 4.4.1 Complete & Verified (Awaiting User Review & Approval for Sub-Plan 4.4.2)
 **Plan:** Plan 4.4 (Held-Out Scaffold Test Evaluation, Model Selection, Explainability & Applicability Domain)
-**Frozen Pre-Test Code Commit ($H_{\text{code}}$):** `d16f90935ae564a514e02e8dd0b94666c2d97827`
+**Frozen Pre-Test Code Commit ($H_{\text{code}}$):** `cbe0a4e93c308bcc02e03d9132d8ab4458ee5823`
 **Outer Test Isolation:** 🔒 Outer test set (N=1,131 records, 1,105 structures, 238 scaffolds) is **STRICTLY LOCKED AND UNTOUCHED**.
 
 ## Last Action: Sub-Plan 4.4.1 Pre-Test Core Modules Implementation & Verification
 
 Sub-Plan 4.4.1 has completed full implementation, unit verification, and follow-up corrections:
 - **Original Implementation Commit:** `76db0059837a93783d96f4cd9cd919662004f5e4`
-- **Final Follow-Up Commit ($H_{\text{code}}$):** `d16f90935ae564a514e02e8dd0b94666c2d97827`
+- **Follow-Up Refinement Commit:** `d16f90935ae564a514e02e8dd0b94666c2d97827`
+- **Final Protocol Protection Commit ($H_{\text{code}}$):** `cbe0a4e93c308bcc02e03d9132d8ab4458ee5823`
 - **Applicability Domain Terminology:**
   - Standardized strictly to `IN_DOMAIN` ($D(q) \le D_{90}$), `BORDERLINE` ($D_{90} < D(q) \le D_{99}$), and `OUT_OF_DOMAIN` ($D(q) > D_{99}$).
   - Random Forest tree-to-tree standard deviation designated formally as **ensemble disagreement**, not calibrated predictive uncertainty or confidence.
 - **Centralized Evaluation-Critical Inventory (`EVALUATION_CRITICAL_PATHS`):**
-  - Expanded to cover all existing modules and configurations: `["backend/ml/", "backend/cheminformatics/", "backend/preprocessing/", "backend/datasets/", "backend/core/", "tests/", "scripts/", "requirements.txt", "pytest.ini", "VERSION"]`.
+  - Expanded to cover all existing modules and configurations including the evaluation protocol itself: `[".gsd/PLAN-4.4.md", "backend/ml/", "backend/cheminformatics/", "backend/preprocessing/", "backend/datasets/", "backend/core/", "tests/", "scripts/", "requirements.txt", "pytest.ini", "VERSION"]`.
   - All scripts in `scripts/` and platform version `VERSION` are tracked in Git.
 - **Six-Point Provenance Verification Gate:**
   - All 6 checks passing cleanly with zero uncommitted critical files and zero artifact mismatches.
