@@ -6,8 +6,8 @@ updated: 2026-11-11T22:55:00+05:30
 
 # Roadmap — Milestone v1.0: Python Backend & ML Pipeline
 
-> **Current Phase:** Phase 3 - Molecular Fingerprinting & User-Selected Reference Similarity Screening
-> **Status:** ✅ Complete
+> **Current Phase:** Phase 4 - Machine Learning Bioactivity Pipeline & Generalization Evaluation
+> **Status:** 🔄 In Progress
 
 ---
 
@@ -74,16 +74,18 @@ updated: 2026-11-11T22:55:00+05:30
 ---
 
 ### Phase 4: Machine Learning Bioactivity Pipeline & Generalization Evaluation
-**Status:** ⬜ Not Started
-**Objective:** Prepare feature matrix ($X$) from Morgan fingerprints and target vector ($y$) from experimental pIC50, enforce strict train/validation/test separation via Bemis-Murcko scaffold splitting to prevent analog leakage, train Random Forest Regressor baseline with cross-validation, evaluate on independent test data (MAE, RMSE, $R^2$, Pearson $r$), and generate diagnostic plots using Plotly and Matplotlib.
+**Status:** 🔄 In Progress
+**Objective:** Prepare feature matrix ($X$) from Morgan fingerprints and target vector ($y$) from experimental pIC50, enforce strict train/validation/test separation via Bemis-Murcko scaffold splitting to prevent analog leakage, train regression model hierarchy (Dummy, Ridge, Random Forest, Extra Trees, HistGradientBoosting) with scaffold-grouped cross-validation, evaluate generalization gap on independent scaffold test set (weighted MAE, RMSE, $R^2$, MedAE, Pearson, Spearman), analyze explainability and applicability domain, and expose prediction endpoints.
 **Depends on:** Phase 3
 **Requirements:** REQ-10, REQ-11, REQ-12, NFR-02, NFR-04, NFR-06
 
 **Plans:**
-- [ ] Plan 4.1: Feature Matrix Preparation & Bemis-Murcko Scaffold Splitting (`backend/ml/dataset_prep.py`)
-- [ ] Plan 4.2: Random Forest Model Training, Cross-Validation & Artifact Serialization (`backend/ml/training.py`)
-- [ ] Plan 4.3: Model Evaluation Suite & Diagnostic Plots (Plotly/Matplotlib) (`backend/ml/evaluation.py`, `backend/ml/plots.py`)
-- [ ] Plan 4.4: Model Training & Evaluation REST Endpoints
+- [x] Plan 4.1: Anaconda & Jupyter Integration, Environment Setup & EDA (`notebooks/phase4/01_eda_and_activity_distributions.ipynb`)
+- [ ] Plan 4.2: ML Dataset Construction, Sample Weighting & Bemis–Murcko Scaffold Splitting (`backend/ml/dataset_prep.py`, `backend/ml/scaffold.py`)
+- [ ] Plan 4.3: Model Training Framework, Baseline Progression & Scaffold-Aware Cross-Validation (`backend/ml/models.py`, `backend/ml/training.py`)
+- [ ] Plan 4.4: Generalization Evaluation Suite, Generalization Gap & Residual Diagnostics (`backend/ml/evaluation.py`, `backend/ml/plots.py`)
+- [ ] Plan 4.5: Feature Importance, Molecular Explainability & Applicability Domain (`backend/ml/explainability.py`, `backend/ml/applicability_domain.py`)
+- [ ] Plan 4.6: Model Serialization, Inference Service & FastAPI Prediction Endpoints (`backend/ml/inference.py`, `backend/api/routers/predictions.py`)
 
 ---
 
