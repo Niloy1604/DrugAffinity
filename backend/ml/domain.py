@@ -9,10 +9,13 @@ Guarantees:
 2. Calibration operates strictly on unique training structures, with self-similarity
    (T(i, i) = 1.0) strictly excluded.
 3. Categorization boundaries:
-   - INSIDE_DOMAIN: D(q) <= D_90
+   - IN_DOMAIN: D(q) <= D_90
    - BORDERLINE: D_90 < D(q) <= D_99
-   - OUTSIDE_DOMAIN: D(q) > D_99
+   - OUT_OF_DOMAIN: D(q) > D_99
 4. Ensemble disagreement indicator: Standard deviation across individual tree predictions.
+   Structural similarity to the training set does not establish calibrated prediction
+   confidence, and tree-to-tree standard deviation is an empirical measure of
+   ensemble disagreement, not calibrated predictive uncertainty or confidence.
 """
 
 from enum import Enum
@@ -22,9 +25,9 @@ import numpy as np
 
 class ApplicabilityDomainStatus(str, Enum):
     """Domain classification status for candidate compounds."""
-    INSIDE_DOMAIN = "INSIDE_DOMAIN"
+    IN_DOMAIN = "IN_DOMAIN"
     BORDERLINE = "BORDERLINE"
-    OUTSIDE_DOMAIN = "OUTSIDE_DOMAIN"
+    OUT_OF_DOMAIN = "OUT_OF_DOMAIN"
 
 
 def compute_tanimoto_similarity_matrix(
@@ -78,7 +81,8 @@ def compute_ensemble_disagreement(
     Returns:
         (N,) float64 array representing the standard deviation across tree predictions.
         Formally designated as an ensemble disagreement indicator, NOT a calibrated
-        Bayesian credible interval or conformal prediction interval.
+        predictive uncertainty, prediction confidence, Bayesian credible interval,
+        or conformal prediction interval.
     """
     if not hasattr(model, "estimators_"):
         raise ValueError(f"Model of type {type(model)} does not possess an 'estimators_' attribute")
@@ -201,7 +205,7 @@ class ApplicabilityDomain:
         Returns:
             Tuple of:
             - (M,) float64 array of distances
-            - List of M status strings ('INSIDE_DOMAIN', 'BORDERLINE', 'OUTSIDE_DOMAIN')
+            - List of M status strings ('IN_DOMAIN', 'BORDERLINE', 'OUT_OF_DOMAIN')
         """
         distances = self.compute_distance(X_query)
         assert self.d90 is not None and self.d99 is not None
@@ -209,11 +213,11 @@ class ApplicabilityDomain:
         statuses: List[str] = []
         for d in distances:
             if d <= self.d90:
-                statuses.append(ApplicabilityDomainStatus.INSIDE_DOMAIN.value)
+                statuses.append(ApplicabilityDomainStatus.IN_DOMAIN.value)
             elif d <= self.d99:
                 statuses.append(ApplicabilityDomainStatus.BORDERLINE.value)
             else:
-                statuses.append(ApplicabilityDomainStatus.OUTSIDE_DOMAIN.value)
+                statuses.append(ApplicabilityDomainStatus.OUT_OF_DOMAIN.value)
 
         return distances, statuses
 

@@ -473,7 +473,7 @@ def compute_residual_diagnostics(
     ad_breakdown: Dict[str, Dict[str, Any]] = {}
     if ad_statuses is not None and len(ad_statuses) == n:
         df_diag["ad_status"] = ad_statuses
-        for status_val in ["INSIDE_DOMAIN", "BORDERLINE", "OUTSIDE_DOMAIN"]:
+        for status_val in ["IN_DOMAIN", "BORDERLINE", "OUT_OF_DOMAIN"]:
             sub_ad = df_diag[df_diag["ad_status"] == status_val]
             if len(sub_ad) > 0:
                 sub_w = sub_ad["weight"].values

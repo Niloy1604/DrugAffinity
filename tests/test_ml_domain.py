@@ -76,16 +76,16 @@ def test_applicability_domain_calibration_excludes_self_similarity():
 
 
 def test_applicability_domain_classification_boundaries():
-    """Verify categorization into INSIDE_DOMAIN, BORDERLINE, and OUTSIDE_DOMAIN."""
+    """Verify categorization into IN_DOMAIN, BORDERLINE, and OUT_OF_DOMAIN."""
     ad = ApplicabilityDomain(d90=0.30, d99=0.60)
     ad.X_train_ref = np.array([
         [1, 1, 1, 0, 0],
         [0, 1, 1, 1, 0],
     ])
 
-    # Query 0: Identical to training [1, 1, 1, 0, 0] -> dist = 0.0 <= 0.30 -> INSIDE_DOMAIN
+    # Query 0: Identical to training [1, 1, 1, 0, 0] -> dist = 0.0 <= 0.30 -> IN_DOMAIN
     # Query 1: [1, 1, 0, 0, 0] -> sim = 2/3, dist = 1/3 = 0.3333 -> BORDERLINE (0.30 < d <= 0.60)
-    # Query 2: [0, 0, 0, 0, 1] -> sim = 0.0, dist = 1.0 -> OUTSIDE_DOMAIN (d > 0.60)
+    # Query 2: [0, 0, 0, 0, 1] -> sim = 0.0, dist = 1.0 -> OUT_OF_DOMAIN (d > 0.60)
     queries = np.array([
         [1, 1, 1, 0, 0],
         [1, 1, 0, 0, 0],
@@ -97,13 +97,13 @@ def test_applicability_domain_classification_boundaries():
     assert len(statuses) == 3
 
     assert np.isclose(dists[0], 0.0)
-    assert statuses[0] == ApplicabilityDomainStatus.INSIDE_DOMAIN.value
+    assert statuses[0] == ApplicabilityDomainStatus.IN_DOMAIN.value
 
     assert np.isclose(dists[1], 1.0 / 3.0)
     assert statuses[1] == ApplicabilityDomainStatus.BORDERLINE.value
 
     assert np.isclose(dists[2], 1.0)
-    assert statuses[2] == ApplicabilityDomainStatus.OUTSIDE_DOMAIN.value
+    assert statuses[2] == ApplicabilityDomainStatus.OUT_OF_DOMAIN.value
 
 
 def test_ensemble_disagreement_calculation():

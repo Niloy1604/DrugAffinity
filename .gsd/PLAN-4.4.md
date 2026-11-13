@@ -67,10 +67,14 @@ To ensure unambiguous and exhaustive verification across all stages of the workf
 EVALUATION_CRITICAL_PATHS = [
     "backend/ml/",              # Core ML modeling, training, evaluation, domain, and freeze logic
     "backend/cheminformatics/", # Molecular fingerprinting, vector storage, and constants
+    "backend/preprocessing/",   # Chemical standardization, cleaning, and activity pipelines
+    "backend/datasets/",        # Dataset loaders, compound models, and schemas
+    "backend/core/",            # Application settings and platform configuration
     "tests/",                   # Automated test suites verifying leakage, reproducibility, metrics
     "scripts/",                 # Benchmark runners, consensus fold auditors, and notebook generators
     "requirements.txt",         # Pipeline dependency and environment package specifications
     "pytest.ini",               # Test execution configuration and runner options
+    "VERSION",                  # Platform release version specification
 ]
 ```
 
@@ -271,14 +275,14 @@ Thresholds are calibrated exclusively on the $S_{\text{train}} = 4,423$ unique t
 
 ### Domain Categorization Boundaries
 Test compounds are classified based on their nearest training neighbor distance $D(q)$:
-- **`INSIDE_DOMAIN`:** $D(q) \le D_{90}$ (structurally well-represented; standard interpolation regime).
+- **`IN_DOMAIN`:** $D(q) \le D_{90}$ (structurally well-represented; standard interpolation regime).
 - **`BORDERLINE`:** $D_{90} < D(q) \le D_{99}$ (structural periphery of training space; mild extrapolation).
-- **`OUTSIDE_DOMAIN`:** $D(q) > D_{99}$ (chemically remote from training data; high extrapolation risk).
+- **`OUT_OF_DOMAIN`:** $D(q) > D_{99}$ (chemically remote from training data; high extrapolation risk).
 
 ### Separate Ensemble Disagreement Indicator
 For each test compound, calculate the standard deviation across individual tree predictions:
 $$\sigma_{\text{trees}}(x) = \sqrt{\frac{1}{T}\sum_{t=1}^T \left(f_t(x) - \bar{f}(x)\right)^2}$$
-- **Designation:** Formally designated as an **ensemble disagreement indicator**, **not a calibrated Bayesian credible interval or conformal prediction interval**.
+- **Designation:** Formally designated as an **ensemble disagreement indicator**, **not a calibrated predictive uncertainty, prediction confidence, Bayesian credible interval, or conformal prediction interval**. Structural similarity to the training set does not establish calibrated prediction confidence.
 
 ---
 

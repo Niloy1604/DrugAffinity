@@ -23,10 +23,14 @@ logger = logging.getLogger(__name__)
 EVALUATION_CRITICAL_PATHS: List[str] = [
     "backend/ml/",
     "backend/cheminformatics/",
+    "backend/preprocessing/",
+    "backend/datasets/",
+    "backend/core/",
     "tests/",
     "scripts/",
     "requirements.txt",
     "pytest.ini",
+    "VERSION",
 ]
 
 # Canonical registered expected artifact baseline hashes
@@ -325,9 +329,9 @@ class PreTestFreezeManifestBuilder:
                 "d90_threshold": self.ad_d90,
                 "d99_threshold": self.ad_d99,
                 "boundaries": {
-                    "INSIDE_DOMAIN": f"distance <= {self.ad_d90:.4f}",
+                    "IN_DOMAIN": f"distance <= {self.ad_d90:.4f}",
                     "BORDERLINE": f"{self.ad_d90:.4f} < distance <= {self.ad_d99:.4f}",
-                    "OUTSIDE_DOMAIN": f"distance > {self.ad_d99:.4f}",
+                    "OUT_OF_DOMAIN": f"distance > {self.ad_d99:.4f}",
                 },
             },
             "operational_potency_tiers": {
