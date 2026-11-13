@@ -175,9 +175,9 @@ print("[PASS] All dataset accounting checks match the approved Phase 4 specifica
 
     # Cell 4: IC50 vs pIC50 Logarithmic Transformation
     add_md("""## 4. IC50 vs. pIC50 Logarithmic Transformation Analysis
-Experimental half-maximal inhibitory concentrations ($\\text{IC}_{50}$) in kinase assays span over **nine orders of magnitude**, from sub-nanomolar potent inhibitors ($< 1\\,\\text{nM}$) to high-micromolar and millimolar weak or inactive compounds ($> 100,\\!000\\,\\text{nM}$, extending to $25\\,\\text{mM}$).
+Experimental half-maximal inhibitory concentrations ($\\text{IC}_{50}$) in kinase assays span over **nine orders of magnitude**, from sub-nanomolar potent inhibitors ($< 1\\,\\text{nM}$) to high-micromolar and millimolar weak-potency compounds ($> 100,\\!000\\,\\text{nM}$, extending to $25\\,\\text{mM}$).
 
-Direct regression on raw $\\text{IC}_{50}$ values fails because linear loss functions (e.g. MSE) are overwhelmed by extreme numerical values of inactive compounds, rendering errors on nanomolar drug candidates negligible. The negative logarithmic transformation:
+Direct regression on raw $\\text{IC}_{50}$ values fails because linear loss functions (e.g. MSE) are overwhelmed by extreme numerical values of low-potency compounds, rendering errors on nanomolar drug candidates negligible. The negative logarithmic transformation:
 $$\\text{pIC}_{50} = -\\log_{10}(\\text{IC}_{50}\\,[\\text{M}]) = 9 - \\log_{10}(\\text{IC}_{50}\\,[\\text{nM}])$$
 transforms the measurement into a continuous logarithmic scale. This transformation reduces scale variance, compresses extreme numerical values across 9 orders of magnitude into a manageable range, and yields a continuous, symmetric target well-suited for regression loss functions (such as mean squared error or mean absolute error). While $\\text{pIC}_{50}$ is mathematically analogous to $-\\log_{10} K_i$ under standard Cheng-Prusoff competitive inhibition assumptions, $\\text{IC}_{50}$ is an assay-dependent functional inhibition measurement rather than a direct thermodynamic binding affinity.""")
 
@@ -216,15 +216,15 @@ plt.tight_layout()
 plt.show()""")
 
     add_md("""**Figure 1 Explanation:**  
-- **Left Panel (Raw $\\text{IC}_{50}$):** The raw $\\text{IC}_{50}$ measurements span from $0.003\\,\\text{nM}$ to $25,\\!000,\\!000\\,\\text{nM}$ (spanning over 9 orders of magnitude, dynamic range $\\sim 8.3 \\times 10^9$). Over 95% of records have raw $\\text{IC}_{50} < 10,\\!000\\,\\text{nM}$, while extreme inactive records extend out to $25\\,\\text{mM}$ (`CHEMBL45068`), causing severe positive skew if left untransformed. Direct regression on raw $\\text{IC}_{50}$ would allow inactive outliers to dominate the loss function.
+- **Left Panel (Raw $\\text{IC}_{50}$):** The raw $\\text{IC}_{50}$ measurements span from $0.003\\,\\text{nM}$ to $25,\\!000,\\!000\\,\\text{nM}$ (spanning over 9 orders of magnitude, dynamic range $\\sim 8.3 \\times 10^9$). Over 95% of records have raw $\\text{IC}_{50} < 10,\\!000\\,\\text{nM}$, while extreme low-potency records extend out to $25\\,\\text{mM}$ (`CHEMBL45068`), causing severe positive skew if left untransformed. Direct regression on raw $\\text{IC}_{50}$ would allow extreme high-value outliers to dominate the loss function.
 - **Right Panel (Log-Transformed $\\text{pIC}_{50}$):** The logarithmic transformation maps the experimental measurements into a continuous, unimodal distribution ranging from $1.6021$ ($\\text{IC}_{50} = 25,\\!000,\\!000\\,\\text{nM}$) to $11.5229$ ($\\text{IC}_{50} = 0.003\\,\\text{nM}$), centered at mean $\\mu = 6.65$ and median $6.70$ with standard deviation $\\sigma = 1.40$. The distribution exhibits mild negative skew ($-0.0848$) and platykurtic spread (Fisher excess kurtosis $-0.5168$, flatter than Gaussian). The Gaussian curve is shown strictly as a visual reference; machine learning models (particularly tree ensembles and regularized linear models) do not require target normality, but benefit from the continuous range and compressed scale variance provided by $\\text{pIC}_{50}$.""")
 
     # Cell 5: Detailed Statistical Characterization of pIC50
     add_md("""## 5. Statistical Characterization & Potency Tier Breakdown
 We compute parametric and non-parametric summary statistics of the primary target vector $y$ ($\text{pIC}_{50}$), including mean, standard deviation, median, interquartile range (IQR), skewness, and excess kurtosis. Compounds are segmented into standard medicinal chemistry potency tiers:
-- **Inactive / Weak:** $\\text{pIC}_{50} < 6.0$ ($\\text{IC}_{50} > 1\\,\\mu\\text{M}$)
-- **Intermediate Potency:** $6.0 \\le \\text{pIC}_{50} < 8.0$ ($10\\,\\text{nM} \\le \\text{IC}_{50} < 1\\,\\mu\\text{M}$)
-- **Highly Potent:** $\\text{pIC}_{50} \\ge 8.0$ ($\\text{IC}_{50} < 10\\,\\text{nM}$)""")
+- **Weak Measured Activity:** $\\text{pIC}_{50} < 6.0$ ($\\text{IC}_{50} > 1{,}000\\,\\text{nM}$ / $> 1\\,\\mu\\text{M}$)
+- **Intermediate Potency:** $6.0 \\le \\text{pIC}_{50} < 8.0$ ($10\\,\\text{nM} < \\text{IC}_{50} \\le 1{,}000\\,\\text{nM}$)
+- **Highly Potent:** $\\text{pIC}_{50} \\ge 8.0$ ($\\text{IC}_{50} \\le 10\\,\\text{nM}$)""")
 
     add_code("""p_vals = df_primary["calculated_pIC50"]
 
@@ -235,7 +235,7 @@ iqr_p = stats.iqr(p_vals)
 skew_p = stats.skew(p_vals)
 kurt_p = stats.kurtosis(p_vals)  # Fisher excess kurtosis
 
-tier_inactive = (p_vals < 6.0).sum()
+tier_weak = (p_vals < 6.0).sum()
 tier_intermediate = ((p_vals >= 6.0) & (p_vals < 8.0)).sum()
 tier_potent = (p_vals >= 8.0).sum()
 total_p = len(p_vals)
@@ -251,9 +251,9 @@ stats_summary = pd.DataFrame({
         "Maximum pIC50",
         "Skewness (Fisher)",
         "Excess Kurtosis (Fisher)",
-        "Weak/Inactive (< 6.0)",
-        "Intermediate (6.0 - 8.0)",
-        "Highly Potent (>= 8.0)"
+        "Weak Measured Activity (< 6.0 | IC50 > 1000 nM)",
+        "Intermediate (6.0 - 8.0 | 10 nM < IC50 <= 1000 nM)",
+        "Highly Potent (>= 8.0 | IC50 <= 10 nM)"
     ],
     "Value": [
         f"{total_p:,}",
@@ -265,7 +265,7 @@ stats_summary = pd.DataFrame({
         f"{p_vals.max():.4f}",
         f"{skew_p:.4f} (mild negative skew)",
         f"{kurt_p:.4f} (slightly platykurtic)",
-        f"{tier_inactive:,} ({tier_inactive/total_p*100:.1f}%)",
+        f"{tier_weak:,} ({tier_weak/total_p*100:.1f}%)",
         f"{tier_intermediate:,} ({tier_intermediate/total_p*100:.1f}%)",
         f"{tier_potent:,} ({tier_potent/total_p*100:.1f}%)"
     ]
@@ -275,8 +275,12 @@ print(stats_summary.to_string(index=False))
 
 # Plot Potency Tier Breakdown
 fig, ax = plt.subplots(figsize=(8, 4.5))
-tiers = ["Inactive / Weak\\n(< 6.0 | IC50 > 1 µM)", "Intermediate\\n(6.0 - 8.0 | 10 nM - 1 µM)", "Highly Potent\\n(>= 8.0 | IC50 < 10 nM)"]
-counts = [tier_inactive, tier_intermediate, tier_potent]
+tiers = [
+    "Weak Measured Activity\\n(< 6.0 | IC50 > 1000 nM)",
+    "Intermediate\\n(6.0 - 8.0 | 10 nM < IC50 <= 1000 nM)",
+    "Highly Potent\\n(>= 8.0 | IC50 <= 10 nM)"
+]
+counts = [tier_weak, tier_intermediate, tier_potent]
 colors = ["#4575B4", "#74ADD1", "#D73027"]
 
 bars = ax.bar(tiers, counts, color=colors, edgecolor="black", width=0.55, alpha=0.9)
@@ -294,9 +298,9 @@ plt.tight_layout()
 plt.show()""")
 
     add_md("""**Figure 2 Explanation:**  
-- **Intermediate Potency Tier ($6.0 \\le \\text{pIC}_{50} < 8.0$):** Contains **$2{,}632$ records** ($47.31\\%$, or $47.3\\%$), representing compounds with intermediate measured inhibitory potencies ($10\\,\\text{nM} \\le \\text{IC}_{50} < 1\\,\\mu\\text{M}$).
-- **Weak / Inactive Tier ($\\text{pIC}_{50} < 6.0$):** Contains **$1{,}842$ records** ($33.11\\%$, or $33.1\\%$), providing necessary low-potency contrast data across the regression target space.
-- **Highly Potent Tier ($\\text{pIC}_{50} \\ge 8.0$):** Contains **$1{,}089$ records** ($19.58\\%$, or $19.6\\%$), representing compounds with nanomolar and sub-nanomolar measured activity ($\text{IC}_{50} < 10\\,\\text{nM}$).
+- **Intermediate Potency Tier ($6.0 \\le \\text{pIC}_{50} < 8.0$):** Contains **$2{,}632$ records** ($47.31\\%$, or $47.3\\%$), corresponding to $10\\,\\text{nM} < \\text{IC}_{50} \\le 1{,}000\\,\\text{nM}$.
+- **Weak Measured Activity Tier ($\\text{pIC}_{50} < 6.0$):** Contains **$1{,}842$ records** ($33.11\\%$, or $33.1\\%$), corresponding to $\\text{IC}_{50} > 1{,}000\\,\\text{nM}$ ($> 1\\,\\mu\\text{M}$); these records provide lower-potency contrast data across the continuous regression target space without implying that compounds with micromolar values are experimentally confirmed inactive.
+- **Highly Potent Tier ($\\text{pIC}_{50} \\ge 8.0$):** Contains **$1{,}089$ records** ($19.58\\%$, or $19.6\\%$), corresponding to $\\text{IC}_{50} \\le 10\\,\\text{nM}$.
 - **Accounting Verification:** The three tiers sum to exactly $1{,}842 + 2{,}632 + 1{,}089 = 5{,}563$ records ($100.0\\%$ of the primary modeling dataset).""")
 
     # Cell 6: Extreme Potency Observations & Outlier Analysis
@@ -555,7 +559,7 @@ plt.tight_layout()
 plt.show()""")
 
     add_md("""**Figure 7 Explanation:**  
-- **Chemical Clustering:** The top 10 most abundant scaffolds encompass over **$18\\%$ of all compounds in the library**, frequently featuring 4-anilinoquinazoline and related bicyclic ring systems common in published EGFR small-molecule literature.
+- **Chemical Clustering:** The top 10 most abundant Bemis–Murcko scaffolds encompass **$1{,}010$ compounds ($18.3\\%$ of the library)**, with the most prevalent ring assemblies consisting of substituted quinazoline and related bicyclic nitrogen heteroaromatic frameworks.
 - **Broad Chemical Tail:** Simultaneously, **$1,\\!300$ scaffolds ($67.9\\%$) are singletons** (scaffolds represented by only a single compound), reflecting diverse chemical series.
 - **Scaffold Splitting Implication:** Standard random splitting would inevitably disperse members of the top frequent scaffolds across train and test sets, artificially inflating test metrics through structural memorization. Scaffold-based splitting forces the model to predict on entirely unseen ring systems, properly testing generalization.""")
 
