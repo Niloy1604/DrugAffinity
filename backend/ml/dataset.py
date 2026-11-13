@@ -69,6 +69,14 @@ class MLDataset:
     def weight_sum(self) -> float:
         return float(np.sum(self.weights))
 
+    @property
+    def sample_weights(self) -> np.ndarray:
+        return self.weights
+
+    @property
+    def sample_weight(self) -> np.ndarray:
+        return self.weights
+
 
 def _find_repo_root() -> Path:
     """Resolve repository root dynamically."""

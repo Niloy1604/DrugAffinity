@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-13T19:40:00+05:30
+updated: 2026-11-13T21:25:00+05:30
 ---
 
 # Project State
@@ -8,67 +8,54 @@ updated: 2026-11-13T19:40:00+05:30
 
 **Milestone:** v1.0 — Python Backend & ML Pipeline
 **Phase:** Phase 4 — Machine Learning Bioactivity Pipeline & Generalization Evaluation
-**Status:** 🎯 Plan 4.2 Complete & Verified (Awaiting User Review/Authorization Before Plan 4.3)
-**Plan:** Plan 4.2 Closed (ML Dataset Construction, Sample Weighting & Bemis–Murcko Scaffold Splitting)
+**Status:** 🎯 Plan 4.3 Complete & Verified (Awaiting User Review/Authorization Before Plan 4.4)
+**Plan:** Plan 4.3 Closed (Model Training Framework, Baseline Progression & Scaffold-Aware Cross-Validation)
 
 ## Last Action
 
-Completed, tested, and fully verified Plan 4.2:
-1. **ML Dataset Construction & Feature Matrix Assembly (`backend/ml/dataset.py`):**
-   - Ingested standardized compound dataset and decoded base64 Morgan fingerprints via binary text stream.
-   - Primary feature matrix $X \in \mathbb{R}^{5563 \times 2048}$ (uint8 binary features).
-   - Target vector $y \in \mathbb{R}^{5563}$ ($\text{pIC}_{50}$ continuous values ranging from $1.6021$ to $11.5229$).
-   - Total sample weight sum $= 5,528.0$ across 5,528 unique standardized chemical structures.
-   - Replicate weighting: 5,493 single-record compounds assigned $w_i = 1.0$; 35 duplicate groups (70 records) assigned $w_i = 1/m_s$ ($0.5$ per replicate).
-   - Strict exclusions enforced: 2 discordant duplicate structures (4 records total, $\Delta\text{pIC}_{50} = 1.835$ and $1.422$) and monatomic zinc dication $[Zn+2]$ (1 record, CHEMBL1200679).
-   - Retained edge case: Sulforaphane (`CHEMBL48802`, acyclic isothiocyanate with 23 Morgan bits) retained with explicit acyclic assignment handling.
-2. **Sensitivity Dataset Loaders & Semantics:**
-   - `load_sensitivity_dataset_with_zinc`: $N = 5,564$ records, 5,529 unique structures, total weight sum $= 5,529.0$.
-   - `load_consensus_averaged_dataset`: $N = 5,528$ records, 5,528 unique structures, unweighted ($w = \mathbf{1}$). Strictly designated for secondary sensitivity analysis; arithmetic averaging is documented as an empirical heuristic, not a biologically verified consensus measurement.
-3. **Bemis–Murcko Scaffold Splitting (`backend/ml/scaffold.py`):**
-   - 80/20 outer train/test partition:
-     - Train: 4,432 records, 4,423 unique structures, sample weight sum $= 4,423.0$ ($80.01\%$), 1,676 unique cyclic scaffolds.
-     - Test: 1,131 records, 1,105 unique structures, sample weight sum $= 1,105.0$ ($19.99\%$), 238 unique cyclic scaffolds.
-     - Total cyclic scaffolds: $1,676 + 238 = 1,914$ unique scaffolds (100% accounted for, exactly matching the 1,914 cyclic scaffolds across 5,527 cyclic structures).
-     - Zero non-empty scaffold leakage ($\mathcal{S}_{\text{train}} \cap \mathcal{S}_{\text{test}} = \emptyset$).
-     - Zero structure leakage ($\mathcal{G}_{\text{train}} \cap \mathcal{G}_{\text{test}} = \emptyset$).
-     - Sulforaphane allocated deterministically to outer training partition.
-   - Descriptive potency distributions & exploratory empirical CDF divergence:
-     - Train: Mean $= 6.575$, Std $= 1.409$, Median $= 6.565$, IQR $= 1.959$
-     - Test: Mean $= 6.967$, Std $= 1.323$, Median $= 7.092$, IQR $= 1.838$
-     - Maximum empirical CDF distance $D = 0.1420$ ($p < 10^{-18}$) reflecting inherent chemotype potency shifts under out-of-scaffold partitioning. Evaluated strictly as an exploratory diagnostic given violation of i.i.d. independence assumptions.
-4. **Nested Inner `ScaffoldGroupKFold` 5-Fold Cross-Validation (`backend/ml/scaffold.py`):**
-   - Strictly partitioned within the outer training set (nested inner CV) using `inner_scaffold_cv_split`.
-   - 100% outer test isolation: zero outer-test structures, scaffolds, or indices appear in any inner training or validation fold.
-   - Bin-packed the 1,676 outer training cyclic scaffolds across $K=5$ inner folds:
-     - Fold 1: 3,546 train, 886 val (weight 885.0), 335 val scaffolds.
-     - Fold 2: 3,546 train, 886 val (weight 885.0), 336 val scaffolds.
-     - Fold 3: 3,545 train, 887 val (weight 884.0), 335 val scaffolds.
-     - Fold 4: 3,547 train, 885 val (weight 884.0), 335 val scaffolds.
-     - Fold 5: 3,545 train, 887 val (weight 884.0), 335 val scaffolds.
-   - Total validated sample weight $= 885.0 + 885.0 + 884.0 + 884.0 + 884.0 = 4,422.0$ (matching cyclic outer training weight $4,423.0 - 1.0$).
-   - Total validated scaffolds $= 335 + 336 + 335 + 335 + 335 = 1,676$ (100% of outer training scaffolds, 0 missing, 0 duplicated).
-   - Zero scaffold overlap and zero structure leakage across all pairs of inner validation folds.
-   - Sulforaphane included in training fit subsets and filtered out of validation scoring sets.
-5. **Grouped Random Split Comparison:**
-   - 80/20 grouped random split demonstrates 69.8% test scaffold overlap with training set, establishing the empirical necessity of scaffold splitting to avoid analog memorization.
-6. **Persisted Manifests (`data/ml/egfr/`):**
-   - `scaffold_split_indices.json` (60,542 bytes)
-   - `random_split_indices.json` (60,485 bytes)
-   - `dataset_metadata.json` (2,939 bytes)
-7. **Jupyter Notebook Execution (`notebooks/phase4/02_scaffold_analysis_and_splits.ipynb`):**
-   - Generated via reproducible script `scripts/generate_scaffold_splits_notebook.py`.
-   - Executed top-to-bottom via `jupyter nbconvert` using named kernel `drugaffinity-venv`: 11 code cells executed, 0 errors, all plots and summary tables rendered.
-8. **Automated Testing & Full Regression:**
-   - Plan 4.2 dedicated test suite `tests/test_ml_dataset_and_splits.py`: 12 passed out of 12.
-   - Full regression suite across all 13 test files: 235 passed, 0 failed, 1 warning (2m19s).
-9. **Scientific Artifact Baselines:**
+Completed, tested, and fully verified Plan 4.3:
+1. **Structure-Weighted Evaluation Protocol (`backend/ml/evaluation.py`):**
+   - Implemented `EvaluationMetrics` container and `compute_weighted_metrics`.
+   - Primary structure-weighted metrics: $\text{MAE}_w, \text{RMSE}_w, R^2_w, \text{MedAE}_s, r_w, \rho_s$.
+   - Supplementary unweighted metrics: $\text{MAE}_{unw}, \text{RMSE}_{unw}, R^2_{unw}, r_{unw}$.
+   - Structure-level Spearman rank correlation ($\rho_s$) computed across per-structure mean experimental $\text{pIC}_{50}$ and predicted $\hat{y}_s$.
+2. **Model Progression Hierarchy (`backend/ml/models.py`):**
+   - Level 0: Dummy Baselines (`dummy_mean`, `dummy_median`) establishing naive performance floor.
+   - Level 1: Regularized Linear Baseline (`ridge` / `RidgeCV(alphas=[0.01, 0.1, 1.0, 10.0, 100.0, 1000.0])`).
+   - Level 2: Non-Linear Ensemble Baseline (`random_forest` / `RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1)`).
+   - Level 3: Extremely Randomized Trees Baseline (`extra_trees` / `ExtraTreesRegressor(n_estimators=100, random_state=42, n_jobs=-1)`).
+   - Level 4: Gradient Boosted Trees Baseline (`hist_gradient_boosting` / `HistGradientBoostingRegressor(random_state=42, max_iter=100)`).
+   - Factory function `create_model` and `get_baseline_model_hierarchy` with uniform sample weight support.
+3. **Cross-Validation Training & Benchmarking Engine (`backend/ml/training.py`):**
+   - Strict nested inner 5-fold cross-validation operating exclusively on the outer training set ($N=4,432$ records, aggregate weight $= 4,423.0$).
+   - Outer test set ($N=1,131$ records, 1,105 unique structures, 238 scaffolds) strictly locked and isolated (zero leakage).
+   - Empirical results across the 5 inner folds:
+     - `dummy_mean`: $\text{Val MAE}_w = 1.1802 \pm 0.0481, \text{Val } R^2_w = -0.0214 \pm 0.0112, \text{Val } \rho_s = 0.0000$
+     - `dummy_median`: $\text{Val MAE}_w = 1.1833 \pm 0.0466, \text{Val } R^2_w = -0.0257 \pm 0.0159, \text{Val } \rho_s = 0.0000$
+     - `ridge`: $\text{Val MAE}_w = 0.7371 \pm 0.0462, \text{Val } R^2_w = 0.5330 \pm 0.0188, \text{Val } \rho_s = 0.7443 \pm 0.0176$
+     - `random_forest`: $\text{Val MAE}_w = 0.6904 \pm 0.0381, \text{Val } R^2_w = 0.5860 \pm 0.0452, \text{Val } \rho_s = 0.7712 \pm 0.0285$
+     - `extra_trees`: $\text{Val MAE}_w = 0.8671 \pm 0.0636, \text{Val } R^2_w = 0.3050 \pm 0.0860, \text{Val } \rho_s = 0.6447 \pm 0.0466$
+     - `hist_gradient_boosting`: $\text{Val MAE}_w = 0.7046 \pm 0.0329, \text{Val } R^2_w = 0.5781 \pm 0.0342, \text{Val } \rho_s = 0.7618 \pm 0.0196$
+4. **Sensitivity Analyses Evaluated:**
+   - Zinc Dication Sensitivity (`CHEMBL1201219` added to training set, $N=5,564$): $\text{Val MAE}_w = 0.6562 \pm 0.0256, \text{Val } R^2_w = 0.6086, \text{Val } \rho_s = 0.7823$. Confirms pipeline stability.
+   - Consensus Averaged Sensitivity ($N=5,528$ unique structures): $\text{Val MAE}_w = 0.6896 \pm 0.0338, \text{Val } R^2_w = 0.5844, \text{Val } \rho_s = 0.7699$. Difference against primary structure-weighted protocol is $\le 0.0008$ $\text{pIC}_{50}$ units.
+5. **Persisted Benchmark Manifests & Diagnostic Visualizations:**
+   - `data/ml/egfr/model_benchmarks_cv.json` (complete per-fold metrics, statistics, and metadata).
+   - `data/ml/egfr/baseline_progression_cv_comparison.png` (4-panel diagnostic figure).
+6. **Jupyter Notebook Execution (`notebooks/phase4/03_baseline_model_comparisons.ipynb`):**
+   - Generated via reproducible script `scripts/generate_model_comparisons_notebook.py`.
+   - Executed top-to-bottom via `jupyter nbconvert` using named kernel `drugaffinity-venv`: 9 code cells executed, 0 errors, all tables and plots rendered.
+7. **Automated Testing & Full Regression:**
+   - Plan 4.3 dedicated test suite `tests/test_ml_training.py`: 7 passed out of 7.
+   - Full regression suite across all 14 test files: 242 passed, 0 failed, 1 warning (1m02s).
+8. **Scientific Artifact Baselines:**
    - All 7 core Phase 2/3 dataset and fingerprint artifacts verified 100% bitwise identical against canonical SHA-256 hashes.
 
 ## Next Steps
 
-1. Await user review and explicit authorization to begin Plan 4.3 (Model Training Framework, Baseline Progression & Scaffold-Aware Cross-Validation).
-2. Do not begin model training or hyperparameter tuning until Plan 4.2 is accepted.
+1. Present Plan 4.3 completion report to user.
+2. Await user review and explicit authorization before proceeding to Plan 4.4 (Hyperparameter Tuning, Model Selection & Outer Test Set Generalization Evaluation).
+3. Outer test set ($N=1,131$ records, 1,105 structures, 238 scaffolds) remains strictly locked and unseen until Plan 4.4.
 
 ## Active Decisions
 
