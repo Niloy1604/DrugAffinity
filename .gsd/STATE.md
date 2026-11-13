@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-13T19:12:00+05:30
+updated: 2026-11-13T19:40:00+05:30
 ---
 
 # Project State
@@ -8,32 +8,53 @@ updated: 2026-11-13T19:12:00+05:30
 
 **Milestone:** v1.0 — Python Backend & ML Pipeline
 **Phase:** Phase 4 — Machine Learning Bioactivity Pipeline & Generalization Evaluation
-**Status:** 🎯 Plan 4.1 Complete & Verified (Awaiting User Review/Authorization Before Plan 4.2)
-**Plan:** Plan 4.1 Closed (Anaconda & Jupyter Integration, Environment Setup & EDA)
+**Status:** 🎯 Plan 4.2 Complete & Verified (Awaiting User Review/Authorization Before Plan 4.3)
+**Plan:** Plan 4.2 Closed (ML Dataset Construction, Sample Weighting & Bemis–Murcko Scaffold Splitting)
 
 ## Last Action
 
-Completed, reconciled, and verified Plan 4.1:
-1. Environment Setup: Registered named Jupyter kernel `drugaffinity-venv` (`Python 3.13 (DrugAffinity .venv)`), verified discovery via Anaconda Jupyter (`jupyter.exe`).
-2. Reproducible EDA Notebook: Generated and executed `notebooks/phase4/01_eda_and_activity_distributions.ipynb` via `jupyter nbconvert` (12 code cells, 0 errors, 0 warnings).
-3. Statistical & Chemical Audits Reconciled:
-   - Primary modeling dataset: 5,528 unique structures across 5,563 experimental records with total sample weight sum = 5,528.0 ($w_i = 1.0$ for singletons, $w_i = 0.5$ for duplicate pairs).
-   - Target vector distribution ($\text{pIC}_{50}$): Mean $\mu = 6.6545$, median $6.6990$, std $\sigma = 1.4010$, spanning from $1.6021$ ($\text{IC}_{50} = 25{,}000{,}000\,\text{nM}$) to $11.5229$ ($\text{IC}_{50} = 0.003\,\text{nM}$). Skewness: $-0.0848$, excess kurtosis: $-0.5168$.
-   - Potency tier boundaries:
-     - Weak Measured Activity: $\text{pIC}_{50} < 6.0 \iff \text{IC}_{50} > 1{,}000\,\text{nM}$ (1,842 records, $33.11\%$).
-     - Intermediate Potency: $6.0 \le \text{pIC}_{50} < 8.0 \iff 10\,\text{nM} < \text{IC}_{50} \le 1{,}000\,\text{nM}$ (2,632 records, $47.31\%$).
-     - Highly Potent: $\text{pIC}_{50} \ge 8.0 \iff \text{IC}_{50} \le 10\,\text{nM}$ (1,089 records, $19.58\%$).
-     - Total records: $1{,}842 + 2{,}632 + 1{,}089 = 5{,}563$ ($100.0\%$).
-   - Duplicate variance: 35 duplicate groups ($\Delta\text{pIC}_{50} \le 1.0$) preserved with structure weights; 2 substantial discrepancies ($\Delta\text{pIC}_{50} > 1.0$) isolated. Structure-level aggregation for Spearman correlation documented as metric-level only.
-   - Bemis–Murcko scaffold diversity: 1,914 unique cyclic scaffolds across 5,529 cyclic unique structures (1,300 singletons). Top 10 scaffolds hold exactly 997 unique compounds ($18.03\%$ of cyclic structures, $18.02\%$ of all 5,531 standardized structures).
-   - Edge-case chemical classification: Monatomic `[Zn+2]` (0 carbons, 0 bonds, 1 active bit) excluded from primary training and reserved for sensitivity analysis; Sulforaphane (6 carbons, 8 bonds, 23 active bits) retained.
-4. Scientific Artifact Integrity: All 7 core Phase 2/3 artifacts verified 100% bitwise identical against canonical SHA-256 baselines.
-5. Regression Suite: Full 223 automated tests passed with 0 failures (`pytest tests/ -q`). Test directory tree byte-for-byte identical to Phase 3 commit `41510b1`.
-6. Reproducibility & Tracking: Raw dataset reproducibility documented; local raw data file status and untracked framework scaffolding explained. Latest commit: `c53ce36`.
+Completed, tested, and fully verified Plan 4.2:
+1. **ML Dataset Construction & Feature Matrix Assembly (`backend/ml/dataset.py`):**
+   - Ingested standardized compound dataset and decoded base64 Morgan fingerprints via binary text stream.
+   - Primary feature matrix $X \in \mathbb{R}^{5563 \times 2048}$ (uint8 binary features).
+   - Target vector $y \in \mathbb{R}^{5563}$ ($\text{pIC}_{50}$ continuous values ranging from $1.6021$ to $11.5229$).
+   - Total sample weight sum $= 5,528.0$ across 5,528 unique standardized chemical structures.
+   - Replicate weighting: 5,493 single-record compounds assigned $w_i = 1.0$; 35 duplicate groups (70 records) assigned $w_i = 1/m_s$ ($0.5$ per replicate).
+   - Strict exclusions enforced: 2 discordant duplicate structures (4 records total, $\Delta\text{pIC}_{50} = 1.835$ and $1.422$) and monatomic zinc dication $[Zn+2]$ (1 record, CHEMBL1200679).
+   - Retained edge case: Sulforaphane (`CHEMBL48802`, acyclic isothiocyanate with 23 Morgan bits) retained with explicit acyclic assignment handling.
+2. **Sensitivity Dataset Loaders:**
+   - `load_sensitivity_dataset_with_zinc`: $N = 5,564$ records, 5,529 unique structures, total weight sum $= 5,529.0$.
+   - `load_consensus_averaged_dataset`: $N = 5,528$ records, 5,528 unique structures, unweighted ($w = \mathbf{1}$).
+3. **Bemis–Murcko Scaffold Splitting (`backend/ml/scaffold.py`):**
+   - 80/20 outer train/test partition:
+     - Train: 4,432 records, 4,423 unique structures, sample weight sum $= 4,423.0$ ($80.01\%$), 1,514 unique cyclic scaffolds.
+     - Test: 1,131 records, 1,105 unique structures, sample weight sum $= 1,105.0$ ($19.99\%$), 380 unique cyclic scaffolds.
+     - Zero non-empty scaffold leakage ($\mathcal{S}_{\text{train}} \cap \mathcal{S}_{\text{test}} = \emptyset$).
+     - Zero structure leakage ($\mathcal{G}_{\text{train}} \cap \mathcal{G}_{\text{test}} = \emptyset$).
+     - Sulforaphane allocated deterministically to outer training partition.
+4. **Custom `ScaffoldGroupKFold` 5-Fold Cross-Validation:**
+   - Bin-packed cyclic scaffolds across $K=5$ folds to ensure balanced fold weights: $1106.0, 1106.0, 1105.0, 1105.0, 1105.0$ (sum $= 5527.0$).
+   - Zero scaffold overlap and zero structure leakage across all pairs of validation folds.
+   - Sulforaphane included in training fit subsets and filtered out of validation scoring sets.
+5. **Grouped Random Split Comparison:**
+   - 80/20 grouped random split demonstrates 69.8% test scaffold overlap with training set, establishing the empirical necessity of scaffold splitting to avoid analog memorization.
+6. **Persisted Manifests (`data/ml/egfr/`):**
+   - `scaffold_split_indices.json` (60,542 bytes)
+   - `random_split_indices.json` (60,485 bytes)
+   - `dataset_metadata.json` (2,939 bytes)
+7. **Jupyter Notebook Execution (`notebooks/phase4/02_scaffold_analysis_and_splits.ipynb`):**
+   - Generated via reproducible script `scripts/generate_scaffold_splits_notebook.py`.
+   - Executed top-to-bottom via `jupyter nbconvert` using named kernel `drugaffinity-venv`: 11 code cells executed, 0 errors, all plots and summary tables rendered.
+8. **Automated Testing & Full Regression:**
+   - Plan 4.2 dedicated test suite `tests/test_ml_dataset_and_splits.py`: 12 passed out of 12.
+   - Full regression suite across all 13 test files: 235 passed, 0 failed, 1 warning (2m19s).
+9. **Scientific Artifact Baselines:**
+   - All 7 core Phase 2/3 dataset and fingerprint artifacts verified 100% bitwise identical against canonical SHA-256 hashes.
 
 ## Next Steps
 
-1. Await user review and explicit authorization to begin Plan 4.2 (ML Dataset Construction, Sample Weighting & Bemis–Murcko Scaffold Splitting).
+1. Await user review and explicit authorization to begin Plan 4.3 (Model Training Framework, Baseline Progression & Scaffold-Aware Cross-Validation).
+2. Do not begin model training or hyperparameter tuning until Plan 4.2 is accepted.
 
 ## Active Decisions
 

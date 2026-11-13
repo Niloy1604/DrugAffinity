@@ -1,0 +1,94 @@
+{
+  "target_id": "egfr",
+  "target_name": "Epidermal Growth Factor Receptor (EGFR)",
+  "uniprot_id": "P00533",
+  "chembl_target_id": "CHEMBL203",
+  "provenance_hashes": {
+    "standardized_compounds_csv_sha256": "e90468a7f56d3ad31b94dc0b3fc95cd5351766ff65449682949651915df01792",
+    "fingerprints_csv_sha256": "7e012c0cb5938ffc6a5d589892399e11134e0dc0e0cd4ef302912380eadbc702"
+  },
+  "dataset_dimensions": {
+    "n_records": 5563,
+    "n_features": 2048,
+    "n_unique_structures": 5528,
+    "sample_weight_sum": 5528.0
+  },
+  "exclusions": {
+    "discordant_duplicate_hashes": [
+      "f4b877127ce4b7d8ea0abbe1c8f4ce043783ece1ae88204a5d379d224fc03389",
+      "54742dcd53e7a3a4a2fb556b3d64375784c09ca708f21b15d99afd4a1117b049"
+    ],
+    "discordant_duplicate_records_count": 4,
+    "zinc_dication_hash": "3ca5ae58e1d62b3b92768768dbbc0e0db68f214c1b63441804429208f034662b",
+    "zinc_dication_records_count": 1,
+    "total_excluded_records": 5,
+    "total_excluded_structures": 3
+  },
+  "retained_edge_cases": {
+    "sulforaphane_hash": "9233d629f7b049d25379d72efe09981803c214fdc1661867920888f6c5f8103e",
+    "sulforaphane_records_count": 1,
+    "sulforaphane_active_bits": 23,
+    "sulforaphane_assigned_partition": "train"
+  },
+  "target_summary_statistics": {
+    "mean_pIC50": 6.6545176906750605,
+    "std_pIC50": 1.4008697183957295,
+    "median_pIC50": 6.698970004336019,
+    "min_pIC50": 1.6020599913279625,
+    "max_pIC50": 11.522878745280337,
+    "tier_weak_count": 1842,
+    "tier_intermediate_count": 2632,
+    "tier_highly_potent_count": 1089
+  },
+  "cross_validation": {
+    "n_splits": 5,
+    "splitter_class": "ScaffoldGroupKFold",
+    "folds": [
+      {
+        "fold": 1,
+        "train_samples": 4437,
+        "val_samples": 1126,
+        "train_weight_sum": 4422.0,
+        "val_weight_sum": 1106.0,
+        "val_cyclic_scaffolds": 365,
+        "acyclic_in_val": false
+      },
+      {
+        "fold": 2,
+        "train_samples": 4456,
+        "val_samples": 1107,
+        "train_weight_sum": 4422.0,
+        "val_weight_sum": 1106.0,
+        "val_cyclic_scaffolds": 387,
+        "acyclic_in_val": false
+      },
+      {
+        "fold": 3,
+        "train_samples": 4454,
+        "val_samples": 1109,
+        "train_weight_sum": 4423.0,
+        "val_weight_sum": 1105.0,
+        "val_cyclic_scaffolds": 387,
+        "acyclic_in_val": false
+      },
+      {
+        "fold": 4,
+        "train_samples": 4450,
+        "val_samples": 1113,
+        "train_weight_sum": 4423.0,
+        "val_weight_sum": 1105.0,
+        "val_cyclic_scaffolds": 387,
+        "acyclic_in_val": false
+      },
+      {
+        "fold": 5,
+        "train_samples": 4456,
+        "val_samples": 1107,
+        "train_weight_sum": 4423.0,
+        "val_weight_sum": 1105.0,
+        "val_cyclic_scaffolds": 388,
+        "acyclic_in_val": false
+      }
+    ]
+  }
+}

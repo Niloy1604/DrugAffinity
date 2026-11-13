@@ -81,7 +81,7 @@ updated: 2026-11-11T22:55:00+05:30
 
 **Plans:**
 - [x] Plan 4.1: Anaconda & Jupyter Integration, Environment Setup & EDA (`notebooks/phase4/01_eda_and_activity_distributions.ipynb`)
-- [ ] Plan 4.2: ML Dataset Construction, Sample Weighting & Bemis–Murcko Scaffold Splitting (`backend/ml/dataset_prep.py`, `backend/ml/scaffold.py`)
+- [x] Plan 4.2: ML Dataset Construction, Sample Weighting & Bemis–Murcko Scaffold Splitting (`backend/ml/dataset.py`, `backend/ml/scaffold.py`)
 - [ ] Plan 4.3: Model Training Framework, Baseline Progression & Scaffold-Aware Cross-Validation (`backend/ml/models.py`, `backend/ml/training.py`)
 - [ ] Plan 4.4: Generalization Evaluation Suite, Generalization Gap & Residual Diagnostics (`backend/ml/evaluation.py`, `backend/ml/plots.py`)
 - [ ] Plan 4.5: Feature Importance, Molecular Explainability & Applicability Domain (`backend/ml/explainability.py`, `backend/ml/applicability_domain.py`)
