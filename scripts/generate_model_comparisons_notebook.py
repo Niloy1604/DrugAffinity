@@ -228,8 +228,8 @@ We formulate a disciplined, progressive hierarchy of six model architectures spa
   - `RandomForestRegressor`: 100 decision trees (`n_estimators=100`, `random_state=42`, `n_jobs=-1`). Captures non-linear feature interactions and substructure combinations.
 - **Level 3 (Extremely Randomized Trees):**
   - `ExtraTreesRegressor`: 100 randomized trees (`n_estimators=100`, `random_state=42`, `n_jobs=-1`). Introduces random split thresholds to reduce ensemble variance on high-dimensional binary features.
-- **Level 4 (Gradient Boosted Trees):**
-  - `HistGradientBoostingRegressor`: 100 boosting iterations (`max_iter=100`, `random_state=42`). Iteratively fits decision trees to pseudo-residuals with histogram binning.""")
+- **Level 4 (Histogram-Based Gradient-Boosted Decision Trees):**
+  - `HistGradientBoostingRegressor`: 100 boosting iterations (`max_iter=100`, `random_state=42`). Histogram-based gradient-boosted decision trees that iteratively fit trees to pseudo-residuals with histogram binning.""")
 
     add_code("""# Display model hierarchy instances
 models_dict = get_baseline_model_hierarchy(random_state=42)
@@ -387,10 +387,10 @@ plt.show()""")
     add_md(r"""## 7. Overfitting Diagnostics & Scaffold Domain Shift Analysis
 In standard random cross-validation, training and validation folds sample identical scaffold families; consequently, near-analogues appear in both partitions and validation error closely tracks training error. Under **scaffold cross-validation**, however, entire chemical series are segregated into distinct folds:
 
-1. **Generalization Gap ($\Delta \\text{MAE} = \\text{MAE}_{val} - \\text{MAE}_{train}$):**  
+1. **Observed Model Overfitting ($\Delta \\text{MAE} = \\text{MAE}_{val} - \\text{MAE}_{train}$):**  
    Decision tree ensembles (Random Forest, Extra Trees) achieve very low training error (Train $\\text{MAE}_w \\approx 0.25 - 0.30$ $\\text{pIC}_{50}$ units) because $2,048$-bit binary fingerprints permit memorization of individual training leaf nodes. When evaluated on novel Bemis–Murcko scaffolds, validation error rises to $\\approx 0.70$ $\\text{pIC}_{50}$ units.
 2. **Domain Shift Across Scaffolds:**  
-   Because distinct chemical scaffolds carry differing baseline potency distributions (as demonstrated in Plan 4.2: Train mean $= 6.575$ vs Test mean $= 6.967$), scaffold CV measures true chemotype extrapolation. The linear Ridge model displays a smaller generalization gap (Train $\\text{MAE} \\approx 0.58$ vs Val $\\text{MAE} \\approx 0.74$) due to high regularized inductive bias, but achieves lower peak non-linear capacity.""")
+   Because distinct chemical scaffolds carry differing baseline predicted biochemical potency distributions (as demonstrated in Plan 4.2: Train mean $= 6.575$ vs Test mean $= 6.967$), scaffold CV measures true chemotype extrapolation. The linear Ridge model displays a smaller generalization gap (Train $\\text{MAE} \\approx 0.58$ vs Val $\\text{MAE} \\approx 0.74$) due to high regularized inductive bias, but achieves lower peak non-linear capacity on the current ECFP4 representation.""")
 
     add_code("""# Quantify generalization gap and variance across folds
 print("Detailed Overfitting & Generalization Diagnostics:")
@@ -407,9 +407,12 @@ for m_name in model_names:
 To ensure scientific rigor, we evaluate two critical sensitivities:
 
 1. **Zinc Dication Sensitivity:**  
-   In Phase 2, compound `CHEMBL1201219` (a non-covalent zinc dication complex) was removed during strict salt/solvate stripping. We test whether adding `CHEMBL1201219` to the training partition alters cross-validation performance.
+   In Phase 2, compound `CHEMBL1200679` (inorganic zinc chloride, standardized to `[Zn+2]`, structure hash `3ca5ae58e1d62b3b92768768dbbc0e0db68f214c1b63441804429208f034662b`) was excluded during strict salt/solvate stripping. We test whether adding `CHEMBL1200679` strictly into the inner training partitions alters cross-validation performance.
 2. **Consensus Arithmetic Averaging Sensitivity:**  
-   In the primary protocol, replicate assays are retained as distinct records with structure weights ($w_i = 0.5$). We compare against a consensus dataset where duplicate measurements are arithmetically averaged into a single row per unique structure ($N=5,528$).""")
+   In the primary protocol, replicate assays are retained as distinct records with structure weights ($w_i = 1/m$). We compare against a consensus dataset where duplicate measurements are arithmetically averaged into a single row per unique structure ($N=5,528$).
+   
+   *Mathematical Note on Replicate Averaging:*  
+   Empirically concordant within 0.0030 pIC50 units in this dataset (|0.6874 - 0.6904| = 0.0030). This is an observed result and does not establish general mathematical equivalence between individual-record weighted MAE and MAE calculated from averaged replicate labels. Individual experimental measurements capture assay-level variance, whereas arithmetic means represent per-structure summary statistics.""")
 
     add_code("""zinc_results = combined.get("sensitivity_zinc")
 consensus_results = combined.get("sensitivity_consensus")
@@ -433,7 +436,7 @@ sens_rows = [
         "Val rho_s": f"{rf_primary['mean_val_metrics']['spearman_rho_s']:.4f} +/- {rf_primary['std_val_metrics']['spearman_rho_s']:.4f}",
     },
     {
-        "Condition": "Zinc Sensitivity (+CHEMBL1201219)",
+        "Condition": "Zinc Sensitivity (+CHEMBL1200679)",
         "N Samples": rf_zinc["folds"][0]["n_train"] + rf_zinc["folds"][0]["n_val"],
         "Val MAE_w": f"{rf_zinc['mean_val_metrics']['mae_w']:.4f} +/- {rf_zinc['std_val_metrics']['mae_w']:.4f}",
         "Val RMSE_w": f"{rf_zinc['mean_val_metrics']['rmse_w']:.4f} +/- {rf_zinc['std_val_metrics']['rmse_w']:.4f}",
@@ -463,6 +466,8 @@ mae_diff_cons = abs(rf_cons['mean_val_metrics']['mae_w'] - rf_primary['mean_val_
 print(f"\\nSensitivity Deltas (|Delta MAE_w|):")
 print(f"  Zinc Dication Impact:      {mae_diff_zinc:.6f} pIC50 units")
 print(f"  Consensus Averaging Impact: {mae_diff_cons:.6f} pIC50 units")
+print(f"\\nRelationship between individual records and replicate means:")
+print(f"Empirically concordant within {mae_diff_cons:.4f} pIC50 units in this dataset. This is an observed result and does not establish general mathematical equivalence between individual-record weighted MAE and MAE calculated from averaged replicate labels.")
 assert mae_diff_zinc < 0.05, "Zinc inclusion produced unexpected large deviation!"
 assert mae_diff_cons < 0.05, "Consensus averaging produced unexpected large deviation!"
 print("Both sensitivity analyses confirm that pipeline conclusions are highly stable.")""")
@@ -471,10 +476,10 @@ print("Both sensitivity analyses confirm that pipeline conclusions are highly st
     add_md("""## 9. Synthesis & Model Selection for Plan 4.4
 Based on the empirical 5-fold inner cross-validation results across all six baseline models:
 
-1. **Non-Linear Advantage:**  
-   Tree-based ensemble models (`random_forest`, `extra_trees`, `hist_gradient_boosting`) substantially outperform the linear `ridge` model on both predictive accuracy ($\text{MAE}_w \\approx 0.69 - 0.70$ vs $0.737$) and compound ranking ($\rho_s \\approx 0.72 - 0.73$ vs $0.686$).
+1. **Model Progression & Representation Performance:**  
+   Tree-based ensemble models (`random_forest`, `hist_gradient_boosting`) demonstrate improved predictive performance on the current ECFP4 representation compared to the regularized linear `ridge` model on both predictive accuracy ($\text{MAE}_w \approx 0.69 - 0.70$ vs $0.737$) and compound ranking ($\rho_s \approx 0.76 - 0.77$ vs $0.744$). Extra Trees exhibits higher variance on this sparse fingerprint representation ($\text{MAE}_w = 0.867$).
 2. **Lead Architecture Recommendation:**  
-   `RandomForestRegressor` and `ExtraTreesRegressor` exhibit the highest cross-validated correlation ($\rho_s = 0.73$) and variance explained ($R^2_w \approx 0.54 - 0.56$). `RandomForestRegressor` provides robust, monotonic Mean Decrease in Impurity (MDI) feature importances for subsequent substructure interpretability and is selected as the primary lead architecture for hyperparameter optimization and outer generalization evaluation in Plan 4.4.
+   `RandomForestRegressor` exhibits the highest cross-validated correlation ($\rho_s = 0.771$) and variance explained ($R^2_w = 0.586$), balancing generalization with robust, monotonic Mean Decrease in Impurity (MDI) feature importances for subsequent substructure interpretability. It is selected as the primary lead architecture for hyperparameter optimization and outer generalization evaluation in Plan 4.4.
 3. **Outer Test Set Lock Enforcement:**  
    The held-out outer test set ($N=1,131$) remained completely untouched throughout this entire analysis. It will be opened for the first time only in Plan 4.4 after hyperparameter selection is finalized.""")
 

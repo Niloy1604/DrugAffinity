@@ -68,16 +68,27 @@ def train_and_evaluate_fold(
     y_val: np.ndarray,
     w_val: np.ndarray,
     struct_val: np.ndarray,
+    scaffold_train: Optional[np.ndarray] = None,
     use_sample_weights: bool = True,
 ) -> Dict[str, Any]:
     """
     Fit a model on training fold data and evaluate on both train and val folds.
     """
-    t0 = time.time()
+    import inspect
+
+    fit_kwargs = {}
     if use_sample_weights:
-        model.fit(X_train, y_train, sample_weight=w_train)
-    else:
-        model.fit(X_train, y_train)
+        fit_kwargs["sample_weight"] = w_train
+
+    sig = inspect.signature(model.fit)
+    if "scaffolds" in sig.parameters or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()):
+        if scaffold_train is not None:
+            fit_kwargs["scaffolds"] = scaffold_train
+        if struct_train is not None:
+            fit_kwargs["structure_hashes"] = struct_train
+
+    t0 = time.time()
+    model.fit(X_train, y_train, **fit_kwargs)
     fit_time = time.time() - t0
 
     # Predictions
@@ -100,12 +111,17 @@ def train_and_evaluate_fold(
         structure_hashes=struct_train,
     )
 
-    return {
+    res = {
         "fit_time_seconds": float(fit_time),
         "pred_time_seconds": float(pred_time),
         "val_metrics": val_metrics.to_dict(),
         "train_metrics": train_metrics.to_dict(),
     }
+    if hasattr(model, "best_alpha_"):
+        res["selected_alpha"] = float(model.best_alpha_)
+    if hasattr(model, "cv_results_"):
+        res["inner_cv_results"] = model.cv_results_
+    return res
 
 
 def run_inner_cv(
@@ -152,6 +168,7 @@ def run_inner_cv(
             y_val=dataset.y[val_idx],
             w_val=dataset.weights[val_idx],
             struct_val=dataset.structure_hashes[val_idx],
+            scaffold_train=dataset.scaffolds[train_idx] if hasattr(dataset, "scaffolds") else None,
             use_sample_weights=use_sample_weights,
         )
 
@@ -173,7 +190,7 @@ def run_inner_cv(
     mean_train = {k: float(np.mean(vals)) for k, vals in train_metric_lists.items()}
     std_train = {k: float(np.std(vals, ddof=1)) if len(vals) > 1 else 0.0 for k, vals in train_metric_lists.items()}
 
-    return {
+    res_dict: Dict[str, Any] = {
         "model_name": model_name,
         "n_folds": len(folds_info),
         "mean_fit_time_seconds": float(np.mean(fit_times)),
@@ -185,6 +202,9 @@ def run_inner_cv(
         "overfitting_gap_rmse_w": float(mean_val["rmse_w"] - mean_train["rmse_w"]),
         "folds": fold_results,
     }
+    if any("selected_alpha" in f for f in fold_results):
+        res_dict["selected_alphas_by_fold"] = [f["selected_alpha"] for f in fold_results if "selected_alpha" in f]
+    return res_dict
 
 
 def run_model_hierarchy_benchmark(
@@ -246,23 +266,50 @@ def run_zinc_sensitivity_benchmark(
 ) -> Dict[str, Any]:
     """
     Evaluate inner CV performance on the Zinc dication sensitivity dataset.
-    Zinc dication (index 5563) is added strictly to the training partition.
-    Validation sets are identical to the primary dataset.
+    Zinc dication (CHEMBL1200679, structure hash 3ca5ae58e1d62b3b92768768dbbc0e0db68f214c1b63441804429208f034662b)
+    is added strictly to the training partition of each fold.
+    Validation sets correspond to the exact primary dataset validation structures.
     """
+    primary_ds = load_primary_ml_dataset()
     zinc_ds = load_sensitivity_dataset_with_zinc()
     split_data = load_inner_cv_folds(split_indices_path)
 
-    # In the zinc dataset, index 5563 is the zinc dication record.
-    # We add 5563 to the training indices of all 5 folds.
-    zinc_idx = 5563
+    # Locate zinc record dynamically by verified ChEMBL ID
+    zinc_mask = zinc_ds.records_df["molecule_chembl_id"] == "CHEMBL1200679"
+    if zinc_mask.sum() != 1:
+        raise ValueError(f"Expected exactly 1 zinc record for CHEMBL1200679, found {zinc_mask.sum()}")
+    zinc_idx = int(zinc_ds.records_df[zinc_mask].index[0])
+    zinc_chembl_id = str(zinc_ds.records_df.iloc[zinc_idx]["molecule_chembl_id"])
+    zinc_hash = str(zinc_ds.structure_hashes[zinc_idx])
+
+    expected_hash = "3ca5ae58e1d62b3b92768768dbbc0e0db68f214c1b63441804429208f034662b"
+    if zinc_hash != expected_hash:
+        raise ValueError(f"Zinc structure hash mismatch: got {zinc_hash}, expected {expected_hash}")
+
+    # Map primary dataset indices to zinc_ds indices.
+    # Zinc was inserted at index zinc_idx (4063), so indices >= zinc_idx are shifted by +1.
     zinc_folds = []
     for fld in split_data["inner_cv_folds"]:
-        f_copy = {
+        mapped_train = [i if i < zinc_idx else i + 1 for i in fld["train_indices"]]
+        mapped_val = [i if i < zinc_idx else i + 1 for i in fld["val_indices"]]
+
+        # Verification: ensure all mapped indices have identical structure hashes
+        for orig, mapped in zip(fld["train_indices"], mapped_train):
+            if primary_ds.structure_hashes[orig] != zinc_ds.structure_hashes[mapped]:
+                raise RuntimeError(f"Index mapping structure mismatch in train: {orig} -> {mapped}")
+        for orig, mapped in zip(fld["val_indices"], mapped_val):
+            if primary_ds.structure_hashes[orig] != zinc_ds.structure_hashes[mapped]:
+                raise RuntimeError(f"Index mapping structure mismatch in val: {orig} -> {mapped}")
+
+        # Verification: zinc must NEVER be in validation
+        if zinc_idx in mapped_val:
+            raise RuntimeError(f"Zinc record {zinc_idx} leaked into validation fold {fld['fold']}!")
+
+        zinc_folds.append({
             "fold": fld["fold"],
-            "train_indices": list(fld["train_indices"]) + [zinc_idx],
-            "val_indices": list(fld["val_indices"]),
-        }
-        zinc_folds.append(f_copy)
+            "train_indices": mapped_train + [zinc_idx],
+            "val_indices": mapped_val,
+        })
 
     res = run_inner_cv(
         model_factory_or_name=model_name,
@@ -274,6 +321,9 @@ def run_zinc_sensitivity_benchmark(
     return {
         "sensitivity_type": "zinc_dication_inclusion",
         "dataset_name": "zinc_dication_sensitivity",
+        "zinc_chembl_id": zinc_chembl_id,
+        "zinc_structure_hash": zinc_hash,
+        "zinc_dataset_index": zinc_idx,
         "n_samples": zinc_ds.n_samples,
         "weight_sum": zinc_ds.weight_sum,
         "benchmark": res,
@@ -303,8 +353,8 @@ def run_consensus_sensitivity_benchmark(
         tr_hashes = set(primary_ds.structure_hashes[fld["train_indices"]])
         va_hashes = set(primary_ds.structure_hashes[fld["val_indices"]])
 
-        tr_cons_idx = [hash_to_cons_idx[h] for h in tr_hashes if h in hash_to_cons_idx]
-        va_cons_idx = [hash_to_cons_idx[h] for h in va_hashes if h in hash_to_cons_idx]
+        tr_cons_idx = sorted(hash_to_cons_idx[h] for h in tr_hashes if h in hash_to_cons_idx)
+        va_cons_idx = sorted(hash_to_cons_idx[h] for h in va_hashes if h in hash_to_cons_idx)
 
         cons_folds.append({
             "fold": fld["fold"],

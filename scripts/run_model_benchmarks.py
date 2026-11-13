@@ -144,7 +144,7 @@ def main():
 
             for cond_name, bmk in [
                 ("Primary (Structure-Weighted)", rf_primary),
-                ("Zinc Sensitivity (+CHEMBL1201219)", rf_zinc),
+                ("Zinc Sensitivity (+CHEMBL1200679)", rf_zinc),
                 ("Consensus Averaged Sensitivity", rf_cons),
             ]:
                 mv = bmk["mean_val_metrics"]
