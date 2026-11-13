@@ -1,0 +1,228 @@
+{
+  "applicability_domain": {
+    "boundaries": {
+      "BORDERLINE": "0.3617 < D(q) <= 0.7097",
+      "IN_DOMAIN": "D(q) <= 0.3617",
+      "OUT_OF_DOMAIN": "D(q) > 0.7097"
+    },
+    "calibration_population": "4423 unique training structures (self-similarity excluded)",
+    "d90_threshold": 0.36170212765957444,
+    "d99_threshold": 0.7097277676950989,
+    "ensemble_disagreement_indicator": {
+      "formula": "sigma_trees(x) = sqrt(1/(T-1) * sum_{t=1}^T (f_t(x) - f_bar(x))^2)",
+      "interpretation": "Empirical ensemble disagreement indicator; NOT calibrated predictive uncertainty or prediction confidence",
+      "metric": "Sample standard deviation across individual tree predictions"
+    },
+    "formula": "D(q) = 1 - max_{i in Train} Tanimoto(q, x_i)",
+    "metric": "nearest_neighbor_tanimoto_complement",
+    "percentile_calculation_method": "numpy.percentile with method=linear on 4423 training nearest-neighbor distances",
+    "zero_distance_clarification": "D(q)=0.0 indicates an exact match in the 2048-bit Morgan fingerprint representation (bit vector identity), which occurs for regioisomeric attachments or homologous alkyl chains with identical radius-2 path environments, not necessarily chemical graph identity."
+  },
+  "artifact_checksums": {
+    "data/fingerprints/egfr/EGFR_compounds_fingerprints.csv": "7e012c0cb5938ffc6a5d589892399e11134e0dc0e0cd4ef302912380eadbc702",
+    "data/fingerprints/egfr/EGFR_compounds_record_map.csv": "3c15e1e4634273ecc016f97ff81047a4f69704eadf5b52cf194ba51b82e8d402",
+    "data/ml/egfr/dataset_metadata.json": "9b251908a5eec31e6ca400cca2a5fe6aa7401bd7697cd146cbb3b6fa39fe2498",
+    "data/ml/egfr/model_benchmarks_cv.json": "01b6ffa1e55bd7f5a2751dfbcc861b9475ee9fe2e1ffb6489abdd299cf38b505",
+    "data/ml/egfr/random_split_indices.json": "b8a4ba725159f78af35c8f563876fb5df71d9cc782126a53daf554eea069cc37",
+    "data/ml/egfr/scaffold_split_indices.json": "5fc7e2ba8bf10a01e1ba78058f12b393f88d9b7c165721d20c1aa0736e73d10e",
+    "data/processed/egfr/EGFR_compounds_standardized.csv": "e90468a7f56d3ad31b94dc0b3fc95cd5351766ff65449682949651915df01792",
+    "data/processed/egfr/EGFR_preprocessing_report.json": "1bbf1fd31f521f85ab7516ef8af5d4cad18de67b0fad8291e2aa36cb01c5c364",
+    "data/raw/egfr/EGFR_compounds.csv": "58205d3f80e2a3157a00ff4cfcca3a8a05e7d0e662c99e701497deb486b34016"
+  },
+  "bootstrap_evaluation_specification": {
+    "confidence_level": 0.95,
+    "degeneracy_handling": "Flag UNAVAILABLE if valid proportion falls below 0.95",
+    "metrics_with_ci": [
+      "mae_w",
+      "rmse_w",
+      "r2_w",
+      "spearman_rho_s"
+    ],
+    "minimum_valid_proportion": 0.95,
+    "n_replicates": 1000,
+    "resampling_unit": "intact Bemis-Murcko scaffold clusters"
+  },
+  "evaluation_critical_paths": [
+    ".gsd/PLAN-4.4.md",
+    "backend/ml/",
+    "backend/cheminformatics/",
+    "backend/preprocessing/",
+    "backend/datasets/",
+    "backend/core/",
+    "tests/",
+    "scripts/",
+    "requirements.txt",
+    "pytest.ini",
+    "VERSION"
+  ],
+  "fingerprint_configuration": {
+    "algorithm": "Morgan",
+    "generator": "rdFingerprintGenerator.GetMorganGenerator",
+    "include_chirality": true,
+    "n_bits": 2048,
+    "radius": 2,
+    "use_bond_types": true
+  },
+  "generated_at_utc": "2026-11-13T19:39:39.405922+00:00",
+  "manifest_purpose": "Pre-Test Freeze Manifest for Held-Out Scaffold Generalization Evaluation (Plan 4.4)",
+  "manifest_version": "1.3.4",
+  "model_specification": {
+    "architecture_role": "Selected Lead Architecture (Plan 4.3 frozen model selection)",
+    "hyperparameters": {
+      "bootstrap": true,
+      "criterion": "squared_error",
+      "max_depth": null,
+      "max_features": 1.0,
+      "min_samples_leaf": 1,
+      "min_samples_split": 2,
+      "n_estimators": 100,
+      "n_jobs": 1,
+      "random_state": 42
+    },
+    "model_class": "sklearn.ensemble.RandomForestRegressor",
+    "model_name": "random_forest",
+    "random_state": 42,
+    "sample_weighting_enabled": true
+  },
+  "operational_potency_tiers": {
+    "high": {
+      "ic50_range": "<= 10 nM",
+      "interval": "[8.0, inf)",
+      "pic50_range": ">= 8.0"
+    },
+    "intermediate": {
+      "ic50_range": "10 nM < IC50 <= 1000 nM",
+      "interval": "[6.0, 8.0)",
+      "pic50_range": "[6.0, 8.0)"
+    },
+    "weak": {
+      "ic50_range": "> 1000 nM",
+      "interval": "(-inf, 6.0)",
+      "pic50_range": "< 6.0"
+    }
+  },
+  "scaffold_split_specification": {
+    "acyclic_handling_policy": "Sulforaphane (CHEMBL3136270, empty Bemis-Murcko scaffold, global record index 4814, structure index 4780) is allocated deterministically to the outer training partition. In nested 5-fold cross-validation, it is included in the training fit subset of all 5 inner CV folds and strictly excluded from all inner validation folds (acyclic_in_val=false across folds 1-5). It is completely excluded from the outer test partition.",
+    "outer_partition_rule": "80% train / 20% test target split over intact scaffolds",
+    "random_state": 42,
+    "split_strategy": "Bemis-Murcko scaffold group partition",
+    "test_partition_metadata_only": {
+      "n_acyclic_compounds": 0,
+      "n_non_empty_scaffolds": 238,
+      "n_records": 1131,
+      "n_unique_structures": 1105,
+      "test_labels_accessed": false,
+      "test_predictions_generated": false,
+      "total_structure_weight": 1105.0
+    },
+    "total_dataset_scaffolds": {
+      "reconciliation_note": "1914 non-empty cyclic scaffolds + 1 acyclic structure (Sulforaphane, CHEMBL3136270, empty Murcko scaffold) = 1915 total scaffold keys in primary dataset.",
+      "total_acyclic_compounds": 1,
+      "total_non_empty_scaffolds": 1914,
+      "total_unique_scaffold_keys": 1915
+    },
+    "training_partition": {
+      "duplicate_weighting_policy": "w=1.0 for singletons, w=0.5 for assay duplicates",
+      "n_acyclic_compounds": 1,
+      "n_non_empty_scaffolds": 1676,
+      "n_records": 4432,
+      "n_unique_structures": 4423,
+      "scaffold_semantic_note": "n_non_empty_scaffolds (1676) corresponds exactly to total_validated_scaffolds in dataset_metadata.json cross_validation section, representing the 1676 cyclic scaffolds in the outer training partition evaluated across the 5 inner CV validation folds (335+336+335+335+335).",
+      "total_structure_weight": 4423.0
+    },
+    "zero_scaffold_leakage_guarantee": true,
+    "zero_structure_leakage_guarantee": true
+  },
+  "software_environment": {
+    "complete_environment": {
+      "Pygments": "2.21.0",
+      "annotated-doc": "0.0.6",
+      "annotated-types": "0.8.0",
+      "anyio": "4.16.0",
+      "asttokens": "3.0.2",
+      "certifi": "2026.10.23",
+      "click": "8.5.1",
+      "cloudpickle": "3.1.2",
+      "colorama": "0.4.6",
+      "comm": "0.2.3",
+      "contourpy": "1.4.0",
+      "cycler": "0.12.1",
+      "debugpy": "1.8.22",
+      "executing": "2.3.0",
+      "fastapi": "0.162.4",
+      "fonttools": "4.68.0",
+      "h11": "0.16.0",
+      "httpcore": "1.0.9",
+      "httpx": "0.28.1",
+      "idna": "3.20",
+      "iniconfig": "2.3.1",
+      "ipykernel": "7.4.0",
+      "ipython": "9.18.1",
+      "ipython_pygments_lexers": "1.1.1",
+      "jedi": "0.20.1",
+      "joblib": "1.6.0",
+      "jupyter_client": "8.10.0",
+      "jupyter_core": "5.9.1",
+      "kiwisolver": "1.5.1",
+      "matplotlib": "3.11.2",
+      "matplotlib-inline": "0.2.2",
+      "narwhals": "2.28.0",
+      "nest-asyncio2": "1.7.4",
+      "numpy": "2.5.4",
+      "opencv-python": "5.0.0.93",
+      "opentelemetry-api": "1.45.2",
+      "packaging": "26.3",
+      "pandas": "3.1.1",
+      "parso": "0.8.7",
+      "pillow": "13.0.0",
+      "pip": "25.2",
+      "platformdirs": "4.14.5",
+      "plotly": "7.1.0",
+      "pluggy": "1.7.0",
+      "prompt_toolkit": "3.0.53",
+      "psutil": "7.2.2",
+      "pure_eval": "0.2.4",
+      "pydantic": "2.14.3",
+      "pydantic-settings": "2.16.2",
+      "pydantic_core": "2.50.4",
+      "pyparsing": "3.3.3",
+      "pytest": "9.2.0",
+      "python-dateutil": "4.0.0",
+      "python-dotenv": "1.2.4",
+      "pyzmq": "27.3.0",
+      "rdkit": "2026.9.2",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.18.1",
+      "stack-data": "0.6.3",
+      "starlette": "1.10.0",
+      "threadpoolctl": "3.8.0",
+      "tornado": "6.6.1",
+      "traitlets": "5.16.1",
+      "typing-inspection": "0.4.5",
+      "typing_extensions": "4.16.0",
+      "tzdata": "2026.6",
+      "uvicorn": "0.54.0",
+      "wcwidth": "0.9.4",
+      "wheel": "0.48.0"
+    },
+    "core_packages": {
+      "fastapi": "0.162.4",
+      "httpx": "0.28.1",
+      "joblib": "1.6.0",
+      "numpy": "2.5.4",
+      "pandas": "3.1.1",
+      "pydantic": "2.14.3",
+      "pydantic-settings": "2.16.2",
+      "pytest": "9.2.0",
+      "rdkit": "2026.9.2",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.18.1",
+      "starlette": "1.10.0"
+    },
+    "python_version": "3.13.7"
+  },
+  "source_code_commit": "cbe0a4e93c308bcc02e03d9132d8ab4458ee5823",
+  "target": "egfr",
+  "target_chembl": "CHEMBL203",
+  "target_uniprot": "P00533"
+}
