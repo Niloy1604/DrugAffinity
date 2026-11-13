@@ -1,0 +1,394 @@
+"""
+DrugAffinity Sub-Plan 4.4.3: Deterministic Final Model Training Runner.
+
+Executes under Python isolated mode (-I -S).
+Enforces:
+1. Python interpreter startup flags and exact sys.path allowlist.
+2. Commit identity and byte-safe Git blob object ID verification.
+3. Independent two-pass dataset reconstruction from disk.
+4. Raw buffer hashing of X_train_uint8, X_train_rf, y_train, and w_train.
+5. Dual Random Forest fits (100 estimators, max_features=1.0, random_state=42, n_jobs=1).
+6. Bit-for-bit Cython tree structure comparison across all 100 estimators.
+7. Canonical model serialization to models/final_rf_model.joblib.
+8. Reload verification and training-slice prediction parity.
+9. Writing of comprehensive model metadata sidecar models/final_rf_model.meta.json.
+10. Strictly zero outer-test data loading, decoding, or prediction.
+"""
+
+import sys
+
+# ---------------------------------------------------------------------------
+# 1. Startup Isolation & Strict sys.path Allowlist Gate
+# ---------------------------------------------------------------------------
+if sys.flags.isolated != 1:
+    raise RuntimeError("CRITICAL ABORT: Interpreter must be launched with -I (isolated mode).")
+if sys.flags.no_site != 1:
+    raise RuntimeError("CRITICAL ABORT: Interpreter must be launched with -S (no site).")
+if not sys.flags.safe_path:
+    raise RuntimeError("CRITICAL ABORT: Interpreter must enforce safe_path.")
+if "site" in sys.modules:
+    raise RuntimeError("CRITICAL ABORT: 'site' module was loaded during startup.")
+
+from pathlib import Path
+
+WORKSPACE_ROOT = Path(r"D:\DrugAffinity").resolve()
+VENV_SITE_PACKAGES = (WORKSPACE_ROOT / ".venv" / "Lib" / "site-packages").resolve()
+STDLIB_BASE = Path(sys.base_prefix).resolve()
+STDLIB_LIB = (STDLIB_BASE / "Lib").resolve()
+STDLIB_DLLS = (STDLIB_BASE / "DLLs").resolve()
+
+APPROVED_CANONICAL_PATHS = [
+    str(WORKSPACE_ROOT),
+    str(VENV_SITE_PACKAGES),
+    str(STDLIB_LIB),
+    str(STDLIB_DLLS),
+]
+
+sys.path = list(APPROVED_CANONICAL_PATHS)
+
+for p in sys.path:
+    resolved = str(Path(p).resolve())
+    if resolved not in APPROVED_CANONICAL_PATHS:
+        raise RuntimeError(f"CRITICAL ABORT: Unapproved path in sys.path: {resolved}")
+
+# ---------------------------------------------------------------------------
+# 2. Imports after Verified Path Configuration
+# ---------------------------------------------------------------------------
+import argparse
+import base64
+import csv
+from datetime import datetime, timezone
+import hashlib
+import json
+import subprocess
+import joblib
+import numpy as np
+import pandas as pd
+from rdkit import DataStructs
+from sklearn.ensemble import RandomForestRegressor
+
+H_CODE = "cbe0a4e93c308bcc02e03d9132d8ab4458ee5823"
+H_APPROVAL = "951fa255929bed4b7571c519c582076a55fbf725"
+
+FROZEN_RF_18_PARAMS = {
+    "bootstrap": True,
+    "ccp_alpha": 0.0,
+    "criterion": "squared_error",
+    "max_depth": None,
+    "max_features": 1.0,
+    "max_leaf_nodes": None,
+    "max_samples": None,
+    "min_impurity_decrease": 0.0,
+    "min_samples_leaf": 1,
+    "min_samples_split": 2,
+    "min_weight_fraction_leaf": 0.0,
+    "monotonic_cst": None,
+    "n_estimators": 100,
+    "n_jobs": 1,
+    "oob_score": False,
+    "random_state": 42,
+    "verbose": 0,
+    "warm_start": False,
+}
+
+
+def get_git_output(cmd_args: list[str]) -> str:
+    res = subprocess.run(["git"] + cmd_args, cwd=WORKSPACE_ROOT, capture_output=True, text=True, check=True)
+    return res.stdout.strip()
+
+
+def load_training_data_from_disk(pass_num: int):
+    print(f"\n[PASS {pass_num}] Independent Data Reconstruction from Disk...")
+    from backend.ml.dataset import EXCLUDED_STRUCTURE_HASHES
+    std_csv = WORKSPACE_ROOT / "data" / "processed" / "egfr" / "EGFR_compounds_standardized.csv"
+    fp_csv = WORKSPACE_ROOT / "data" / "fingerprints" / "egfr" / "EGFR_compounds_fingerprints.csv"
+    split_json = WORKSPACE_ROOT / "data" / "ml" / "egfr" / "scaffold_split_indices.json"
+
+    split_data = json.loads(split_json.read_text(encoding="utf-8"))
+    train_indices = split_data["train_indices"]
+    test_indices = split_data["test_indices"]
+    
+    assert len(train_indices) == 4432
+    assert len(test_indices) == 1131
+    assert len(set(train_indices).intersection(set(test_indices))) == 0
+
+    # Stage 1: Line Index Mapping (Structure Hash only)
+    df_hashes = pd.read_csv(std_csv, usecols=["structure_hash"])
+    total_raw_records = len(df_hashes)
+    assert total_raw_records == 5568
+
+    primary_mask = ~df_hashes["structure_hash"].isin(EXCLUDED_STRUCTURE_HASHES)
+    primary_indices = df_hashes[primary_mask].index.to_numpy()
+    assert len(primary_indices) == 5563
+
+    train_physical_rows = set(primary_indices[train_indices])
+    assert len(train_physical_rows) == 4432
+
+    skip_lines = [i + 1 for i in range(total_raw_records) if i not in train_physical_rows]
+    assert len(skip_lines) == 1136  # 1131 test lines + 5 excluded non-primary lines
+
+    # Stage 2: C-engine selective parse (Skips all 1,131 test lines and 5 excluded lines)
+    df_train = pd.read_csv(
+        std_csv,
+        skiprows=skip_lines,
+        usecols=["structure_hash", "calculated_pIC50"],
+        dtype={"structure_hash": "string", "calculated_pIC50": np.float64},
+        engine="c"
+    )
+    assert len(df_train) == 4432
+    assert df_train["calculated_pIC50"].dtype == np.float64
+    y_train = np.ascontiguousarray(df_train["calculated_pIC50"].to_numpy(dtype=np.float64))
+
+    train_hashes = df_train["structure_hash"].tolist()
+    unique_hashes = set(train_hashes)
+    assert len(unique_hashes) == 4423
+
+    # Calculate duplicate sample weights: w_i = 1 / m_s
+    multiplicities = {}
+    for sh in train_hashes:
+        multiplicities[sh] = multiplicities.get(sh, 0) + 1
+    
+    w_train = np.empty(len(train_hashes), dtype=np.float64)
+    for idx, sh in enumerate(train_hashes):
+        w_train[idx] = 1.0 / float(multiplicities[sh])
+    w_train = np.ascontiguousarray(w_train)
+    assert np.isclose(w_train.sum(), 4423.0)
+
+    # Decode unique training fingerprints (256 bytes -> 2048 bits little-endian)
+    fp_lookup = {}
+    seen_fp_hashes = set()
+    with open(fp_csv, "r", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            sh = row["structure_hash"]
+            assert sh not in seen_fp_hashes, f"Duplicate hash in FP CSV: {sh}"
+            seen_fp_hashes.add(sh)
+
+            if sh in unique_hashes:
+                raw_bytes = base64.b64decode(row["fp_bytes_b64"], validate=True)
+                assert len(raw_bytes) == 256
+                raw_u8 = np.frombuffer(raw_bytes, dtype=np.uint8)
+                unpacked_bits = np.unpackbits(raw_u8, bitorder="little")
+                assert len(unpacked_bits) == 2048
+                assert np.isin(unpacked_bits, [0, 1]).all()
+                fp_lookup[sh] = unpacked_bits
+
+    assert len(fp_lookup) == 4423
+
+    # Assemble X_train_uint8 in exact training record order
+    X_train_u8 = np.empty((4432, 2048), dtype=np.uint8, order="C")
+    for idx, sh in enumerate(train_hashes):
+        X_train_u8[idx, :] = fp_lookup[sh]
+
+    # Convert to C-contiguous float32 for Scikit-Learn tree builder
+    X_train_rf = np.ascontiguousarray(X_train_u8.astype(np.float32, order="C"))
+
+    # Compute raw memory buffer hashes
+    h_x_u8 = hashlib.sha256(X_train_u8.tobytes()).hexdigest()
+    h_x_rf = hashlib.sha256(X_train_rf.tobytes()).hexdigest()
+    h_y = hashlib.sha256(y_train.tobytes()).hexdigest()
+    h_w = hashlib.sha256(w_train.tobytes()).hexdigest()
+
+    # Compute approved training record UID checksum from canonical record map
+    rec_map_csv = WORKSPACE_ROOT / "data" / "fingerprints" / "egfr" / "EGFR_compounds_record_map.csv"
+    rec_map_df = pd.read_csv(rec_map_csv)
+    primary_rec = rec_map_df[~rec_map_df["standardized_structure_hash"].isin(EXCLUDED_STRUCTURE_HASHES)].copy().reset_index(drop=True)
+    assert len(primary_rec) == 5563
+    train_uids = primary_rec.iloc[train_indices]["record_uid"].tolist()
+    assert len(train_uids) == 4432
+    h_uid = hashlib.sha256("\n".join(train_uids).encode("utf-8")).hexdigest()
+    assert h_uid == "f6019ff53960bc55058ed3a81e18edecb33b7c584a76e566c2807440d28401a6", f"UID checksum mismatch: {h_uid}"
+
+    # Separate structure-hash checksum (distinct from record UID checksum)
+    h_sh = hashlib.sha256("\n".join(train_hashes).encode("utf-8")).hexdigest()
+
+    print(f"[PASS {pass_num}] X_train_uint8 SHA-256 : {h_x_u8} ({X_train_u8.nbytes} bytes)")
+    print(f"[PASS {pass_num}] X_train_rf    SHA-256 : {h_x_rf} ({X_train_rf.nbytes} bytes)")
+    print(f"[PASS {pass_num}] y_train       SHA-256 : {h_y} ({y_train.nbytes} bytes)")
+    print(f"[PASS {pass_num}] w_train       SHA-256 : {h_w} ({w_train.nbytes} bytes)")
+    print(f"[PASS {pass_num}] Record UID   SHA-256 : {h_uid} (matches approved baseline)")
+    print(f"[PASS {pass_num}] Struct Hash  SHA-256 : {h_sh} (distinct structure-hash checksum)")
+
+    return {
+        "X_u8": X_train_u8,
+        "X_rf": X_train_rf,
+        "y": y_train,
+        "w": w_train,
+        "hashes": train_hashes,
+        "h_x_u8": h_x_u8,
+        "h_x_rf": h_x_rf,
+        "h_y": h_y,
+        "h_w": h_w,
+        "h_uid": h_uid,
+        "h_sh": h_sh,
+    }
+
+
+def execute_final_training(expected_commit: str):
+    print("=" * 70)
+    print(" DrugAffinity Sub-Plan 4.4.3: Final Model Training Execution")
+    print("=" * 70)
+
+    # 1. Commit and Blob Pre-check
+    actual_head = get_git_output(["rev-parse", "HEAD"])
+    assert actual_head == expected_commit, f"HEAD ({actual_head}) != expected ({expected_commit})"
+    
+    runner_blob = get_git_output(["hash-object", "--no-filters", "runners/train_final_model.py"])
+    expected_runner_blob = get_git_output(["rev-parse", f"{actual_head}:runners/train_final_model.py"])
+    assert runner_blob == expected_runner_blob, "Self-blob verification failed"
+
+    # 2. Independent Two-Pass Loading
+    load1 = load_training_data_from_disk(pass_num=1)
+    load2 = load_training_data_from_disk(pass_num=2)
+
+    print("\nVerifying bit-for-bit identity across independent disk loads...")
+    assert load1["h_x_u8"] == load2["h_x_u8"], "X_uint8 buffer hash mismatch between loads"
+    assert load1["h_x_rf"] == load2["h_x_rf"], "X_rf buffer hash mismatch between loads"
+    assert load1["h_y"] == load2["h_y"], "y buffer hash mismatch between loads"
+    assert load1["h_w"] == load2["h_w"], "w buffer hash mismatch between loads"
+    assert load1["h_uid"] == load2["h_uid"], "Record UID checksum mismatch between loads"
+    assert load1["h_sh"] == load2["h_sh"], "Structure hash checksum mismatch between loads"
+    assert np.array_equal(load1["X_u8"], load2["X_u8"]), "X_uint8 array contents not equal"
+    assert np.array_equal(load1["X_rf"], load2["X_rf"]), "X_rf array contents not equal"
+    assert np.array_equal(load1["y"], load2["y"]), "y array contents not equal"
+    assert np.array_equal(load1["w"], load2["w"]), "w array contents not equal"
+    print("[PASS] Independent disk reload verified bit-for-bit identical.")
+
+    # 3. Model Fitting — Run 1 (Canonical Model)
+    print("\nFitting Canonical Model (Run 1)...")
+    rf1 = RandomForestRegressor(**FROZEN_RF_18_PARAMS)
+    assert rf1.get_params(deep=False) == FROZEN_RF_18_PARAMS
+    rf1.fit(load1["X_rf"], load1["y"], sample_weight=load1["w"])
+    print("[PASS] Run 1 fit complete (100 trees).")
+
+    # 4. Model Fitting — Run 2 (Determinism Verification)
+    print("\nFitting Verification Model (Run 2)...")
+    rf2 = RandomForestRegressor(**FROZEN_RF_18_PARAMS)
+    rf2.fit(load2["X_rf"], load2["y"], sample_weight=load2["w"])
+    print("[PASS] Run 2 fit complete (100 trees).")
+
+    # 5. Deep Cython Tree Attribute Comparison across all 100 Estimators
+    print("\nComparing all 100 Cython tree structures bit-for-bit between Run 1 and Run 2...")
+    for k in range(100):
+        t1 = rf1.estimators_[k].tree_
+        t2 = rf2.estimators_[k].tree_
+
+        assert np.array_equal(t1.children_left, t2.children_left), f"Tree {k} children_left mismatch"
+        assert np.array_equal(t1.children_right, t2.children_right), f"Tree {k} children_right mismatch"
+        assert np.array_equal(t1.feature, t2.feature), f"Tree {k} feature mismatch"
+        assert np.array_equal(t1.threshold, t2.threshold), f"Tree {k} threshold mismatch"
+        assert np.array_equal(t1.value, t2.value), f"Tree {k} value mismatch"
+        assert np.array_equal(t1.n_node_samples, t2.n_node_samples), f"Tree {k} n_node_samples mismatch"
+        assert np.array_equal(t1.weighted_n_node_samples, t2.weighted_n_node_samples), f"Tree {k} weighted_n_node_samples mismatch"
+        assert np.array_equal(t1.impurity, t2.impurity), f"Tree {k} impurity mismatch"
+    print("[PASS] All 100 trees are bit-for-bit identical between independent fits.")
+
+    # 6. Model Serialization
+    models_dir = WORKSPACE_ROOT / "models"
+    models_dir.mkdir(parents=True, exist_ok=True)
+    model_artifact_path = models_dir / "final_rf_model.joblib"
+    
+    print(f"\nSerializing canonical model to {model_artifact_path}...")
+    joblib.dump(rf1, model_artifact_path, compress=3)
+    artifact_bytes = model_artifact_path.read_bytes()
+    artifact_sha256 = hashlib.sha256(artifact_bytes).hexdigest()
+    print(f"[PASS] Model serialized successfully. File size: {len(artifact_bytes)} bytes")
+    print(f"[PASS] Model Artifact SHA-256: {artifact_sha256}")
+
+    # 7. Reload Verification
+    print("\nReloading model artifact for reload parity check...")
+    rf_reloaded = joblib.load(model_artifact_path)
+    assert rf_reloaded.get_params(deep=False) == FROZEN_RF_18_PARAMS
+    for k in range(100):
+        t_orig = rf1.estimators_[k].tree_
+        t_reloaded = rf_reloaded.estimators_[k].tree_
+        assert np.array_equal(t_orig.children_left, t_reloaded.children_left)
+        assert np.array_equal(t_orig.children_right, t_reloaded.children_right)
+        assert np.array_equal(t_orig.feature, t_reloaded.feature)
+        assert np.array_equal(t_orig.threshold, t_reloaded.threshold)
+        assert np.array_equal(t_orig.value, t_reloaded.value)
+
+    # Training-only prediction probe (20 samples)
+    probe_orig = rf1.predict(load1["X_rf"][:20])
+    probe_reloaded = rf_reloaded.predict(load1["X_rf"][:20])
+    assert np.array_equal(probe_orig, probe_reloaded), "Prediction mismatch between original and reloaded model"
+    print("[PASS] Reload parity verified bit-for-bit on training prediction probes.")
+
+    # 8. Model Metadata Sidecar Generation
+    meta_path = models_dir / "final_rf_model.meta.json"
+    metadata = {
+        "manifest_version": "1.0",
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "model_name": "RandomForestRegressor",
+        "model_artifact": "models/final_rf_model.joblib",
+        "model_artifact_sha256": artifact_sha256,
+        "model_artifact_size_bytes": len(artifact_bytes),
+        "target": "EGFR",
+        "chembl_target_id": "CHEMBL203",
+        "uniprot_id": "P00533",
+        "hyperparameters": FROZEN_RF_18_PARAMS,
+        "training_counts": {
+            "n_training_records": 4432,
+            "n_unique_structures": 4423,
+            "n_singleton_structures": 4414,
+            "n_duplicate_structures": 9,
+            "total_sample_weight": 4423.0
+        },
+        "training_array_hashes": {
+            "training_records_uid_checksum": load1["h_uid"],
+            "training_structure_hashes_checksum": load1["h_sh"],
+            "X_train_uint8_sha256": load1["h_x_u8"],
+            "X_train_rf_float32_sha256": load1["h_x_rf"],
+            "y_train_float64_sha256": load1["h_y"],
+            "w_train_float64_sha256": load1["h_w"]
+        },
+        "fingerprint_configuration": {
+            "type": "Morgan",
+            "radius": 2,
+            "n_bits": 2048,
+            "bit_ordering": "little",
+            "source_column": "fp_bytes_b64"
+        },
+        "dataset_and_split_references": {
+            "standardized_csv_path": "data/processed/egfr/EGFR_compounds_standardized.csv",
+            "standardized_csv_sha256": "e90468a7f56d3ad31b94dc0b3fc95cd5351766ff65449682949651915df01792",
+            "fingerprint_csv_path": "data/fingerprints/egfr/EGFR_compounds_fingerprints.csv",
+            "fingerprint_csv_sha256": "7e012c0cb5938ffc6a5d589892399e11134e0dc0e0cd4ef302912380eadbc702",
+            "split_indices_path": "data/ml/egfr/scaffold_split_indices.json",
+            "split_indices_sha256": "5fc7e2ba8bf10a01e1ba78058f12b393f88d9b7c165721d20c1aa0736e73d10e"
+        },
+        "environment_reference": {
+            "manifest_path": "data/ml/egfr/pre_test_freeze_manifest.json",
+            "manifest_sha256": "428c827d2eba6a44c67a98272b3253e3223a9b336048ca1f3ae0a9c64db91368",
+            "python_version": sys.version.split()[0],
+            "scikit_learn_version": sklearn.__version__,
+            "numpy_version": np.__version__,
+            "pandas_version": pd.__version__,
+            "rdkit_version": "2026.9.2",
+            "scipy_version": scipy.__version__,
+            "joblib_version": joblib.__version__
+        },
+        "reproducibility": {
+            "dual_fit_verified": True,
+            "trees_compared": 100,
+            "tree_attributes_parity": True,
+            "reload_prediction_parity_verified": True
+        },
+        "outer_test_isolation_statement": (
+            "Strictly zero outer-test data, features, labels, predictions, or test-derived summaries "
+            "are contained in this artifact. Outer-test evaluation is deferred entirely to Sub-Plan 4.4.4."
+        )
+    }
+    meta_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    print(f"[PASS] Model metadata sidecar written to {meta_path}")
+
+    print("\n" + "=" * 70)
+    print(" SUB-PLAN 4.4.3 FINAL MODEL TRAINING COMPLETE AND VERIFIED (EXIT CODE 0)")
+    print("=" * 70)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Sub-Plan 4.4.3 Training Runner")
+    parser.add_argument("--expected-commit", required=True, help="Expected Git commit hash")
+    args = parser.parse_args()
+    execute_final_training(args.expected_commit)
