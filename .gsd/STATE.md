@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-13T17:15:00+05:30
+updated: 2026-11-13T19:12:00+05:30
 ---
 
 # Project State
@@ -8,29 +8,32 @@ updated: 2026-11-13T17:15:00+05:30
 
 **Milestone:** v1.0 — Python Backend & ML Pipeline
 **Phase:** Phase 4 — Machine Learning Bioactivity Pipeline & Generalization Evaluation
-**Status:** 🔄 In Progress (Plan 4.1 Completed; Awaiting User Review before Plan 4.2)
-**Plan:** Plan 4.1 Completed (Anaconda & Jupyter Integration, Environment Setup & EDA)
+**Status:** 🎯 Plan 4.1 Complete & Verified (Awaiting User Review/Authorization Before Plan 4.2)
+**Plan:** Plan 4.1 Closed (Anaconda & Jupyter Integration, Environment Setup & EDA)
 
 ## Last Action
 
-Completed and verified Plan 4.1:
-1. Environment Setup: Installed `ipykernel` in project virtual environment (`.venv`). Registered named Jupyter kernel `drugaffinity-venv` (`Python 3.13 (DrugAffinity .venv)`) in user configuration. Verified discovery via Anaconda Jupyter.
-2. Created and executed reproducible EDA notebook: `notebooks/phase4/01_eda_and_activity_distributions.ipynb`. Executed head-to-tail via `jupyter nbconvert` with 12 code cells, 0 errors, and zero deprecation warnings.
-3. Conducted comprehensive chemical and statistical audits:
-   - Verified dataset accounting: 5,568 raw/standardized records, 5,531 unique structures. Primary modeling dataset: 5,528 unique structures across 5,563 experimental records with sample weight sum = 5,528.0.
-   - Evaluated $\text{pIC}_{50}$ distribution: mean $\mu = 6.6545$, median $6.6990$, std $\sigma = 1.4010$, spanning $1.6021$ to $11.5229$.
-   - Audited 37 duplicate groups (74 records): verified 35 duplicate groups ($\Delta \text{pIC}_{50} \le 1.0$) and isolated 2 substantial discrepancies ($\Delta \text{pIC}_{50} > 1.0$) as qualitative case studies.
-   - Demonstrated structure-weighted sample weighting ($w_i = 0.5$ for duplicate pairs, $w_i = 1.0$ for singletons) aligns with the empirical CDF with $< 0.3\%$ divergence.
-   - Audited vector sparsity: 2048-bit Morgan ECFP4 fingerprints exhibit mean active bit count of 56.9 bits ($97.2\%$ sparsity).
-   - Characterized scaffold diversity: 1,914 unique Murcko scaffolds, 1,300 singletons ($67.9\%$), top 10 scaffolds hold $18.0\%$ of compounds.
-   - Audited acyclic structures: exactly 2 compounds have empty scaffolds (`""`). Monatomic inorganic zinc dication `[Zn+2]` (1 bit) is excluded from primary ML and designated for sensitivity analysis; Sulforaphane (23 bits) is retained.
-4. Scientific Artifact Integrity: All 7 Phase 2 and Phase 3 core dataset and fingerprint artifacts verified 100% bitwise intact.
-5. Regression Suite: Full 223 automated tests passed with 0 failures and 0 regressions.
+Completed, reconciled, and verified Plan 4.1:
+1. Environment Setup: Registered named Jupyter kernel `drugaffinity-venv` (`Python 3.13 (DrugAffinity .venv)`), verified discovery via Anaconda Jupyter (`jupyter.exe`).
+2. Reproducible EDA Notebook: Generated and executed `notebooks/phase4/01_eda_and_activity_distributions.ipynb` via `jupyter nbconvert` (12 code cells, 0 errors, 0 warnings).
+3. Statistical & Chemical Audits Reconciled:
+   - Primary modeling dataset: 5,528 unique structures across 5,563 experimental records with total sample weight sum = 5,528.0 ($w_i = 1.0$ for singletons, $w_i = 0.5$ for duplicate pairs).
+   - Target vector distribution ($\text{pIC}_{50}$): Mean $\mu = 6.6545$, median $6.6990$, std $\sigma = 1.4010$, spanning from $1.6021$ ($\text{IC}_{50} = 25{,}000{,}000\,\text{nM}$) to $11.5229$ ($\text{IC}_{50} = 0.003\,\text{nM}$). Skewness: $-0.0848$, excess kurtosis: $-0.5168$.
+   - Potency tier boundaries:
+     - Weak Measured Activity: $\text{pIC}_{50} < 6.0 \iff \text{IC}_{50} > 1{,}000\,\text{nM}$ (1,842 records, $33.11\%$).
+     - Intermediate Potency: $6.0 \le \text{pIC}_{50} < 8.0 \iff 10\,\text{nM} < \text{IC}_{50} \le 1{,}000\,\text{nM}$ (2,632 records, $47.31\%$).
+     - Highly Potent: $\text{pIC}_{50} \ge 8.0 \iff \text{IC}_{50} \le 10\,\text{nM}$ (1,089 records, $19.58\%$).
+     - Total records: $1{,}842 + 2{,}632 + 1{,}089 = 5{,}563$ ($100.0\%$).
+   - Duplicate variance: 35 duplicate groups ($\Delta\text{pIC}_{50} \le 1.0$) preserved with structure weights; 2 substantial discrepancies ($\Delta\text{pIC}_{50} > 1.0$) isolated. Structure-level aggregation for Spearman correlation documented as metric-level only.
+   - Bemis–Murcko scaffold diversity: 1,914 unique cyclic scaffolds across 5,529 cyclic unique structures (1,300 singletons). Top 10 scaffolds hold exactly 997 unique compounds ($18.03\%$ of cyclic structures, $18.02\%$ of all 5,531 standardized structures).
+   - Edge-case chemical classification: Monatomic `[Zn+2]` (0 carbons, 0 bonds, 1 active bit) excluded from primary training and reserved for sensitivity analysis; Sulforaphane (6 carbons, 8 bonds, 23 active bits) retained.
+4. Scientific Artifact Integrity: All 7 core Phase 2/3 artifacts verified 100% bitwise identical against canonical SHA-256 baselines.
+5. Regression Suite: Full 223 automated tests passed with 0 failures (`pytest tests/ -q`). Test directory tree byte-for-byte identical to Phase 3 commit `41510b1`.
+6. Reproducibility & Tracking: Raw dataset reproducibility documented; local raw data file status and untracked framework scaffolding explained. Latest commit: `c53ce36`.
 
 ## Next Steps
 
-1. Present Plan 4.1 completion report to user.
-2. Await user review and authorization before beginning Plan 4.2 (ML Dataset Construction, Sample Weighting & Bemis–Murcko Scaffold Splitting).
+1. Await user review and explicit authorization to begin Plan 4.2 (ML Dataset Construction, Sample Weighting & Bemis–Murcko Scaffold Splitting).
 
 ## Active Decisions
 
