@@ -22,6 +22,7 @@ from backend.ml.scaffold import (
     scaffold_train_test_split,
     grouped_random_train_test_split,
     ScaffoldGroupKFold,
+    inner_scaffold_cv_split,
 )
 
 
@@ -43,8 +44,36 @@ def main():
     print("Computing 80/20 Bemis-Murcko scaffold train/test split...")
     train_scaf_idx, test_scaf_idx = scaffold_train_test_split(dataset, test_size=0.2, random_state=42)
 
+    # 2. Nested Inner 5-Fold Cross-Validation (Strictly on Outer Training Partition)
+    print("Computing nested 5-fold ScaffoldGroupKFold cross-validation on outer training partition...")
+    inner_cv_folds = []
+    cv_folds_summary = []
+    for fold_i, (inner_trn_idx, inner_val_idx) in enumerate(
+        inner_scaffold_cv_split(dataset, train_scaf_idx, n_splits=5, random_state=42),
+        start=1
+    ):
+        inner_cv_folds.append({
+            "fold": fold_i,
+            "train_samples": int(len(inner_trn_idx)),
+            "val_samples": int(len(inner_val_idx)),
+            "train_weight_sum": float(np.sum(dataset.weights[inner_trn_idx])),
+            "val_weight_sum": float(np.sum(dataset.weights[inner_val_idx])),
+            "val_cyclic_scaffolds": int(len(set(dataset.scaffolds[inner_val_idx]) - {""})),
+            "train_indices": inner_trn_idx.tolist(),
+            "val_indices": inner_val_idx.tolist(),
+        })
+        cv_folds_summary.append({
+            "fold": fold_i,
+            "train_samples": int(len(inner_trn_idx)),
+            "val_samples": int(len(inner_val_idx)),
+            "train_weight_sum": float(np.sum(dataset.weights[inner_trn_idx])),
+            "val_weight_sum": float(np.sum(dataset.weights[inner_val_idx])),
+            "val_cyclic_scaffolds": int(len(set(dataset.scaffolds[inner_val_idx]) - {""})),
+            "acyclic_in_val": False,
+        })
+
     scaf_split_data = {
-        "split_strategy": "bemis_murcko_scaffold_split",
+        "split_strategy": "bemis_murcko_nested_scaffold_split",
         "random_state": 42,
         "test_size_target": 0.2,
         "n_total_samples": dataset.n_samples,
@@ -57,8 +86,10 @@ def main():
         "zero_scaffold_leakage": True,
         "zero_structure_leakage": True,
         "sulforaphane_in_train": bool(SULFORAPHANE_HASH in dataset.structure_hashes[train_scaf_idx]),
+        "outer_test_isolated_from_inner_cv": True,
         "train_indices": train_scaf_idx.tolist(),
         "test_indices": test_scaf_idx.tolist(),
+        "inner_cv_folds": inner_cv_folds,
     }
 
     scaf_file = out_dir / "scaffold_split_indices.json"
@@ -66,7 +97,7 @@ def main():
         json.dump(scaf_split_data, f, indent=2)
     print(f"[OK] Wrote scaffold split indices: {scaf_file}")
 
-    # 2. Outer Grouped Random Split (80/20)
+    # 3. Outer Grouped Random Split (80/20)
     print("Computing 80/20 grouped random train/test split...")
     train_rand_idx, test_rand_idx = grouped_random_train_test_split(dataset, test_size=0.2, random_state=42)
 
@@ -90,27 +121,6 @@ def main():
     with open(rand_file, "w", encoding="utf-8") as f:
         json.dump(rand_split_data, f, indent=2)
     print(f"[OK] Wrote grouped random split indices: {rand_file}")
-
-    # 3. 5-Fold Cross-Validation Verification
-    print("Verifying ScaffoldGroupKFold cross-validation partitioning...")
-    cv = ScaffoldGroupKFold(n_splits=5, shuffle=True, random_state=42)
-    cv_folds_summary = []
-    for fold_i, (train_f, val_f) in enumerate(cv.split(
-        dataset.X,
-        dataset.y,
-        groups=dataset.scaffolds,
-        sample_weight=dataset.weights,
-        structure_hashes=dataset.structure_hashes,
-    ), start=1):
-        cv_folds_summary.append({
-            "fold": fold_i,
-            "train_samples": int(len(train_f)),
-            "val_samples": int(len(val_f)),
-            "train_weight_sum": float(np.sum(dataset.weights[train_f])),
-            "val_weight_sum": float(np.sum(dataset.weights[val_f])),
-            "val_cyclic_scaffolds": int(len(np.unique([s for s in dataset.scaffolds[val_f] if s]))),
-            "acyclic_in_val": False,
-        })
 
     # 4. Dataset Metadata and Provenance Manifest
     std_csv = repo_root / "data" / "processed" / "egfr" / "EGFR_compounds_standardized.csv"
@@ -158,6 +168,11 @@ def main():
         "cross_validation": {
             "n_splits": 5,
             "splitter_class": "ScaffoldGroupKFold",
+            "evaluation_architecture": "nested_inner_cv_on_outer_training_partition",
+            "outer_train_weight_total": float(np.sum(dataset.weights[train_scaf_idx])),
+            "cyclic_val_weight_total": float(sum(f["val_weight_sum"] for f in cv_folds_summary)),
+            "total_validated_scaffolds": int(sum(f["val_cyclic_scaffolds"] for f in cv_folds_summary)),
+            "outer_test_isolated": True,
             "folds": cv_folds_summary,
         },
     }

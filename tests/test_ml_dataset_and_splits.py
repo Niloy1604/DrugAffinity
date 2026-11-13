@@ -30,7 +30,8 @@ from backend.ml.scaffold import (
     extract_bemis_murcko_scaffold,
     scaffold_train_test_split,
     grouped_random_train_test_split,
-    ScaffoldGroupKFold
+    ScaffoldGroupKFold,
+    inner_scaffold_cv_split,
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -219,64 +220,87 @@ def test_outer_scaffold_split_leakage_and_invariants(primary_dataset: MLDataset)
 
 
 # ============================================================================
-# 7. ScaffoldGroupKFold Cross-Validation
+# 7. Nested Inner ScaffoldGroupKFold Cross-Validation & Outer-Test Isolation
 # ============================================================================
 
-def test_scaffold_group_kfold(primary_dataset: MLDataset):
+def test_nested_inner_scaffold_cv_and_isolation(primary_dataset: MLDataset):
     ds = primary_dataset
-    cv = ScaffoldGroupKFold(n_splits=5, shuffle=True, random_state=42)
+    train_idx, test_idx = scaffold_train_test_split(ds, test_size=0.2, random_state=42)
+
+    test_indices_set = set(test_idx)
+    test_hashes = set(ds.structure_hashes[test_idx])
+    test_scaffolds = set(ds.scaffolds[test_idx]) - {""}
+
+    outer_train_scaffolds = set(ds.scaffolds[train_idx]) - {""}
+    assert len(outer_train_scaffolds) == 1676
 
     val_scaffolds_list = []
     val_hashes_list = []
     sulforaphane_hash = "9233d629f7b049d25379d72efe09981803c214fdc1661867920888f6c5f8103e"
 
-    splits = list(cv.split(ds.X, ds.y, groups=ds.scaffolds, sample_weight=ds.weights, structure_hashes=ds.structure_hashes))
-    assert len(splits) == 5
+    inner_splits = list(inner_scaffold_cv_split(ds, train_idx, n_splits=5, random_state=42))
+    assert len(inner_splits) == 5
 
     total_val_records = 0
     total_val_weight = 0.0
 
-    for fold_idx, (trn_idx, val_idx) in enumerate(splits, start=1):
-        # 1. No overlap between train and val within fold
-        assert len(set(trn_idx).intersection(set(val_idx))) == 0
+    for fold_idx, (inner_trn_idx, inner_val_idx) in enumerate(inner_splits, start=1):
+        trn_set = set(inner_trn_idx)
+        val_set = set(inner_val_idx)
 
-        val_scaffolds = set(ds.scaffolds[val_idx])
-        val_hashes = set(ds.structure_hashes[val_idx])
-        trn_hashes = set(ds.structure_hashes[trn_idx])
+        # 1. Disjoint training and validation indices within fold
+        assert trn_set.isdisjoint(val_set), f"Fold {fold_idx}: Overlap between inner train and val indices!"
 
-        # 2. Sulforaphane excluded from validation
+        # 2. Complete partition of outer training indices
+        assert trn_set.union(val_set) == set(train_idx), f"Fold {fold_idx}: Inner split does not partition outer train!"
+
+        # 3. ABSOLUTE OUTER-TEST ISOLATION
+        assert trn_set.isdisjoint(test_indices_set), f"Fold {fold_idx}: Outer test indices leaked into inner train!"
+        assert val_set.isdisjoint(test_indices_set), f"Fold {fold_idx}: Outer test indices leaked into inner val!"
+
+        val_scaffolds = set(ds.scaffolds[inner_val_idx])
+        val_hashes = set(ds.structure_hashes[inner_val_idx])
+        trn_hashes = set(ds.structure_hashes[inner_trn_idx])
+        trn_scaffolds = set(ds.scaffolds[inner_trn_idx]) - {""}
+
+        assert val_hashes.isdisjoint(test_hashes), f"Fold {fold_idx}: Outer test structure leaked into inner val!"
+        assert trn_hashes.isdisjoint(test_hashes), f"Fold {fold_idx}: Outer test structure leaked into inner train!"
+        assert val_scaffolds.isdisjoint(test_scaffolds), f"Fold {fold_idx}: Outer test scaffold leaked into inner val!"
+        assert trn_scaffolds.isdisjoint(test_scaffolds), f"Fold {fold_idx}: Outer test scaffold leaked into inner train!"
+
+        # 4. Zero inner scaffold and structure leakage
+        assert val_scaffolds.isdisjoint(trn_scaffolds), f"Fold {fold_idx}: Scaffold leaked between inner train and val!"
+        assert val_hashes.isdisjoint(trn_hashes), f"Fold {fold_idx}: Structure leaked between inner train and val!"
+
+        # 5. Sulforaphane in fitting subset only, excluded from validation scoring
         assert "" not in val_scaffolds, f"Fold {fold_idx}: Acyclic scaffold in validation set!"
         assert sulforaphane_hash not in val_hashes, f"Fold {fold_idx}: Sulforaphane in validation set!"
-        assert sulforaphane_hash in trn_hashes, f"Fold {fold_idx}: Sulforaphane must be in training fit fold!"
-
-        # 3. Zero structure leakage within fold
-        assert len(trn_hashes.intersection(val_hashes)) == 0, f"Fold {fold_idx}: Structure leakage!"
+        assert sulforaphane_hash in trn_hashes, f"Fold {fold_idx}: Sulforaphane must be in inner train fit subset!"
 
         val_scaffolds_list.append(val_scaffolds)
         val_hashes_list.append(val_hashes)
 
-        total_val_records += len(val_idx)
-        val_weight = ds.weights[val_idx].sum()
+        total_val_records += len(inner_val_idx)
+        val_weight = ds.weights[inner_val_idx].sum()
         total_val_weight += val_weight
 
-        # Each fold weight should be balanced near 1105.6
-        assert 1050.0 <= val_weight <= 1150.0, f"Fold {fold_idx} weight {val_weight} outside expected range"
+        # Balanced validation fold weight (~884.4)
+        assert 870.0 <= val_weight <= 900.0, f"Fold {fold_idx} weight {val_weight} outside expected range"
 
-    # 4. Disjoint validation scaffolds and structures across folds
+    # 6. Disjoint validation scaffolds and structures across folds
     for i in range(5):
         for j in range(i + 1, 5):
-            scaff_inter = val_scaffolds_list[i].intersection(val_scaffolds_list[j])
-            assert len(scaff_inter) == 0, f"Scaffolds leaked between Fold {i+1} and {j+1}: {scaff_inter}"
-            hash_inter = val_hashes_list[i].intersection(val_hashes_list[j])
-            assert len(hash_inter) == 0, f"Structures leaked between Fold {i+1} and {j+1}: {hash_inter}"
+            assert val_scaffolds_list[i].isdisjoint(val_scaffolds_list[j]), f"Scaffold overlap between Folds {i+1} and {j+1}"
+            assert val_hashes_list[i].isdisjoint(val_hashes_list[j]), f"Structure overlap between Folds {i+1} and {j+1}"
 
-    # Total cyclic structure weight in validation is 5527.0 (5528.0 minus Sulforaphane 1.0)
-    assert np.isclose(total_val_weight, 5527.0, atol=1e-4)
+    # 7. Total cyclic structure weight in validation equals 4,422.0 (4,423.0 outer train minus Sulforaphane 1.0)
+    assert np.isclose(total_val_weight, 4422.0, atol=1e-4)
 
-    # 5. Exact scaffold partition counts across folds
+    # 8. Every eligible outer-training scaffold is validated exactly once
     val_scaffold_counts = [len(s) for s in val_scaffolds_list]
-    assert val_scaffold_counts == [365, 387, 387, 387, 388], f"Unexpected fold scaffold counts: {val_scaffold_counts}"
-    assert sum(val_scaffold_counts) == 1914, "Sum of validation scaffolds across 5 folds must equal 1,914"
+    assert val_scaffold_counts == [335, 336, 335, 335, 335], f"Unexpected fold scaffold counts: {val_scaffold_counts}"
+    assert sum(val_scaffold_counts) == 1676, "Sum of validation scaffolds across 5 inner folds must equal 1,676"
+    assert set().union(*val_scaffolds_list) == outer_train_scaffolds, "Inner validation must cover all 1,676 outer train scaffolds"
 
 
 # ============================================================================
@@ -319,10 +343,17 @@ def test_persisted_manifest_files():
     assert scaff_data["zero_scaffold_leakage"] is True
     assert scaff_data["zero_structure_leakage"] is True
     assert scaff_data["sulforaphane_in_train"] is True
+    assert scaff_data["outer_test_isolated_from_inner_cv"] is True
     assert scaff_data["train_samples"] == 4432
     assert scaff_data["test_samples"] == 1131
     assert scaff_data["train_weight_sum"] == 4423.0
     assert scaff_data["test_weight_sum"] == 1105.0
+    assert len(scaff_data["inner_cv_folds"]) == 5
+
+    test_indices_set = set(scaff_data["test_indices"])
+    for f in scaff_data["inner_cv_folds"]:
+        assert set(f["train_indices"]).isdisjoint(test_indices_set)
+        assert set(f["val_indices"]).isdisjoint(test_indices_set)
 
     with open(rand_file, "r") as f:
         rand_data = json.load(f)
@@ -338,4 +369,7 @@ def test_persisted_manifest_files():
     assert meta_data["exclusions"]["total_excluded_records"] == 5
     assert meta_data["exclusions"]["total_excluded_structures"] == 3
     assert meta_data["cross_validation"]["n_splits"] == 5
+    assert meta_data["cross_validation"]["evaluation_architecture"] == "nested_inner_cv_on_outer_training_partition"
+    assert meta_data["cross_validation"]["total_validated_scaffolds"] == 1676
+    assert meta_data["cross_validation"]["outer_test_isolated"] is True
 

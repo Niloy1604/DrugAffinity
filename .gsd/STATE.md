@@ -37,10 +37,18 @@ Completed, tested, and fully verified Plan 4.2:
      - Train: Mean $= 6.575$, Std $= 1.409$, Median $= 6.565$, IQR $= 1.959$
      - Test: Mean $= 6.967$, Std $= 1.323$, Median $= 7.092$, IQR $= 1.838$
      - Maximum empirical CDF distance $D = 0.1420$ ($p < 10^{-18}$) reflecting inherent chemotype potency shifts under out-of-scaffold partitioning. Evaluated strictly as an exploratory diagnostic given violation of i.i.d. independence assumptions.
-4. **Custom `ScaffoldGroupKFold` 5-Fold Cross-Validation:**
-   - Bin-packed cyclic scaffolds across $K=5$ folds to ensure balanced fold weights: $1106.0, 1106.0, 1105.0, 1105.0, 1105.0$ (sum $= 5527.0$).
-   - Validation scaffold distribution per fold: 365, 387, 387, 387, 388 (sum $= 1,914$).
-   - Zero scaffold overlap and zero structure leakage across all pairs of validation folds.
+4. **Nested Inner `ScaffoldGroupKFold` 5-Fold Cross-Validation (`backend/ml/scaffold.py`):**
+   - Strictly partitioned within the outer training set (nested inner CV) using `inner_scaffold_cv_split`.
+   - 100% outer test isolation: zero outer-test structures, scaffolds, or indices appear in any inner training or validation fold.
+   - Bin-packed the 1,676 outer training cyclic scaffolds across $K=5$ inner folds:
+     - Fold 1: 3,546 train, 886 val (weight 885.0), 335 val scaffolds.
+     - Fold 2: 3,546 train, 886 val (weight 885.0), 336 val scaffolds.
+     - Fold 3: 3,545 train, 887 val (weight 884.0), 335 val scaffolds.
+     - Fold 4: 3,547 train, 885 val (weight 884.0), 335 val scaffolds.
+     - Fold 5: 3,545 train, 887 val (weight 884.0), 335 val scaffolds.
+   - Total validated sample weight $= 885.0 + 885.0 + 884.0 + 884.0 + 884.0 = 4,422.0$ (matching cyclic outer training weight $4,423.0 - 1.0$).
+   - Total validated scaffolds $= 335 + 336 + 335 + 335 + 335 = 1,676$ (100% of outer training scaffolds, 0 missing, 0 duplicated).
+   - Zero scaffold overlap and zero structure leakage across all pairs of inner validation folds.
    - Sulforaphane included in training fit subsets and filtered out of validation scoring sets.
 5. **Grouped Random Split Comparison:**
    - 80/20 grouped random split demonstrates 69.8% test scaffold overlap with training set, establishing the empirical necessity of scaffold splitting to avoid analog memorization.

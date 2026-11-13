@@ -20,6 +20,7 @@ from backend.ml.scaffold import (
     extract_bemis_murcko_scaffold,
     scaffold_train_test_split,
     grouped_random_train_test_split,
+    inner_scaffold_cv_split,
 )
 
 __all__ = [
@@ -35,5 +36,6 @@ __all__ = [
     "extract_bemis_murcko_scaffold",
     "scaffold_train_test_split",
     "grouped_random_train_test_split",
+    "inner_scaffold_cv_split",
 ]
 

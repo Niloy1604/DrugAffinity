@@ -5,7 +5,7 @@ Enforces zero-scaffold and zero-structure leakage across train, validation, and 
 Implements the approved Phase 4 acyclic compound isolation policy for Sulforaphane.
 """
 
-from typing import Dict, Generator, List, Optional, Set, Tuple
+from typing import Any, Dict, Generator, List, Optional, Set, Tuple
 
 import numpy as np
 import pandas as pd
@@ -293,4 +293,45 @@ class ScaffoldGroupKFold:
                     raise RuntimeError(f"Acyclic index {ac_idx} leaked into validation set of fold {fold_idx}!")
 
             yield train_idx, val_idx
+
+
+def inner_scaffold_cv_split(
+    dataset: Any,
+    outer_train_indices: np.ndarray,
+    n_splits: int = 5,
+    random_state: int = 42,
+) -> Generator[Tuple[np.ndarray, np.ndarray], None, None]:
+    """
+    Generate nested 5-fold cross-validation splits STRICTLY within the outer training partition.
+
+    Guarantees:
+    1. Outer Test Isolation: Every yielded train and validation index is a member of outer_train_indices.
+       Not a single outer test sample, structure, or scaffold enters any inner training or validation fold.
+    2. Zero Inner Scaffold Leakage: No non-empty scaffold appears in both inner train and inner val.
+    3. Zero Inner Structure Leakage: Replicate records for any structure stay in the same fold.
+    4. Acyclic Policy: Acyclic compounds (Sulforaphane) remain in inner training fit subsets and are
+       omitted from inner validation sets.
+    5. Disjoint Validation Scaffolds: The 5 validation folds partition all outer-training cyclic scaffolds.
+
+    Yields:
+        (inner_train_indices, inner_val_indices) as 1D NumPy arrays of global dataset record indices.
+    """
+    train_idx = np.asarray(outer_train_indices, dtype=int)
+    X_sub = dataset.X[train_idx]
+    y_sub = dataset.y[train_idx]
+    scaff_sub = dataset.scaffolds[train_idx]
+    weights_sub = dataset.weights[train_idx]
+    hashes_sub = dataset.structure_hashes[train_idx]
+
+    cv = ScaffoldGroupKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
+    for sub_trn, sub_val in cv.split(
+        X_sub,
+        y_sub,
+        groups=scaff_sub,
+        sample_weight=weights_sub,
+        structure_hashes=hashes_sub,
+    ):
+        global_inner_train = np.sort(train_idx[sub_trn])
+        global_inner_val = np.sort(train_idx[sub_val])
+        yield global_inner_train, global_inner_val
 

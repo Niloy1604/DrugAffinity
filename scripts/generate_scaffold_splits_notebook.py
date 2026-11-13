@@ -278,21 +278,23 @@ print(f"  Train pIC50 (N = {len(y_train)}): Mean = {y_train.mean():.3f}, Std = {
 print(f"  Test pIC50  (N = {len(y_test)}): Mean = {y_test.mean():.3f}, Std = {y_test.std():.3f}, "
       f"Median = {np.median(y_test):.3f}, IQR = {q75_tst - q25_tst:.3f} [{q25_tst:.3f}, {q75_tst:.3f}]")
 
-# Structure-level consensus potencies (one potency per unique structure)
+# Per-structure mean potencies (one potency per unique structure)
 df_trn_struct = ds.records_df.iloc[train_idx].groupby("structure_hash")["calculated_pIC50"].mean()
 df_tst_struct = ds.records_df.iloc[test_idx].groupby("structure_hash")["calculated_pIC50"].mean()
 
-print("\\nStructure-Level Consensus Potency Summary:")
+print("\\nPer-Structure Mean pIC50 Summary:")
 print(f"  Train Structures (N = {len(df_trn_struct)}): Mean = {df_trn_struct.mean():.3f}, Median = {df_trn_struct.median():.3f}")
 print(f"  Test Structures  (N = {len(df_tst_struct)}): Mean = {df_tst_struct.mean():.3f}, Median = {df_tst_struct.median():.3f}")
 
 # Exploratory Empirical CDF Divergence
-ks_rec_stat, ks_rec_pval = ks_2samp(y_train, y_test)
-ks_struct_stat, ks_struct_pval = ks_2samp(df_trn_struct, df_tst_struct)
+ks_rec_stat, _ = ks_2samp(y_train, y_test)
+ks_struct_stat, _ = ks_2samp(df_trn_struct, df_tst_struct)
 
-print(f"\\nExploratory Two-Sample Kolmogorov-Smirnov Diagnostics:")
-print(f"  Record-Level    : Maximum empirical CDF distance D = {ks_rec_stat:.4f} (p-value: {ks_rec_pval:.4e})")
-print(f"  Structure-Level : Maximum empirical CDF distance D = {ks_struct_stat:.4f} (p-value: {ks_struct_pval:.4e})")
+print(f"\\nExploratory Two-Sample Empirical CDF Divergence (Maximum Vertical Distance):")
+print(f"  Record-Level ECDF Distance D    : {ks_rec_stat:.4f}")
+print(f"  Per-Structure ECDF Distance D   : {ks_struct_stat:.4f}")
+print("  Note on Conventional p-values   : Classical Kolmogorov-Smirnov p-values are omitted because")
+print("  the independence assumption is violated by duplicate measurements and intra-scaffold series covariance.")
 
 # Visualization of potency distributions
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 4.5))
@@ -340,48 +342,54 @@ print("3. Structural Sanctity: Potency distribution similarity must never be con
 print("   rigorous topological separation. Strict zero scaffold leakage and zero structure leakage remain the")
 print("   foundational empirical proof of generalization integrity.")""")
 
-    # Section 5: Custom ScaffoldGroupKFold Cross-Validation
-    add_md("""## 5. Custom `ScaffoldGroupKFold` 5-Fold Cross-Validation
-Standard scikit-learn cross-validators do not support group-level scaffold partitioning with explicit acyclic isolation and structure replicate preservation.
+    # Section 5: Nested Inner ScaffoldGroupKFold Cross-Validation
+    add_md("""## 5. Nested Inner `ScaffoldGroupKFold` 5-Fold Cross-Validation
+To guarantee that the outer held-out test set remains strictly locked and untouched during model training and hyperparameter tuning (Plan 4.3), 5-fold cross-validation must be executed **strictly within the outer training partition** (nested inner CV).
 
-We implement `ScaffoldGroupKFold` in `backend.ml.scaffold`:
-- Cyclic scaffolds are bin-packed across $K=5$ folds to maintain balanced sample weight sums (~1,105.6 per fold).
-- All records sharing a structure hash remain grouped in the same fold.
-- Sulforaphane (`CHEMBL48802`) is assigned to training fit folds, but **filtered out of validation scoring folds**, ensuring CV metrics measure out-of-scaffold generalization strictly across cyclic chemotypes.""")
+### Nested Cross-Validation Architecture:
+1. **Outer Test Isolation:** Not a single structure, scaffold, or record from the outer test set may appear in any inner training or inner validation fold.
+2. **Inner Scaffold Partitioning:** The 1,676 unique cyclic scaffolds belonging to the outer training partition are bin-packed across $K=5$ folds to balance validation sample weights (~884.4 weight per fold, summing to 4,422.0).
+3. **Replicate Cohesion:** Duplicate measurements belonging to any structure remain grouped together.
+4. **Acyclic Isolation Policy:** Sulforaphane (`CHEMBL48802`) is assigned to the inner training fit subsets and filtered out of validation scoring sets.""")
 
-    add_code("""from backend.ml.scaffold import ScaffoldGroupKFold
-
-cv = ScaffoldGroupKFold(n_splits=5, shuffle=True, random_state=42)
+    add_code("""from backend.ml.scaffold import inner_scaffold_cv_split
 
 fold_stats = []
 all_val_scaffolds = []
 all_val_hashes = []
+all_inner_trn_indices = []
+all_inner_val_indices = []
 
-for fold_idx, (trn_i, val_i) in enumerate(cv.split(ds.X, ds.y, groups=ds.scaffolds, sample_weight=ds.weights, structure_hashes=ds.structure_hashes), start=1):
-    val_scaffolds = set(ds.scaffolds[val_i])
-    val_hashes = set(ds.structure_hashes[val_i])
+for fold_idx, (inner_trn_i, inner_val_i) in enumerate(
+    inner_scaffold_cv_split(ds, train_idx, n_splits=5, random_state=42), start=1
+):
+    val_scaffolds = set(ds.scaffolds[inner_val_i])
+    val_hashes = set(ds.structure_hashes[inner_val_i])
+    trn_hashes = set(ds.structure_hashes[inner_trn_i])
     
     # Check for acyclic in validation set
     acyclic_in_val = "" in val_scaffolds or sulforaphane_hash in val_hashes
     
     fold_stats.append({
         "Fold": fold_idx,
-        "Train_Records": len(trn_i),
-        "Val_Records": len(val_i),
-        "Train_Weight": ds.weights[trn_i].sum(),
-        "Val_Weight": ds.weights[val_i].sum(),
+        "Train_Records": len(inner_trn_i),
+        "Val_Records": len(inner_val_i),
+        "Train_Weight": ds.weights[inner_trn_i].sum(),
+        "Val_Weight": ds.weights[inner_val_i].sum(),
         "Val_Scaffolds": len(val_scaffolds - {""}),
         "Acyclic_In_Val": acyclic_in_val
     })
     
     all_val_scaffolds.append(val_scaffolds - {""})
     all_val_hashes.append(val_hashes)
+    all_inner_trn_indices.append(inner_trn_i)
+    all_inner_val_indices.append(inner_val_i)
 
 cv_table = pd.DataFrame(fold_stats)
-print("ScaffoldGroupKFold Cross-Validation Partition Table:")
+print("Nested Inner ScaffoldGroupKFold Cross-Validation Partition Table:")
 print(cv_table.to_string(index=False))
 
-# Verify zero scaffold overlap across all fold pairs
+# 1. Verify zero scaffold overlap across all inner validation fold pairs
 for i in range(5):
     for j in range(i + 1, 5):
         scaff_intersect = all_val_scaffolds[i].intersection(all_val_scaffolds[j])
@@ -389,30 +397,63 @@ for i in range(5):
         assert len(scaff_intersect) == 0, f"Scaffold overlap between Fold {i+1} and {j+1}: {len(scaff_intersect)}"
         assert len(hash_intersect) == 0, f"Structure overlap between Fold {i+1} and {j+1}: {len(hash_intersect)}"
 
-print("\\n[SUCCESS] Verified zero scaffold and structure leakage across all 5 folds.")
-print("[SUCCESS] Verified Sulforaphane is excluded from all validation scoring sets.")""")
+# 2. Verify outer test set is 100% isolated from all inner folds
+test_hashes = set(ds.structure_hashes[test_idx])
+test_scaffolds = set(ds.scaffolds[test_idx]) - {""}
+test_indices_set = set(test_idx)
 
-    add_code("""# Visualize fold weight and scaffold balance
+for f_i in range(5):
+    trn_idx_f = set(all_inner_trn_indices[f_i])
+    val_idx_f = set(all_inner_val_indices[f_i])
+    
+    assert len(trn_idx_f.intersection(test_indices_set)) == 0, f"Fold {f_i+1} inner train contains outer test records!"
+    assert len(val_idx_f.intersection(test_indices_set)) == 0, f"Fold {f_i+1} inner val contains outer test records!"
+    
+    trn_hashes_f = set(ds.structure_hashes[all_inner_trn_indices[f_i]])
+    val_hashes_f = set(ds.structure_hashes[all_inner_val_indices[f_i]])
+    
+    assert len(trn_hashes_f.intersection(test_hashes)) == 0, f"Fold {f_i+1} inner train contains outer test structures!"
+    assert len(val_hashes_f.intersection(test_hashes)) == 0, f"Fold {f_i+1} inner val contains outer test structures!"
+    
+    trn_scaffs_f = set(ds.scaffolds[all_inner_trn_indices[f_i]]) - {""}
+    val_scaffs_f = set(ds.scaffolds[all_inner_val_indices[f_i]]) - {""}
+    
+    assert len(trn_scaffs_f.intersection(test_scaffolds)) == 0, f"Fold {f_i+1} inner train contains outer test scaffolds!"
+    assert len(val_scaffs_f.intersection(test_scaffolds)) == 0, f"Fold {f_i+1} inner val contains outer test scaffolds!"
+
+# 3. Verify total validated scaffolds and weights
+total_validated_scaffolds = sum(cv_table["Val_Scaffolds"])
+total_validated_weight = sum(cv_table["Val_Weight"])
+
+assert total_validated_scaffolds == 1676, f"Expected 1,676 validated scaffolds, got {total_validated_scaffolds}"
+assert np.isclose(total_validated_weight, 4422.0), f"Expected 4,422.0 validated weight, got {total_validated_weight}"
+
+print(f"\\n[SUCCESS] Total validated scaffolds across 5 inner folds : {total_validated_scaffolds} (100% of outer train scaffolds)")
+print(f"[SUCCESS] Total validated sample weight across 5 inner folds : {total_validated_weight:.1f} (target: 4422.0)")
+print("[SUCCESS] Verified 100% isolation of outer held-out test set from all inner CV folds.")
+print("[SUCCESS] Verified Sulforaphane is excluded from all inner validation scoring sets.")""")
+
+    add_code("""# Visualize inner fold weight and scaffold balance
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.5))
 
 folds = cv_table["Fold"]
 val_weights = cv_table["Val_Weight"]
 val_scaffs = cv_table["Val_Scaffolds"]
 
-# Bar chart of validation sample weights
+# Bar chart of inner validation sample weights
 ax1.bar(folds, val_weights, color="#2ca02c", alpha=0.8, edgecolor="black")
-ax1.axhline(5528.0 / 5, color="red", linestyle="--", label="Target Weight (1105.6)")
-ax1.set_title("Validation Set Sample Weight by Fold", fontsize=12, fontweight="bold")
+ax1.axhline(4422.0 / 5, color="red", linestyle="--", label="Target Weight (884.4)")
+ax1.set_title("Inner Validation Sample Weight by Fold", fontsize=12, fontweight="bold")
 ax1.set_xlabel("Fold Index", fontsize=11)
 ax1.set_ylabel("Sum of Sample Weights", fontsize=11)
-ax1.set_ylim(1050, 1150)
+ax1.set_ylim(850, 920)
 ax1.legend(loc="lower right")
 ax1.grid(True, axis="y", ls="--", alpha=0.5)
 
-# Bar chart of unique scaffolds per fold
+# Bar chart of unique scaffolds per inner fold
 ax2.bar(folds, val_scaffs, color="#9467bd", alpha=0.8, edgecolor="black")
-ax2.axhline(n_unique_scaffolds / 5, color="red", linestyle="--", label=f"Mean Scaffolds ({n_unique_scaffolds/5:.1f})")
-ax2.set_title("Unique Scaffolds per Validation Fold", fontsize=12, fontweight="bold")
+ax2.axhline(1676 / 5, color="red", linestyle="--", label=f"Mean Scaffolds ({1676/5:.1f})")
+ax2.set_title("Unique Scaffolds per Inner Validation Fold", fontsize=12, fontweight="bold")
 ax2.set_xlabel("Fold Index", fontsize=11)
 ax2.set_ylabel("Unique Cyclic Scaffolds", fontsize=11)
 ax2.legend(loc="lower right")
