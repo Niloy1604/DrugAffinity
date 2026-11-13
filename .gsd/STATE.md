@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-13T22:15:00+05:30
+updated: 2026-11-13T23:30:00+05:30
 ---
 
 # Project State
@@ -8,54 +8,46 @@ updated: 2026-11-13T22:15:00+05:30
 
 **Milestone:** v1.0 — Python Backend & ML Pipeline
 **Phase:** Phase 4 — Machine Learning Bioactivity Pipeline & Generalization Evaluation
-**Status:** 🎯 Plan 4.3 Complete & Verified (Targeted Corrections Approved & Applied; Awaiting Plan 4.4 Authorization)
-**Plan:** Plan 4.3 Closed (Model Training Framework, Baseline Progression & Scaffold-Aware Cross-Validation)
+**Status:** 🎯 Plan 4.3 Closed & Approved | Plan 4.4 Proposal Revision v1.3.4 (Awaiting User Review & Approval)
+**Plan:** Plan 4.4 Proposal Revision v1.3.4 (Held-Out Scaffold Test Evaluation, Model Selection, Explainability & Applicability Domain)
+**Outer Test Isolation:** 🔒 Outer test set (N=1,131 records, 1,105 structures, 238 scaffolds) is **STRICTLY LOCKED AND UNTOUCHED**.
 
-## Last Action
+## Last Action: Plan 4.3 Formal Closure & Approval
 
-Applied all approved targeted corrections and conducted final reproducibility verification for Plan 4.3:
-1. **Ridge — Implemented Option B (`ScaffoldRidgeCV` in `backend/ml/models.py`):**
-   - Replaced GCV with 3-fold inner `ScaffoldGroupKFold` hyperparameter selection strictly on each fold's inner-training partition.
-   - Evaluated candidate alphas: `[0.01, 0.1, 1.0, 10.0, 100.0, 1000.0]`.
-   - Alpha selection metric: negative structure-weighted MAE (`neg_mean_absolute_error`) with deterministic tie-breaking to smaller alpha.
-   - Zero scaffold and structure leakage confirmed; outer validation and outer test sets strictly unseen.
-   - Selected alpha across all 5 folds: $\alpha^* = 10.0$ for Folds 1, 2, 3, 4, and 5.
-   - Performance: $\text{Val MAE}_w = 0.7371 \pm 0.0462, \text{Val RMSE}_w = 0.9548 \pm 0.0485, \text{Val } R^2_w = 0.5330 \pm 0.0188, \text{Val } \rho_s = 0.7443 \pm 0.0176$.
-2. **Corrected Zinc Sensitivity Benchmark (`backend/ml/training.py`):**
-   - Verified ground truth source record: `CHEMBL1200679` (Zinc chloride, standardized SMILES `[Zn+2]`, structure hash `3ca5ae58e1d62b3b92768768dbbc0e0db68f214c1b63441804429208f034662b`, index 4063 in `ds_zinc`).
-   - Fixed index misalignment: mapped primary indices dynamically ($i \to i \text{ if } i < 4063 \text{ else } i + 1$).
-   - Replaced clerical typo `CHEMBL1201219` with canonical `CHEMBL1200679`.
-   - Confirmed Phloretin (`CHEMBL45068`, index 5563) is rejected.
-   - Recomputed benchmark from scratch: $\text{Val MAE}_w = 0.6917 \pm 0.0368, \text{Val RMSE}_w = 0.9007 \pm 0.0464, \text{Val } R^2_w = 0.5832 \pm 0.0401, \text{Val } \rho_s = 0.7683 \pm 0.0243$.
-   - Delta vs primary RF: $\Delta \text{MAE}_w = +0.0013$ $\text{pIC}_{50}$ units.
-3. **Reconciled Consensus Sensitivity Benchmark (`backend/ml/training.py`):**
-   - Enforced deterministic canonical sorting for consensus dataset structure indices (`sorted(...)`), eliminating Python process-level `PYTHONHASHSEED` randomization artifact during Random Forest bootstrap index sampling.
-   - Recomputed consensus benchmark from scratch: $\text{Val MAE}_w = 0.6874 \pm 0.0358, \text{Val RMSE}_w = 0.8968 \pm 0.0441, \text{Val } R^2_w = 0.5866 \pm 0.0416, \text{Val } \rho_s = 0.7703 \pm 0.0265$.
-   - Verified structure counts: 3,538-3,539 unique structures per training fold, 884-885 unique structures per validation fold.
-   - Concordance with primary RF baseline ($0.6904$): $|\Delta \text{MAE}_w| = 0.0030$ $\text{pIC}_{50}$ units.
-4. **Primary Benchmark Metrics Reconciled:**
-   - Primary Random Forest ($N=5,563$, 100 trees, random_state=42):
-     - $\text{Val MAE}_w = 0.6904 \pm 0.0381$
-     - $\text{Val RMSE}_w = 0.8973 \pm 0.0459$
-     - $\text{Val } R^2_w = 0.5860 \pm 0.0452$
-     - $\text{Val } \rho_s = 0.7712 \pm 0.0285$
-     - $\text{Val MedAE}_s = 0.5528 \pm 0.0531$
-   - Harmonized benchmark JSON (`model_benchmarks_cv.json`), notebook (`03_baseline_model_comparisons.ipynb`), and reports to exact machine-verified values.
-5. **Sensitivity-Analysis & Model Interpretation Wording Corrected:**
-   - Replaced mathematical equivalence claims with: *"Empirically concordant within 0.0030 pIC50 units in this dataset (|0.6874 - 0.6904| = 0.0030). This is an observed result and does not establish general mathematical equivalence between individual-record weighted MAE and MAE calculated from averaged replicate labels."*
-   - Corrected unsupported biological interpretations to standard empirical descriptors: *"improved predictive performance on the current ECFP4 representation"*, *"observed model overfitting"*, and *"predicted biochemical potency"*.
-6. **Jupyter Notebook Execution (`notebooks/phase4/03_baseline_model_comparisons.ipynb`):**
-   - Executed top-to-bottom via `jupyter nbconvert --inplace`: 9 code cells executed, 0 errors.
-7. **Automated Testing & Full Regression:**
-   - Dedicated ML training tests (`tests/test_ml_training.py`): 9 passed out of 9 (added tests for `ScaffoldRidgeCV` tuning isolation and zinc index mapping).
-   - Full regression suite across all 14 test modules: **244 passed, 0 failed, 1 warning** (41.70s).
-   - Outer test set ($N=1,131$ records, 1,105 structures, 238 scaffolds) strictly locked and unseen.
+Plan 4.3 received explicit user approval and is formally closed.
+- **Reference Implementation Commit:** `a56732ec2ad3ac3ba7d52a946d1369c265fe2fca` (`a56732e`)
+- **Final Benchmark Progression Results (5-Fold Inner Scaffold CV on Outer Train Partition, $N=4,432$ records, aggregate weight $= 4,423.0$):**
+  - **Dummy (Mean):** $\text{Val MAE}_w = 1.1802 \pm 0.0481, \text{Val RMSE}_w = 1.4127 \pm 0.0749, \text{Val } R^2_w = -0.0214 \pm 0.0112, \text{Val } \rho_s = 0.0000 \pm 0.0000$
+  - **Dummy (Median):** $\text{Val MAE}_w = 1.1833 \pm 0.0466, \text{Val RMSE}_w = 1.4156 \pm 0.0719, \text{Val } R^2_w = -0.0257 \pm 0.0159, \text{Val } \rho_s = 0.0000 \pm 0.0000$
+  - **Ridge (L2, Option B ScaffoldRidgeCV):** $\text{Val MAE}_w = 0.7371 \pm 0.0462, \text{Val RMSE}_w = 0.9548 \pm 0.0485, \text{Val } R^2_w = 0.5330 \pm 0.0188, \text{Val } \rho_s = 0.7443 \pm 0.0176$ ($\alpha^* = 10.0$ across all 5 folds via 3-fold inner `ScaffoldGroupKFold` over inner train partition)
+  - **Random Forest (Lead Architecture):** $\text{Val MAE}_w = \mathbf{0.6904 \pm 0.0381}, \text{Val RMSE}_w = \mathbf{0.8973 \pm 0.0459}, \text{Val } R^2_w = \mathbf{0.5860 \pm 0.0452}, \text{Val } \rho_s = \mathbf{0.7712 \pm 0.0285}, \text{Val MedAE}_s = \mathbf{0.5528 \pm 0.0531}$
+  - **Extra Trees:** $\text{Val MAE}_w = 0.8671 \pm 0.0636, \text{Val RMSE}_w = 1.1635 \pm 0.0948, \text{Val } R^2_w = 0.3050 \pm 0.0860, \text{Val } \rho_s = 0.6447 \pm 0.0466$
+  - **HistGradientBoosting:** $\text{Val MAE}_w = 0.7046 \pm 0.0329, \text{Val RMSE}_w = 0.9065 \pm 0.0414, \text{Val } R^2_w = 0.5781 \pm 0.0342, \text{Val } \rho_s = 0.7618 \pm 0.0196$
+- **Consensus Sensitivity Reconciliation:**
+  - $\text{Val MAE}_w = 0.6874 \pm 0.0358, \text{Val RMSE}_w = 0.8968 \pm 0.0441, \text{Val } R^2_w = 0.5866 \pm 0.0416, \text{Val } \rho_s = 0.7703 \pm 0.0265$
+  - Concordance with primary RF baseline ($0.6904$): $|\Delta \text{MAE}_w| = 0.0030$ $\text{pIC}_{50}$ units.
+- **Scaffold-Aware Ridge Hyperparameter Tuning:**
+  - Replaced GCV with 3-fold inner `ScaffoldGroupKFold` (`ScaffoldRidgeCV` in `backend/ml/models.py`) strictly on each fold's inner training partition.
+  - Selected alpha is $\alpha^* = 10.0$ across all 5 folds.
+- **Corrected Zinc Sensitivity Analysis:**
+  - Canonical `CHEMBL1200679` (Zinc chloride, standardized SMILES `[Zn+2]`, structure hash `3ca5ae58e1d62b3b92768768dbbc0e0db68f214c1b63441804429208f034662b`, index 4063 in `ds_zinc`) included strictly in training folds; rejected incorrect index 5563 (Phloretin); $\text{Val MAE}_w = 0.6917 \pm 0.0368$ ($\Delta \text{MAE}_w = +0.0013$ $\text{pIC}_{50}$ units).
+- **Deterministic Consensus Index Ordering:**
+  - Enforced `sorted(...)` index ordering, eliminating `PYTHONHASHSEED` randomization artifact during Random Forest bootstrap sampling. Verified via `test_consensus_benchmark_reproducibility_across_pythonhashseed`.
+- **Final Test Suite Status:**
+  - Full regression across all 14 test modules: **246 passed, 0 failed, 1 warning** (96.50s).
+  - Immutability confirmed: 12 Phase 3 legacy test files and Plan 4.2 test file are 100% byte-for-byte identical to commits `41510b1` and `e996208`.
+- **Jupyter Notebook Execution Status:**
+  - `notebooks/phase4/03_baseline_model_comparisons.ipynb`: 9/9 code cells executed successfully via `jupyter nbconvert` with 0 errors.
+- **Phase 2/3 Canonical Artifact Integrity:**
+  - All 7 canonical artifacts verified bitwise immutable via cryptographic SHA-256 checks.
+- **Outer Test Set Isolation:**
+  - Outer test set ($N=1,131$ records, 1,105 structures, 238 scaffolds, weight $= 1,105.0$) remains **strictly locked, unseen, and unaccessed**.
 
 ## Next Steps
 
-1. Present Plan 4.3 reconciliation and completion report to user.
-2. Await user review and explicit authorization before proceeding to Plan 4.4 (Hyperparameter Tuning, Model Selection & Outer Test Set Generalization Evaluation).
-3. Outer test set ($N=1,131$ records, 1,105 structures, 238 scaffolds) remains strictly locked and unseen until Plan 4.4.
+1. Review and approve the Plan 4.4 Proposal (Version 1.3.4): *Held-Out Scaffold Test Evaluation, Model Selection, Explainability & Applicability Domain* (`.gsd/PLAN-4.4.md`).
+2. Await explicit user authorization before initiating implementation of Sub-Plan 4.4.1.
+3. The outer test set remains strictly locked and untouched until the Sub-Plan 4.4.3 unlock gate.
 
 ## Active Decisions
 

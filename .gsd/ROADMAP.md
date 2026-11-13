@@ -75,17 +75,16 @@ updated: 2026-11-11T22:55:00+05:30
 
 ### Phase 4: Machine Learning Bioactivity Pipeline & Generalization Evaluation
 **Status:** 🔄 In Progress
-**Objective:** Prepare feature matrix ($X$) from Morgan fingerprints and target vector ($y$) from experimental pIC50, enforce strict train/validation/test separation via Bemis-Murcko scaffold splitting to prevent analog leakage, train regression model hierarchy (Dummy, Ridge, Random Forest, Extra Trees, HistGradientBoosting) with scaffold-grouped cross-validation, evaluate generalization gap on independent scaffold test set (weighted MAE, RMSE, $R^2$, MedAE, Pearson, Spearman), analyze explainability and applicability domain, and expose prediction endpoints.
+**Objective:** Prepare feature matrix ($X$) from Morgan fingerprints and target vector ($y$) from experimental pIC50, enforce strict train/validation/test separation via Bemis-Murcko scaffold splitting to prevent analog leakage, train regression model hierarchy (Dummy, Ridge, Random Forest, Extra Trees, HistGradientBoosting) with scaffold-grouped cross-validation, evaluate generalization gap on independent scaffold test set (weighted MAE, RMSE, $R^2$, MedAE, Pearson, Spearman), analyze explainability and applicability domain, serialize the lead model artifact, and expose prediction endpoints.
 **Depends on:** Phase 3
 **Requirements:** REQ-10, REQ-11, REQ-12, NFR-02, NFR-04, NFR-06
 
 **Plans:**
-- [x] Plan 4.1: Anaconda & Jupyter Integration, Environment Setup & EDA (`notebooks/phase4/01_eda_and_activity_distributions.ipynb`)
-- [x] Plan 4.2: ML Dataset Construction, Sample Weighting & Bemis–Murcko Scaffold Splitting (`backend/ml/dataset.py`, `backend/ml/scaffold.py`)
-- [x] Plan 4.3: Model Training Framework, Baseline Progression & Scaffold-Aware Cross-Validation (`backend/ml/models.py`, `backend/ml/training.py`)
-- [ ] Plan 4.4: Generalization Evaluation Suite, Generalization Gap & Residual Diagnostics (`backend/ml/evaluation.py`, `backend/ml/plots.py`)
-- [ ] Plan 4.5: Feature Importance, Molecular Explainability & Applicability Domain (`backend/ml/explainability.py`, `backend/ml/applicability_domain.py`)
-- [ ] Plan 4.6: Model Serialization, Inference Service & FastAPI Prediction Endpoints (`backend/ml/inference.py`, `backend/api/routers/predictions.py`)
+- [x] Plan 4.1: Anaconda & Jupyter Integration, Environment Setup & EDA (`notebooks/phase4/01_eda_and_activity_distributions.ipynb`) — ✅ Complete
+- [x] Plan 4.2: ML Dataset Construction, Sample Weighting & Bemis–Murcko Scaffold Splitting (`backend/ml/dataset.py`, `backend/ml/scaffold.py`) — ✅ Complete
+- [x] Plan 4.3: Model Training Framework, Baseline Progression & Scaffold-Aware Cross-Validation (`backend/ml/models.py`, `backend/ml/training.py`) — 🎯 **CLOSED & APPROVED** (Commit `a56732e`)
+- [ ] Plan 4.4: Held-Out Scaffold Test Evaluation, Model Selection, Explainability & Applicability Domain (`.gsd/PLAN-4.4.md`) — 📋 **PROPOSAL REVISION (Version 1.3.4) / AWAITING USER APPROVAL** *(Outer test set N=1,131 is STRICTLY LOCKED AND UNTOUCHED)*
+- [ ] Plan 4.5: Model Serialization, Inference Service & FastAPI Prediction Endpoints (`backend/ml/inference.py`, `backend/api/routers/predictions.py`) — ⬜ Not Started
 
 ---
 
@@ -110,7 +109,7 @@ updated: 2026-11-11T22:55:00+05:30
 | 1: Foundation, Target Registry, CSV Storage & Initial FastAPI | ✅ | 5/5 | 100% |
 | 2: Data Cleaning, Standardization & Activity | 🔄 | 1/4 | 25% |
 | 3: Fingerprinting & Tanimoto Similarity | ⬜ | 0/4 | — |
-| 4: Machine Learning Pipeline & Evaluation | ⬜ | 0/4 | — |
+| 4: Machine Learning Pipeline & Evaluation | 🔄 | 3/5 | 60% |
 | 5: Prediction Service, CSV Export & Complete API | ⬜ | 0/4 | — |
 
 ---
