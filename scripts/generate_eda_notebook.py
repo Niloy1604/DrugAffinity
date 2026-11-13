@@ -559,7 +559,7 @@ plt.tight_layout()
 plt.show()""")
 
     add_md("""**Figure 7 Explanation:**  
-- **Chemical Clustering:** The top 10 most abundant Bemis–Murcko scaffolds encompass **$1{,}010$ compounds ($18.3\\%$ of the library)**, with the most prevalent ring assemblies consisting of substituted quinazoline and related bicyclic nitrogen heteroaromatic frameworks.
+- **Chemical Clustering:** The top 10 most abundant Bemis–Murcko scaffolds encompass **$997$ unique compounds ($18.0\\%$ of the $5{,}529$ cyclic structures in the library)**, with the most prevalent ring assemblies consisting of substituted quinazoline and related bicyclic nitrogen heteroaromatic frameworks.
 - **Broad Chemical Tail:** Simultaneously, **$1,\\!300$ scaffolds ($67.9\\%$) are singletons** (scaffolds represented by only a single compound), reflecting diverse chemical series.
 - **Scaffold Splitting Implication:** Standard random splitting would inevitably disperse members of the top frequent scaffolds across train and test sets, artificially inflating test metrics through structural memorization. Scaffold-based splitting forces the model to predict on entirely unseen ring systems, properly testing generalization.""")
 
