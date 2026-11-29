@@ -14,7 +14,7 @@ Enforces:
 9. Fingerprint decoding (256 bytes -> little-endian unpack to 2,048 bits), round-trip check, and record mapping.
 10. Sample weight mathematics ($w_i = 1/m_{s(i)}$, sum == 4,423.0).
 11. Random Forest 18-parameter configuration assertion (get_params(deep=False)).
-12. Zero outer-test label or fingerprint access guarantee.
+12. Verifiable outer-test isolation (split-index and structure-hash row mapping only; zero outer-test label parsing, fingerprint decoding, or prediction).
 """
 
 import sys
@@ -33,7 +33,7 @@ if "site" in sys.modules:
 
 from pathlib import Path
 
-WORKSPACE_ROOT = Path(r"D:\DrugAffinity").resolve()
+WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 VENV_SITE_PACKAGES = (WORKSPACE_ROOT / ".venv" / "Lib" / "site-packages").resolve()
 STDLIB_BASE = Path(sys.base_prefix).resolve()
 STDLIB_LIB = (STDLIB_BASE / "Lib").resolve()
@@ -180,15 +180,16 @@ def run_preflight_checks(expected_commit: str):
     print(f"[G-06 PASS] All 9 canonical scientific artifact checksums match approved baseline bit-for-bit.")
 
     # Gate G-07: 14 Negative Split Invariant Tests
-    run_negative_split_tests()
-    print("[G-07 PASS] All 14 negative split invariant tests passed with explicit error codes.")
+    neg_executed = run_negative_split_tests()
+    assert len(neg_executed) == 14, f"G-07 FAIL: Expected 14 negative tests, executed {len(neg_executed)}"
+    print(f"[G-07 PASS] All {len(neg_executed)} negative split invariant tests passed with explicit error codes.")
 
     # Gate G-08: Synthetic CSV Isolation Test
     test_synthetic_csv_isolation()
     print("[G-08 PASS] Synthetic C-engine CSV isolation verified (malformed non-training rows safely skipped).")
 
     # Gate G-09: Two-Stage Training Data Extraction & Approved UID Checksum
-    df_train, train_hashes, train_indices = run_two_stage_training_load()
+    df_train, train_hashes, train_indices, isolation_info = run_two_stage_training_load()
     assert len(df_train) == 4432, f"G-09 FAIL: df_train length {len(df_train)} != 4432"
     assert len(set(train_hashes)) == 4423, f"G-09 FAIL: Unique structures {len(set(train_hashes))} != 4423"
 
@@ -209,7 +210,7 @@ def run_preflight_checks(expected_commit: str):
     print(f"            Structure-hash checksum (distinct): {sh_checksum}")
 
     # Gate G-10: Fingerprint Decoding, Unpacking, and Record Mapping
-    X_train_u8 = run_fingerprint_unpack_and_mapping(train_hashes)
+    X_train_u8, decoded_fp_hashes, skipped_fp_rows = run_fingerprint_unpack_and_mapping(train_hashes)
     assert X_train_u8.shape == (4432, 2048), f"G-10 FAIL: Shape {X_train_u8.shape} != (4432, 2048)"
     assert X_train_u8.dtype == np.uint8, f"G-10 FAIL: Dtype {X_train_u8.dtype} != uint8"
     print(f"[G-10 PASS] Fingerprint decoding verified: 4,423 unique decodes mapped to 4,432 rows (2,048-bit little-endian).")
@@ -227,8 +228,26 @@ def run_preflight_checks(expected_commit: str):
     assert set(actual_params.keys()) == set(FROZEN_RF_18_PARAMS.keys()), "G-12 FAIL: Key set mismatch"
     print("[G-12 PASS] Random Forest 18-parameter configuration locked and verified.")
 
-    # Gate G-13: Test Partition Lock
-    print("[G-13 PASS] Outer-test partition ($N=1,131$) strictly locked and unaccessed in memory.")
+    # Gate G-13: Verifiable Outer-Test Label & Fingerprint Isolation
+    test_physical_rows = isolation_info["test_physical_rows"]
+    train_physical_rows = isolation_info["train_physical_rows"]
+    skip_lines_set = set(isolation_info["skip_lines"])
+    test_hashes_set = isolation_info["test_hashes_set"]
+    expected_train_hashes_order = isolation_info["expected_train_hashes_order"]
+
+    assert len(test_physical_rows) == 1131, f"G-13 FAIL: Expected 1131 test physical rows, got {len(test_physical_rows)}"
+    assert test_physical_rows.isdisjoint(train_physical_rows), "G-13 FAIL: Physical row overlap between train and test"
+    assert all((r + 1) in skip_lines_set for r in test_physical_rows), "G-13 FAIL: Not all outer-test rows in skiprows"
+    assert train_hashes == expected_train_hashes_order, "G-13 FAIL: Parsed training rows do not match Stage-1 train physical rows"
+    assert len(test_hashes_set.intersection(set(train_hashes))) == 0, "G-13 FAIL: Structure hash overlap between train and test"
+    assert decoded_fp_hashes == set(train_hashes), "G-13 FAIL: Decoded fingerprint hash set != training structure hashes"
+    assert decoded_fp_hashes.isdisjoint(test_hashes_set), "G-13 FAIL: Outer-test fingerprint payload was decoded"
+    assert skipped_fp_rows >= len(test_hashes_set), f"G-13 FAIL: Expected >= {len(test_hashes_set)} skipped fp rows, got {skipped_fp_rows}"
+    print(
+        "[G-13 PASS] Outer-test isolation verified: split indices (N=1,131) and structure_hash row mapping "
+        "used only to construct skiprows; 0 outer-test calculated_pIC50 labels parsed, "
+        f"0 outer-test fp_bytes_b64 decoded ({skipped_fp_rows} non-training FP rows skipped), 0 outer-test predictions."
+    )
 
     print("\n" + "=" * 70)
     print(" ALL 13 PREFLIGHT VERIFICATION GATES PASSED CLEANLY (EXIT CODE 0)")
@@ -258,12 +277,18 @@ def run_two_stage_training_load():
     assert len(primary_indices) == 5563
 
     train_physical_rows = set(primary_indices[train_indices])
+    test_physical_rows = set(primary_indices[test_indices])
     assert len(train_physical_rows) == 4432
+    assert len(test_physical_rows) == 1131
+    assert train_physical_rows.isdisjoint(test_physical_rows)
 
     skip_lines = [i + 1 for i in range(total_raw_records) if i not in train_physical_rows]
     assert len(skip_lines) == 1136  # 1131 test lines + 5 excluded non-primary lines
 
-    # Stage 2: C-engine selective parse
+    expected_train_hashes_order = df_hashes.iloc[sorted(train_physical_rows)]["structure_hash"].tolist()
+    test_hashes_set = set(df_hashes.iloc[sorted(test_physical_rows)]["structure_hash"].tolist())
+
+    # Stage 2: C-engine selective parse (only training rows; outer-test labels skipped)
     df_train = pd.read_csv(
         std_csv,
         skiprows=skip_lines,
@@ -276,16 +301,25 @@ def run_two_stage_training_load():
     assert not df_train["calculated_pIC50"].isna().any()
 
     train_hashes = df_train["structure_hash"].tolist()
-    return df_train, train_hashes, train_indices
+    isolation_info = {
+        "train_physical_rows": train_physical_rows,
+        "test_physical_rows": test_physical_rows,
+        "skip_lines": skip_lines,
+        "test_hashes_set": test_hashes_set,
+        "expected_train_hashes_order": expected_train_hashes_order,
+    }
+    return df_train, train_hashes, train_indices, isolation_info
 
 
-def run_fingerprint_unpack_and_mapping(train_hashes: list[str]) -> np.ndarray:
+def run_fingerprint_unpack_and_mapping(train_hashes: list[str]) -> tuple[np.ndarray, set[str], int]:
     fp_csv = WORKSPACE_ROOT / "data" / "fingerprints" / "egfr" / "EGFR_compounds_fingerprints.csv"
     unique_hashes = set(train_hashes)
     assert len(unique_hashes) == 4423
 
     fp_lookup = {}
     seen_fp_csv_hashes = set()
+    decoded_fp_hashes = set()
+    skipped_fp_rows = 0
 
     with open(fp_csv, "r", encoding="utf-8") as f:
         reader = csv.DictReader(f)
@@ -295,31 +329,36 @@ def run_fingerprint_unpack_and_mapping(train_hashes: list[str]) -> np.ndarray:
                 raise ValueError(f"ERR_DUPLICATE_FP_HASH: Duplicate structure hash in fingerprint CSV: {sh}")
             seen_fp_csv_hashes.add(sh)
 
-            if sh in unique_hashes:
-                b64_payload = row["fp_bytes_b64"]
-                try:
-                    raw_bytes = base64.b64decode(b64_payload, validate=True)
-                except Exception as e:
-                    raise ValueError(f"ERR_INVALID_BASE64: Failed to decode base64 for {sh}: {e}")
-                
-                assert len(raw_bytes) == 256, f"ERR_FP_BYTE_LENGTH: Expected 256 bytes, got {len(raw_bytes)}"
-                raw_u8 = np.frombuffer(raw_bytes, dtype=np.uint8)
-                
-                # Unpack 256 bytes into 2048 bits using little-endian bit order
-                unpacked_bits = np.unpackbits(raw_u8, bitorder="little")
-                assert len(unpacked_bits) == 2048, "ERR_BIT_COUNT: Expected 2048 bits"
-                assert np.isin(unpacked_bits, [0, 1]).all(), "ERR_NON_BINARY_FP: Fingerprint contains non-binary values"
-                
-                # Round-trip verification on first sample against RDKit
-                if len(fp_lookup) == 0:
-                    rdkit_fp = DataStructs.CreateFromBinaryText(raw_bytes)
-                    arr_rdkit = np.zeros(2048, dtype=np.uint8)
-                    DataStructs.ConvertToNumpyArray(rdkit_fp, arr_rdkit)
-                    assert np.array_equal(unpacked_bits, arr_rdkit), "ERR_ROUNDTRIP: Little-endian unpack != RDKit ConvertToNumpyArray"
+            if sh not in unique_hashes:
+                skipped_fp_rows += 1
+                continue
 
-                fp_lookup[sh] = unpacked_bits
+            decoded_fp_hashes.add(sh)
+            b64_payload = row["fp_bytes_b64"]
+            try:
+                raw_bytes = base64.b64decode(b64_payload, validate=True)
+            except Exception as e:
+                raise ValueError(f"ERR_INVALID_BASE64: Failed to decode base64 for {sh}: {e}")
+            
+            assert len(raw_bytes) == 256, f"ERR_FP_BYTE_LENGTH: Expected 256 bytes, got {len(raw_bytes)}"
+            raw_u8 = np.frombuffer(raw_bytes, dtype=np.uint8)
+            
+            # Unpack 256 bytes into 2048 bits using little-endian bit order
+            unpacked_bits = np.unpackbits(raw_u8, bitorder="little")
+            assert len(unpacked_bits) == 2048, "ERR_BIT_COUNT: Expected 2048 bits"
+            assert np.isin(unpacked_bits, [0, 1]).all(), "ERR_NON_BINARY_FP: Fingerprint contains non-binary values"
+            
+            # Round-trip verification on first sample against RDKit
+            if len(fp_lookup) == 0:
+                rdkit_fp = DataStructs.CreateFromBinaryText(raw_bytes)
+                arr_rdkit = np.zeros(2048, dtype=np.uint8)
+                DataStructs.ConvertToNumpyArray(rdkit_fp, arr_rdkit)
+                assert np.array_equal(unpacked_bits, arr_rdkit), "ERR_ROUNDTRIP: Little-endian unpack != RDKit ConvertToNumpyArray"
+
+            fp_lookup[sh] = unpacked_bits
 
     assert len(fp_lookup) == 4423, f"ERR_MISSING_FP: Expected 4,423 decoded fingerprints, got {len(fp_lookup)}"
+    assert decoded_fp_hashes == unique_hashes, "ERR_DECODED_SET_MISMATCH: Decoded hashes != unique training hashes"
 
     # Assemble (4432, 2048) in record order
     X_train_u8 = np.empty((len(train_hashes), 2048), dtype=np.uint8)
@@ -339,7 +378,7 @@ def run_fingerprint_unpack_and_mapping(train_hashes: list[str]) -> np.ndarray:
                 assert np.array_equal(X_train_u8[indices[0]], X_train_u8[other_idx]), f"ERR_DUPLICATE_MISMATCH: Inconsistent fp for duplicate {sh}"
     assert dup_counts == 9, f"ERR_DUP_STRUCTURE_COUNT: Expected 9 duplicate structures, found {dup_counts}"
 
-    return X_train_u8
+    return X_train_u8, decoded_fp_hashes, skipped_fp_rows
 
 
 def calculate_duplicate_weights(train_hashes: list[str]) -> np.ndarray:
@@ -375,24 +414,26 @@ def test_synthetic_csv_isolation():
     assert np.allclose(df_parsed["calculated_pIC50"].to_numpy(), [7.50, 8.25, 6.10])
 
 
-def run_negative_split_tests():
+def run_negative_split_tests() -> list[str]:
     split_path = WORKSPACE_ROOT / "data" / "ml" / "egfr" / "scaffold_split_indices.json"
     valid_split = json.loads(split_path.read_text(encoding="utf-8"))
-    
+
     def validate_split_dict(d: dict):
         if "train_indices" not in d or "test_indices" not in d:
             raise KeyError("ERR_SCHEMA_MISSING_KEY")
         tr = d["train_indices"]
         te = d["test_indices"]
-        
+
         for name, arr in [("train", tr), ("test", te)]:
+            if not isinstance(arr, list):
+                raise TypeError(f"ERR_INVALID_CONTAINER_TYPE: {name} is not a list")
             if not all(isinstance(x, int) and not isinstance(x, bool) for x in arr):
                 raise TypeError(f"ERR_INVALID_INDEX_TYPE: Non-integer in {name}")
             if len(set(arr)) != len(arr):
                 raise ValueError(f"ERR_DUPLICATE_INDEX: Duplicates in {name}")
             if any(x < 0 or x >= 5563 for x in arr):
                 raise ValueError(f"ERR_INDEX_OUT_OF_BOUNDS: Out of bounds in {name}")
-                
+
         if len(set(tr).intersection(set(te))) > 0:
             raise ValueError("ERR_INDEX_OVERLAP: Train and test partitions intersect")
         if len(tr) != 4432:
@@ -402,95 +443,51 @@ def run_negative_split_tests():
         if (len(tr) + len(te)) != 5563:
             raise ValueError("ERR_RECORD_TOTAL_MISMATCH: Total != 5563")
 
-    # NEG-01: Index Overlap
-    d = json.loads(json.dumps(valid_split))
-    d["test_indices"][0] = d["train_indices"][0]
-    try:
-        validate_split_dict(d)
-        raise AssertionError("NEG-01 failed to fail")
-    except ValueError as e:
-        assert "ERR_INDEX_OVERLAP" in str(e)
+    def _mut_overlap(d): d["test_indices"][0] = d["train_indices"][0]
+    def _mut_test_count(d): d["test_indices"] = d["test_indices"][:-1]
+    def _mut_train_count(d): d["train_indices"] = d["train_indices"][:-1]
+    def _mut_train_neg(d): d["train_indices"][0] = -1
+    def _mut_train_upper(d): d["train_indices"][0] = 5563
+    def _mut_test_neg(d): d["test_indices"][0] = -1
+    def _mut_test_upper(d): d["test_indices"][0] = 5563
+    def _mut_train_bool(d): d["train_indices"][0] = True
+    def _mut_train_float(d): d["train_indices"][0] = 42.0
+    def _mut_train_str(d): d["train_indices"][0] = "42"
+    def _mut_test_dup(d): d["test_indices"][1] = d["test_indices"][0]
+    def _mut_train_dup(d): d["train_indices"][1] = d["train_indices"][0]
+    def _mut_missing_test(d): del d["test_indices"]
+    def _mut_missing_train(d): del d["train_indices"]
 
-    # NEG-02: Test Record Count
-    d = json.loads(json.dumps(valid_split))
-    d["test_indices"] = d["test_indices"][:-1]
-    try:
-        validate_split_dict(d)
-        raise AssertionError("NEG-02 failed to fail")
-    except ValueError as e:
-        assert "ERR_SPLIT_RECORD_COUNT" in str(e)
+    test_cases = [
+        ("NEG-01", "Index Overlap", _mut_overlap, ValueError, "ERR_INDEX_OVERLAP"),
+        ("NEG-02", "Test Record Count", _mut_test_count, ValueError, "ERR_SPLIT_RECORD_COUNT"),
+        ("NEG-03", "Train Record Count", _mut_train_count, ValueError, "ERR_TRAIN_RECORD_COUNT"),
+        ("NEG-04", "Train Negative Index Bounds", _mut_train_neg, ValueError, "ERR_INDEX_OUT_OF_BOUNDS"),
+        ("NEG-05", "Train Upper Index Bounds", _mut_train_upper, ValueError, "ERR_INDEX_OUT_OF_BOUNDS"),
+        ("NEG-06", "Test Negative Index Bounds", _mut_test_neg, ValueError, "ERR_INDEX_OUT_OF_BOUNDS"),
+        ("NEG-07", "Test Upper Index Bounds", _mut_test_upper, ValueError, "ERR_INDEX_OUT_OF_BOUNDS"),
+        ("NEG-08", "Boolean Dtype Index", _mut_train_bool, TypeError, "ERR_INVALID_INDEX_TYPE"),
+        ("NEG-09", "Float Dtype Index", _mut_train_float, TypeError, "ERR_INVALID_INDEX_TYPE"),
+        ("NEG-10", "String Dtype Index", _mut_train_str, TypeError, "ERR_INVALID_INDEX_TYPE"),
+        ("NEG-11", "Duplicate Test Index", _mut_test_dup, ValueError, "ERR_DUPLICATE_INDEX"),
+        ("NEG-12", "Duplicate Train Index", _mut_train_dup, ValueError, "ERR_DUPLICATE_INDEX"),
+        ("NEG-13", "Schema Missing test_indices Key", _mut_missing_test, KeyError, "ERR_SCHEMA_MISSING_KEY"),
+        ("NEG-14", "Schema Missing train_indices Key", _mut_missing_train, KeyError, "ERR_SCHEMA_MISSING_KEY"),
+    ]
 
-    # NEG-03: Train Record Count
-    d = json.loads(json.dumps(valid_split))
-    d["train_indices"] = d["train_indices"][:-1]
-    try:
-        validate_split_dict(d)
-        raise AssertionError("NEG-03 failed to fail")
-    except ValueError as e:
-        assert "ERR_TRAIN_RECORD_COUNT" in str(e)
+    executed_ids = []
+    for test_id, desc, mutator, exc_type, expected_code in test_cases:
+        d = json.loads(json.dumps(valid_split))
+        mutator(d)
+        try:
+            validate_split_dict(d)
+            raise AssertionError(f"{test_id} ({desc}) failed to fail")
+        except exc_type as e:
+            assert expected_code in str(e), f"{test_id} unexpected error: {e}"
+            executed_ids.append(test_id)
+            print(f"  [{test_id} PASS] {desc} -> {expected_code}")
 
-    # NEG-04: Negative Index Bounds
-    d = json.loads(json.dumps(valid_split))
-    d["train_indices"][0] = -1
-    try:
-        validate_split_dict(d)
-        raise AssertionError("NEG-04 failed to fail")
-    except ValueError as e:
-        assert "ERR_INDEX_OUT_OF_BOUNDS" in str(e)
-
-    # NEG-05: Upper Index Bounds
-    d = json.loads(json.dumps(valid_split))
-    d["train_indices"][0] = 5563
-    try:
-        validate_split_dict(d)
-        raise AssertionError("NEG-05 failed to fail")
-    except ValueError as e:
-        assert "ERR_INDEX_OUT_OF_BOUNDS" in str(e)
-
-    # NEG-09: Float Dtype Index
-    d = json.loads(json.dumps(valid_split))
-    d["train_indices"][0] = 42.0
-    try:
-        validate_split_dict(d)
-        raise AssertionError("NEG-09 failed to fail")
-    except TypeError as e:
-        assert "ERR_INVALID_INDEX_TYPE" in str(e)
-
-    # NEG-10: String Dtype Index
-    d = json.loads(json.dumps(valid_split))
-    d["train_indices"][0] = "42"
-    try:
-        validate_split_dict(d)
-        raise AssertionError("NEG-10 failed to fail")
-    except TypeError as e:
-        assert "ERR_INVALID_INDEX_TYPE" in str(e)
-
-    # NEG-11: Duplicate Test Index
-    d = json.loads(json.dumps(valid_split))
-    d["test_indices"][1] = d["test_indices"][0]
-    try:
-        validate_split_dict(d)
-        raise AssertionError("NEG-11 failed to fail")
-    except ValueError as e:
-        assert "ERR_DUPLICATE_INDEX" in str(e)
-
-    # NEG-12: Duplicate Train Index
-    d = json.loads(json.dumps(valid_split))
-    d["train_indices"][1] = d["train_indices"][0]
-    try:
-        validate_split_dict(d)
-        raise AssertionError("NEG-12 failed to fail")
-    except ValueError as e:
-        assert "ERR_DUPLICATE_INDEX" in str(e)
-
-    # NEG-13: Schema Missing Key
-    d = json.loads(json.dumps(valid_split))
-    del d["test_indices"]
-    try:
-        validate_split_dict(d)
-        raise AssertionError("NEG-13 failed to fail")
-    except KeyError as e:
-        assert "ERR_SCHEMA_MISSING_KEY" in str(e)
+    return executed_ids
 
 
 if __name__ == "__main__":
