@@ -73,10 +73,10 @@ from sklearn.ensemble import RandomForestRegressor
 
 H_CODE = "cbe0a4e93c308bcc02e03d9132d8ab4458ee5823"
 H_APPROVAL = "951fa255929bed4b7571c519c582076a55fbf725"
-APPROVED_MANIFEST_SHA256 = "428c827d2eba6a44c67a98272b3253e3223a9b336048ca1f3ae0a9c64db91368"
+APPROVED_MANIFEST_SHA256 = "1de99b95a6d2e809d98e22acda3249aca94cbce77c34425dcf426d060d9adb8a"
 APPROVED_UID_CHECKSUM = "f6019ff53960bc55058ed3a81e18edecb33b7c584a76e566c2807440d28401a6"
 
-MANIFEST_RELPATH = "data/ml/egfr/pre_test_freeze_manifest.json"
+MANIFEST_RELPATH = "data/ml/egfr/pre_test_freeze_manifest_py313_17.json"
 STD_CSV_RELPATH = "data/processed/egfr/EGFR_compounds_standardized.csv"
 FP_CSV_RELPATH = "data/fingerprints/egfr/EGFR_compounds_fingerprints.csv"
 SPLIT_JSON_RELPATH = "data/ml/egfr/scaffold_split_indices.json"

@@ -74,6 +74,8 @@ from sklearn.ensemble import RandomForestRegressor
 
 H_CODE = "cbe0a4e93c308bcc02e03d9132d8ab4458ee5823"
 H_APPROVAL = "951fa255929bed4b7571c519c582076a55fbf725"
+MANIFEST_RELPATH = "data/ml/egfr/pre_test_freeze_manifest_py313_17.json"
+APPROVED_MANIFEST_SHA256 = "1de99b95a6d2e809d98e22acda3249aca94cbce77c34425dcf426d060d9adb8a"
 
 FROZEN_RF_18_PARAMS = {
     "bootstrap": True,
@@ -145,11 +147,16 @@ def run_preflight_checks(expected_commit: str):
     print("[G-04 PASS] Byte-safe Git blob object IDs verified for launcher and runner scripts.")
 
     # Gate G-05: Environment Version Parity (Core 7 + 69 Transitive)
-    manifest_path = WORKSPACE_ROOT / "data" / "ml" / "egfr" / "pre_test_freeze_manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    
+    manifest_path = WORKSPACE_ROOT / MANIFEST_RELPATH
+    manifest_bytes = manifest_path.read_bytes()
+    actual_manifest_sha256 = hashlib.sha256(manifest_bytes).hexdigest()
+    assert actual_manifest_sha256 == APPROVED_MANIFEST_SHA256, (
+        f"G-05 FAIL: Manifest SHA-256 mismatch: {actual_manifest_sha256} != {APPROVED_MANIFEST_SHA256}"
+    )
+    manifest = json.loads(manifest_bytes.decode("utf-8"))
+
     core_expected = {
-        "python": "3.13.7",
+        "python": "3.13.17",
         "rdkit": "2026.9.2",
         "scikit-learn": "1.9.1",
         "pandas": "3.1.1",
