@@ -111,27 +111,41 @@ def get_git_output(cmd_args: list[str]) -> str:
 
 class InputFileLockManager:
     """Acquires shared read-only OS locks (FILE_SHARE_READ on Windows) to prevent
-    external modification, truncation, or deletion of training inputs during execution."""
+    external modification, truncation, deletion, or replacement of training inputs."""
 
     def __init__(self, paths: list[Path]):
         self.paths = paths
         self._handles: list[int] = []
 
-    def __enter__(self):
-        if os.name == "nt":
+    def _close_handles(self):
+        if self._handles and os.name == "nt":
             kernel32 = ctypes.windll.kernel32
-            GENERIC_READ = 0x80000000
-            FILE_SHARE_READ = 0x00000001
-            OPEN_EXISTING = 3
-            FILE_ATTRIBUTE_NORMAL = 0x00000080
-            INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
+            kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+            kernel32.CloseHandle.restype = ctypes.c_int
+            for handle in self._handles:
+                kernel32.CloseHandle(handle)
+            self._handles.clear()
 
-            kernel32.CreateFileW.argtypes = [
-                ctypes.c_wchar_p, ctypes.c_uint32, ctypes.c_uint32,
-                ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p
-            ]
-            kernel32.CreateFileW.restype = ctypes.c_void_p
+    def __enter__(self):
+        if os.name != "nt" or sys.platform != "win32":
+            raise RuntimeError(
+                f"CRITICAL ABORT: InputFileLockManager requires Windows (got os.name={os.name!r}, sys.platform={sys.platform!r})."
+            )
 
+        kernel32 = ctypes.windll.kernel32
+        GENERIC_READ = 0x80000000
+        FILE_SHARE_READ = 0x00000001
+        OPEN_EXISTING = 3
+        FILE_ATTRIBUTE_NORMAL = 0x00000080
+        INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
+
+        kernel32.CreateFileW.argtypes = [
+            ctypes.c_wchar_p, ctypes.c_uint32, ctypes.c_uint32,
+            ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p
+        ]
+        kernel32.CreateFileW.restype = ctypes.c_void_p
+
+        try:
             for p in self.paths:
                 handle = kernel32.CreateFileW(
                     str(p), GENERIC_READ, FILE_SHARE_READ, None,
@@ -140,16 +154,40 @@ class InputFileLockManager:
                 if handle == INVALID_HANDLE_VALUE or handle is None:
                     raise OSError(f"CRITICAL ABORT: Failed to acquire FILE_SHARE_READ lock on {p}")
                 self._handles.append(handle)
+        except Exception:
+            self._close_handles()
+            raise
+
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        if os.name == "nt" and self._handles:
-            kernel32 = ctypes.windll.kernel32
-            kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
-            kernel32.CloseHandle.restype = ctypes.c_int
-            for handle in self._handles:
-                kernel32.CloseHandle(handle)
-            self._handles.clear()
+        self._close_handles()
+
+
+def run_preflight_guard(expected_commit: str, actual_head: str):
+    """Fail-closed guard: verify preflight_verifier.py blob and run it under -I -S."""
+    assert actual_head == expected_commit, f"HEAD ({actual_head}) != expected ({expected_commit})"
+    preflight_rel = "runners/preflight_verifier.py"
+    preflight_path = WORKSPACE_ROOT / preflight_rel
+    assert preflight_path.exists(), f"CRITICAL ABORT: Missing preflight verifier: {preflight_rel}"
+
+    preflight_blob = get_git_output(["hash-object", "--no-filters", preflight_rel])
+    expected_preflight_blob = get_git_output(["rev-parse", f"{actual_head}:{preflight_rel}"])
+    assert preflight_blob == expected_preflight_blob, (
+        f"CRITICAL ABORT: Preflight verifier blob mismatch ({preflight_blob} != {expected_preflight_blob})"
+    )
+
+    print(f"\n[PREFLIGHT GUARD] Verified preflight blob ({preflight_blob}); executing isolated preflight (-I -S)...")
+    proc = subprocess.run(
+        [sys.executable, "-I", "-S", str(preflight_path), "--expected-commit", expected_commit],
+        cwd=WORKSPACE_ROOT,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"CRITICAL ABORT: Preflight verifier failed with exit code {proc.returncode}; "
+            "aborting training before data loading or model fitting."
+        )
+    print("[PASS] Fail-closed preflight guard passed (exit code 0).")
 
 
 def verify_input_sha256(rel_path: str, expected_sha256: str) -> str:
@@ -379,13 +417,15 @@ def execute_final_training(expected_commit: str):
     print(" DrugAffinity Sub-Plan 4.4.3: Final Model Training Execution")
     print("=" * 70)
 
-    # 1. Commit and Blob Pre-check
+    # 1. Commit and Blob Pre-check + Fail-Closed Preflight Guard
     actual_head = get_git_output(["rev-parse", "HEAD"])
     assert actual_head == expected_commit, f"HEAD ({actual_head}) != expected ({expected_commit})"
     
     runner_blob = get_git_output(["hash-object", "--no-filters", "runners/train_final_model.py"])
     expected_runner_blob = get_git_output(["rev-parse", f"{actual_head}:runners/train_final_model.py"])
     assert runner_blob == expected_runner_blob, "Self-blob verification failed"
+
+    run_preflight_guard(expected_commit, actual_head)
 
     # 2. Freeze Manifest Verification & Shared-Read Input Locking
     manifest, actual_manifest_sha256 = verify_freeze_manifest()
