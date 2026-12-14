@@ -1,0 +1,51 @@
+{
+  "provenance_record_version": "1.0",
+  "archival_recorded_at_utc": "2026-12-14T08:44:53.047668+00:00",
+  "archival_status": "POST_EVALUATION_RECOVERY_AND_ARCHIVAL_COMMIT",
+  "pre_evaluation_freeze_disclosure": "runners/evaluate_outer_test.py was untracked at the time outer-test evaluation was executed and was NOT committed or frozen in Git prior to outer-test label/fingerprint access. This archival commit occurred post-evaluation.",
+  "original_evaluation_source_commit": "d0546f332a6da7cdfcc60bb9edcd016005c93104",
+  "execution_command": ".\\\\.venv\\\\Scripts\\\\python.exe -I -S runners/evaluate_outer_test.py --expected-commit d0546f332a6da7cdfcc60bb9edcd016005c93104",
+  "evaluation_executed_at_utc": "2026-12-14T07:38:01.545881+00:00",
+  "evaluation_runner": {
+    "path": "runners/evaluate_outer_test.py",
+    "raw_sha256": "93df1a229765a84f44672f45bd7ab7754bae2c29d1f28e31028eac5c5673a641",
+    "git_blob_id": "282ece6021af0b727b6178caa4023d984827374b"
+  },
+  "model_artifacts": {
+    "model_path": "models/final_rf_model.joblib",
+    "model_sha256": "49b057feab819ef03e4795549ecbf975a3065286fa56a80b64fcf5cbf85c7b1d",
+    "metadata_path": "models/final_rf_model.meta.json",
+    "metadata_sha256": "c88fa6e58e85b67c5962b75ba73d0c961a5a0a95bff4fb6f84f8a0fd6abdf259"
+  },
+  "evaluation_outputs": {
+    "predictions_csv_path": "data/predictions/egfr/outer_test_predictions.csv",
+    "predictions_csv_sha256": "093aadfa2944fec7324cbe8ec4ad4dc4f4fe2f98c735fd362ffbfc43da8070ec",
+    "report_json_path": "data/predictions/egfr/outer_test_evaluation_report.json",
+    "report_json_sha256": "0119dcae1347fe097c06e0eb4156ce570f056c0018c040574bbc33a5084a0b50"
+  },
+  "manifest_and_dataset_references": {
+    "manifest_path": "data/ml/egfr/pre_test_freeze_manifest_py313_17.json",
+    "manifest_sha256": "e5199681ad9fa9a966e10001062ef9032ab961740117fee15087adf32bdd1337",
+    "standardized_csv_sha256": "e90468a7f56d3ad31b94dc0b3fc95cd5351766ff65449682949651915df01792",
+    "fingerprint_csv_sha256": "7e012c0cb5938ffc6a5d589892399e11134e0dc0e0cd4ef302912380eadbc702",
+    "split_indices_sha256": "5fc7e2ba8bf10a01e1ba78058f12b393f88d9b7c165721d20c1aa0736e73d10e",
+    "record_map_csv_sha256": "3c15e1e4634273ecc016f97ff81047a4f69704eadf5b52cf194ba51b82e8d402"
+  },
+  "environment_reference": {
+    "python_version": "3.13.17",
+    "manifest_path": "data/ml/egfr/pre_test_freeze_manifest_py313_17.json",
+    "n_pinned_distributions": 69
+  },
+  "recovery_history": {
+    "model_deterministically_reproduced": true,
+    "cause_of_original_corruption": "IDE UTF-8 text re-save of binary zlib stream (4,335,464 U+FFFD replacements)",
+    "corrupted_artifact_sha256": "95cfb1dabd6eaf23f61178727fc92bd5e24a9a9316dc174f52a0adb94e8e76f9",
+    "corrupted_artifact_size_bytes": 17738756,
+    "corrupted_artifact_forensic_copy": "forensic_corrupted_final_rf_model.joblib (preserved in scratch)",
+    "regenerated_artifact_sha256": "49b057feab819ef03e4795549ecbf975a3065286fa56a80b64fcf5cbf85c7b1d",
+    "regenerated_artifact_size_bytes": 9178894,
+    "exact_sha256_reproduction": true,
+    "outer_test_prediction_max_abs_diff": 0.0,
+    "statement": "The original model artifact was deterministically reproduced bit-for-bit after the original artifact was corrupted on disk. Sub-Plan 4.4.4 outer-test evaluation was not re-executed, and original evaluation outputs were preserved unchanged."
+  }
+}
