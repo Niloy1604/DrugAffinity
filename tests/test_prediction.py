@@ -7,6 +7,8 @@ never modifies frozen Phase 4.4 artifacts.
 """
 
 from pathlib import Path
+import csv
+import io
 import shutil
 import pytest
 
@@ -23,6 +25,14 @@ from backend.prediction import (
     InvalidReferenceSmilesError,
     InvalidSortFieldError,
     MissingReferenceForSortError,
+)
+from backend.prediction.export import (
+    EXPORT_CSV_COLUMNS,
+    CsvSizeLimitError,
+    CsvValidationError,
+    format_predictions_csv,
+    parse_candidate_csv,
+    predict_csv_in_chunks,
 )
 
 # Diverse valid SMILES (including known EGFR-like scaffold, aspirin, benzene)
@@ -331,3 +341,189 @@ def test_integrity_failure_fails_closed(tmp_path: Path) -> None:
     with pytest.raises(ModelIntegrityError):
         bad_inf = BioactivityInferenceService(model_path=tampered_model)
         CandidatePredictionService(inference_service=bad_inf)
+
+
+# ---------------------------------------------------------------------------
+# Plan 5.2 — CSV Ingestion, Export Formatting & Chunked Dataset Execution
+# ---------------------------------------------------------------------------
+
+
+def test_parse_candidate_csv_validation_and_id_precedence() -> None:
+    # Deterministic compound_id > id > molecule_chembl_id precedence + UTF-8-SIG BOM
+    csv_bytes = (
+        "\ufeffcompound_id,id,molecule_chembl_id,smiles\n"
+        "CID_1,ID_1,CHEMBL1,c1ccccc1\n"
+        " ,ID_2,CHEMBL2,CC(=O)O\n"
+        ",,CHEMBL3,CCO\n"
+        ",,,  c1ccccc1  \n"
+    ).encode("utf-8")
+
+    parsed = parse_candidate_csv(csv_bytes)
+    assert len(parsed) == 4
+    assert [c.compound_id for c in parsed] == ["CID_1", "ID_2", "CHEMBL3", None]
+    assert [c.input_index for c in parsed] == [0, 1, 2, 3]
+    # Exact original_smiles preserved (including leading/trailing whitespace)
+    assert parsed[3].smiles == "  c1ccccc1  "
+
+    # Empty, invalid UTF-8, missing smiles header, malformed CSV
+    with pytest.raises(CsvValidationError):
+        parse_candidate_csv(b"")
+    with pytest.raises(CsvValidationError):
+        parse_candidate_csv(b"   \n  ")
+    with pytest.raises(CsvValidationError):
+        parse_candidate_csv(b"\xff\xfe\x00\x00")
+    with pytest.raises(CsvValidationError):
+        parse_candidate_csv(b"compound_id,name\n1,aspirin\n")
+    with pytest.raises(CsvValidationError):
+        parse_candidate_csv(b"compound_id,smiles\n1,c1ccccc1,extra_col\n")
+
+    # Size limits
+    with pytest.raises(CsvSizeLimitError) as exc_file:
+        parse_candidate_csv(b"smiles\nc1ccccc1\n", max_file_size_bytes=5)
+    assert exc_file.value.limit_type == "file_size"
+
+    with pytest.raises(CsvSizeLimitError) as exc_batch:
+        parse_candidate_csv(b"smiles\nC\nCC\nCCC\n", max_batch_size=2)
+    assert exc_batch.value.limit_type == "batch_size"
+
+
+def test_format_predictions_csv_preserves_failures_and_sanitizes_export_only(
+    prediction_service: CandidatePredictionService,
+) -> None:
+    dangerous_ref = "=CMD('calc')"
+    # Note: invalid SMILES starting with formula triggers (=, +, -, @, \t, \r)
+    candidates = [
+        {"compound_id": "=SUM(A1:A2)", "smiles": ERLOTINIB_SMILES},
+        {"compound_id": "+123", "smiles": "-INVALID_SMILES"},
+        {"compound_id": "@evil", "smiles": "\tBAD"},
+        {"compound_id": "NORMAL", "smiles": "\rBAD"},
+    ]
+    # First test with valid reference, then verify formula-injection on reference_smiles via model_copy
+    res = prediction_service.predict_and_rank(
+        candidates,
+        reference_smiles=ERLOTINIB_SMILES,
+        sort_by="predicted_pIC50",
+    )
+    # Inject a formula-prefixed reference_smiles on a copy to verify export-only sanitization
+    patched_results = [
+        r.model_copy(update={"reference_smiles": dangerous_ref}) if r.status == "SUCCESS" else r
+        for r in res.results
+    ]
+    patched_batch = res.model_copy(update={"results": patched_results})
+
+    csv_text = format_predictions_csv(patched_batch)
+    parsed_rows = list(csv.reader(io.StringIO(csv_text)))
+    assert parsed_rows[0] == EXPORT_CSV_COLUMNS
+    assert len(parsed_rows) == 5  # 1 header + 1 SUCCESS + 3 FAILED
+
+    col_idx = {name: i for i, name in enumerate(EXPORT_CSV_COLUMNS)}
+    succ_row = parsed_rows[1]
+    assert succ_row[col_idx["status"]] == "SUCCESS"
+    assert succ_row[col_idx["rank"]] == "1"
+    assert succ_row[col_idx["compound_id"]] == "'=SUM(A1:A2)"
+    assert succ_row[col_idx["reference_smiles"]] == f"'{dangerous_ref}"
+
+    for fail_row in parsed_rows[2:]:
+        assert fail_row[col_idx["status"]] == "FAILED"
+        assert fail_row[col_idx["rank"]] == ""
+        assert fail_row[col_idx["predicted_pIC50"]] == ""
+        assert fail_row[col_idx["estimated_ic50_nM"]] == ""
+        assert fail_row[col_idx["ad_distance"]] == ""
+        assert fail_row[col_idx["tanimoto_similarity_to_reference"]] == ""
+        assert fail_row[col_idx["ensemble_disagreement"]] == ""
+        assert fail_row[col_idx["error_message"]] != ""
+
+    assert parsed_rows[2][col_idx["compound_id"]] == "'+123"
+    assert parsed_rows[2][col_idx["original_smiles"]] == "'-INVALID_SMILES"
+    assert parsed_rows[3][col_idx["compound_id"]] == "'@evil"
+    assert parsed_rows[3][col_idx["original_smiles"]] == "'\tBAD"
+    assert parsed_rows[4][col_idx["original_smiles"]] == "'\rBAD"
+
+    # In-memory original_smiles remains string-for-string unchanged
+    assert res.results[1].original_smiles == "-INVALID_SMILES"
+    assert res.results[2].original_smiles == "\tBAD"
+    assert res.results[3].original_smiles == "\rBAD"
+
+
+@pytest.mark.parametrize("sort_by", ["predicted_pIC50", "tanimoto_similarity", "ad_distance"])
+def test_predict_csv_in_chunks_matches_unchunked_global_ranking(
+    inference_service: BioactivityInferenceService,
+    sort_by: str,
+) -> None:
+    csv_payload = (
+        "compound_id,smiles\n"
+        f"CID_B,{ASPIRIN_SMILES}\n"          # index 0 (chunk 0)
+        f"BAD_0,not_valid_0\n"              # index 1 (chunk 0)
+        f"CID_A,{SALTY_ASPIRIN_SMILES}\n"    # index 2 (chunk 1 - ties with index 0 & 4)
+        f"ERL,{ERLOTINIB_SMILES}\n"         # index 3 (chunk 1)
+        f"CID_A,{ASPIRIN_SMILES}\n"          # index 4 (chunk 2)
+        f"BAD_1,not_valid_1\n"              # index 5 (chunk 2)
+        f"BENZ,{BENZENE_SMILES}\n"           # index 6 (chunk 3)
+    )
+    chunked_service = CandidatePredictionService(
+        inference_service=inference_service,
+        max_batch_size=3,
+    )
+    unchunked_service = CandidatePredictionService(
+        inference_service=inference_service,
+        max_batch_size=100,
+    )
+
+    chunked_res = predict_csv_in_chunks(
+        csv_payload,
+        chunked_service,
+        reference_smiles=ERLOTINIB_SMILES,
+        sort_by=sort_by,  # type: ignore[arg-type]
+        chunk_size=2,
+    )
+    unchunked_candidates = parse_candidate_csv(csv_payload)
+    unchunked_res = unchunked_service.predict_and_rank(
+        unchunked_candidates,
+        reference_smiles=ERLOTINIB_SMILES,
+        sort_by=sort_by,  # type: ignore[arg-type]
+    )
+
+    assert chunked_res.summary == unchunked_res.summary
+    assert len(chunked_res.results) == len(unchunked_res.results) == 7
+    for c_row, u_row in zip(chunked_res.results, unchunked_res.results):
+        assert c_row.rank == u_row.rank
+        assert c_row.input_index == u_row.input_index
+        assert c_row.compound_id == u_row.compound_id
+        assert c_row.original_smiles == u_row.original_smiles
+        assert c_row.status == u_row.status
+        assert c_row.predicted_pIC50 == pytest.approx(u_row.predicted_pIC50)
+        assert c_row.ad_distance == pytest.approx(u_row.ad_distance)
+        assert c_row.tanimoto_similarity_to_reference == pytest.approx(
+            u_row.tanimoto_similarity_to_reference
+        )
+
+    # Plan 5.1 max_batch_size=1_000 default remains unchanged
+    assert CandidatePredictionService(inference_service=inference_service).max_batch_size == 1_000
+
+
+def test_t001_egfr_csv_full_row_count_and_repeatable_chunked_execution(
+    inference_service: BioactivityInferenceService,
+) -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    t001_path = repo_root / "data" / "raw" / "egfr" / "EGFR_compounds.csv"
+
+    # Full 5,568-row T001 CSV parses without silently dropping any rows
+    all_rows = parse_candidate_csv(
+        t001_path.read_bytes(),
+        max_file_size_bytes=None,
+        max_batch_size=None,
+    )
+    assert len(all_rows) == 5568
+    assert all_rows[0].compound_id is not None
+
+    # Take first 25 raw CSV lines (header + 24 records) to verify repeatable multi-chunk execution
+    lines = t001_path.read_text(encoding="utf-8").splitlines()[:25]
+    sample_csv = "\n".join(lines) + "\n"
+
+    svc = CandidatePredictionService(inference_service=inference_service, max_batch_size=10)
+    run_1 = predict_csv_in_chunks(sample_csv, svc, chunk_size=10)
+    run_2 = predict_csv_in_chunks(sample_csv, svc, chunk_size=10)
+
+    assert run_1.summary.total_submitted == 24
+    assert run_1.summary == run_2.summary
+    assert format_predictions_csv(run_1) == format_predictions_csv(run_2)
