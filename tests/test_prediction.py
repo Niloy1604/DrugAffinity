@@ -261,6 +261,66 @@ def test_scientific_safeguards_and_provenance(
     assert res.summary.manifest_sha256 == APPROVED_MANIFEST_SHA256
 
 
+def test_empty_batch_returns_zero_counts_and_empty_results(
+    prediction_service: CandidatePredictionService,
+) -> None:
+    res = prediction_service.predict_and_rank(
+        [],
+        reference_smiles=ERLOTINIB_SMILES,
+        sort_by="predicted_pIC50",
+    )
+    assert res.summary.total_submitted == 0
+    assert res.summary.succeeded == 0
+    assert res.summary.failed == 0
+    assert res.summary.in_domain == 0
+    assert res.summary.borderline == 0
+    assert res.summary.out_of_domain == 0
+    assert res.summary.reference_supplied is True
+    assert res.results == []
+
+
+def test_all_invalid_batch_preserves_order_and_fabricates_nothing(
+    prediction_service: CandidatePredictionService,
+) -> None:
+    candidates = [
+        {"compound_id": "Z_BAD", "smiles": "invalid_1"},
+        {"compound_id": "A_BAD", "smiles": ""},
+        {"compound_id": None, "smiles": "C1CCC"},
+    ]
+    res = prediction_service.predict_and_rank(
+        candidates,
+        reference_smiles=ERLOTINIB_SMILES,
+        sort_by="predicted_pIC50",
+    )
+    assert res.summary.total_submitted == 3
+    assert res.summary.succeeded == 0
+    assert res.summary.failed == 3
+    assert res.summary.in_domain == 0
+    assert res.summary.borderline == 0
+    assert res.summary.out_of_domain == 0
+    assert len(res.results) == 3
+
+    # Deterministic input_index order preserved (not re-sorted by compound_id)
+    assert [r.input_index for r in res.results] == [0, 1, 2]
+    assert [r.compound_id for r in res.results] == ["Z_BAD", "A_BAD", None]
+    assert [r.original_smiles for r in res.results] == ["invalid_1", "", "C1CCC"]
+
+    for row in res.results:
+        assert row.status == "FAILED"
+        assert row.rank is None
+        assert row.canonical_smiles is None
+        assert row.standardized_smiles is None
+        assert row.predicted_pIC50 is None
+        assert row.estimated_ic50_nM is None
+        assert row.reference_smiles is None
+        assert row.tanimoto_similarity_to_reference is None
+        assert row.ad_distance is None
+        assert row.ad_status is None
+        assert row.ensemble_disagreement is None
+        assert row.disagreement_interpretation_note is None
+        assert row.error_message
+
+
 def test_integrity_failure_fails_closed(tmp_path: Path) -> None:
     repo_root = Path(__file__).resolve().parent.parent
     tampered_model = tmp_path / "tampered_model.joblib"

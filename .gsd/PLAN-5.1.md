@@ -48,3 +48,10 @@ Build `backend/prediction/` (`__init__.py`, `models.py`, `service.py`) on top of
 - [x] Structural similarity, computational prediction, and Applicability Domain remain strictly distinct fields; `ensemble_disagreement` is never labeled as confidence or calibrated uncertainty.
 - [x] Integrity failures in `BioactivityInferenceService` fail closed before any batch prediction.
 - [x] Zero modifications to frozen Phase 4.4 artifacts (`models/`, `data/ml/egfr/`, `data/predictions/egfr/`).
+
+## 4. Completion & Frozen Artifact Verification Record
+- **10 Pre-Test Freeze Manifest Artifacts** (`data/ml/egfr/pre_test_freeze_manifest_py313_17.json` + its 9 `artifact_checksums` entries):
+  - `data/ml/egfr/pre_test_freeze_manifest_py313_17.json`, `data/ml/egfr/dataset_metadata.json`, `data/ml/egfr/model_benchmarks_cv.json`, `data/ml/egfr/random_split_indices.json`, and `data/ml/egfr/scaffold_split_indices.json` have both before-implementation and post-implementation SHA-256 hashes matching their approved manifest values.
+  - The remaining 5 manifest artifacts (`data/fingerprints/egfr/EGFR_compounds_fingerprints.csv`, `data/fingerprints/egfr/EGFR_compounds_record_map.csv`, `data/processed/egfr/EGFR_compounds_standardized.csv`, `data/processed/egfr/EGFR_preprocessing_report.json`, and `data/raw/egfr/EGFR_compounds.csv`) were omitted from the original before-implementation checksum snapshot due to a directory wildcard; their post-implementation SHA-256 hashes were independently verified and match their approved manifest hashes (no complete before-and-after comparison is claimed for those 5 files).
+- **5 Additional Phase 4.4 Model & Evaluation Artifacts** (`models/final_rf_model.joblib`, `models/final_rf_model.meta.json`, `data/predictions/egfr/outer_test_predictions.csv`, `data/predictions/egfr/outer_test_evaluation_report.json`, and `data/predictions/egfr/outer_test_evaluation_provenance.json`):
+  - All 5 have both before-implementation and post-implementation SHA-256 hashes matching their approved Phase 4.4 provenance hashes.
