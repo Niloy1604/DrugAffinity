@@ -83,8 +83,8 @@ updated: 2026-11-11T22:55:00+05:30
 - [x] Plan 4.1: Anaconda & Jupyter Integration, Environment Setup & EDA (`notebooks/phase4/01_eda_and_activity_distributions.ipynb`) — ✅ Complete
 - [x] Plan 4.2: ML Dataset Construction, Sample Weighting & Bemis–Murcko Scaffold Splitting (`backend/ml/dataset.py`, `backend/ml/scaffold.py`) — ✅ Complete
 - [x] Plan 4.3: Model Training Framework, Baseline Progression & Scaffold-Aware Cross-Validation (`backend/ml/models.py`, `backend/ml/training.py`) — 🎯 **CLOSED & APPROVED** (Commit `a56732e`)
-- [ ] Plan 4.4: Held-Out Scaffold Test Evaluation, Model Selection, Explainability & Applicability Domain (`.gsd/PLAN-4.4.md`) — 📋 **PROPOSAL REVISION (Version 1.3.4) / AWAITING USER APPROVAL** *(Outer test set N=1,131 is STRICTLY LOCKED AND UNTOUCHED)*
-- [ ] Plan 4.5: Model Serialization, Inference Service & FastAPI Prediction Endpoints (`backend/ml/inference.py`, `backend/api/routers/predictions.py`) — ⬜ Not Started
+- [x] Plan 4.4: Held-Out Scaffold Test Evaluation, Model Selection, Explainability & Applicability Domain (`.gsd/PLAN-4.4.md`) — ✅ **COMPLETE & ARCHIVED** (Training `49b057fe...`, Eval `MAE_w=0.6793`, Archival `cedcf36`)
+- [ ] Plan 4.5: Model Serialization, Inference Service & FastAPI Prediction Endpoints (`.gsd/PLAN-4.5.md`, `backend/ml/inference.py`, `backend/api/routers/predictions.py`) — 📋 **PLANNED (Awaiting Approval)**
 
 ---
 
@@ -107,10 +107,10 @@ updated: 2026-11-11T22:55:00+05:30
 | Phase | Status | Plans | Complete |
 |-------|--------|-------|----------|
 | 1: Foundation, Target Registry, CSV Storage & Initial FastAPI | ✅ | 5/5 | 100% |
-| 2: Data Cleaning, Standardization & Activity | 🔄 | 1/4 | 25% |
-| 3: Fingerprinting & Tanimoto Similarity | ⬜ | 0/4 | — |
-| 4: Machine Learning Pipeline & Evaluation | 🔄 | 3/5 | 60% |
-| 5: Prediction Service, CSV Export & Complete API | ⬜ | 0/4 | — |
+| 2: Data Cleaning, Standardization & Activity | ✅ | 4/4 | 100% |
+| 3: Fingerprinting & Tanimoto Similarity | ✅ | 4/4 | 100% |
+| 4: Machine Learning Pipeline & Evaluation | 🔄 | 4/5 | 80% |
+| 5: Prediction Service, CSV Export & Complete API | ⬜ | 0/4 | 0% |
 
 ---
 

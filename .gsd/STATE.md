@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-14T00:30:00+05:30
+updated: 2026-12-14T14:44:00+05:30
 ---
 
 # Project State
@@ -8,34 +8,29 @@ updated: 2026-11-14T00:30:00+05:30
 
 **Milestone:** v1.0 — Python Backend & ML Pipeline
 **Phase:** Phase 4 — Machine Learning Bioactivity Pipeline & Generalization Evaluation
-**Status:** 🎯 Plan 4.4 Approved (v1.3.4) | Sub-Plan 4.4.1 Complete & Verified (Awaiting User Review & Approval for Sub-Plan 4.4.2)
-**Plan:** Plan 4.4 (Held-Out Scaffold Test Evaluation, Model Selection, Explainability & Applicability Domain)
+**Status:** ✅ Plan 4.4 Complete & Archived | 📋 Plan 4.5 Planned (Awaiting User Review & Approval)
+**Plan:** Plan 4.5 (Model Serialization, Inference Service & FastAPI Prediction Endpoints)
 **Frozen Pre-Test Code Commit ($H_{\text{code}}$):** `cbe0a4e93c308bcc02e03d9132d8ab4458ee5823`
-**Outer Test Isolation:** 🔒 Outer test set (N=1,131 records, 1,105 structures, 238 scaffolds) is **STRICTLY LOCKED AND UNTOUCHED**.
+**Pre-Test Approval Commit ($H_{\text{approval}}$):** `951fa255929bed4b7571c519c582076a55fbf725`
+**Python 3.13.17 Migration Commit:** `d0546f332a6da7cdfcc60bb9edcd016005c93104`
+**Post-Evaluation Archival & Recovery Commits:** `3902848ec596fd3cf908ef9e660405e68451b72e` → `cedcf3628926f5ce9f1ba1c249fb28bee47760b6`
 
-## Last Action: Sub-Plan 4.4.1 Pre-Test Core Modules Implementation & Verification
+## Last Action: Plan 4.4 Complete (Sub-Plans 4.4.1–4.4.4, Recovery & Archival)
 
-Sub-Plan 4.4.1 has completed full implementation, unit verification, and follow-up corrections:
-- **Original Implementation Commit:** `76db0059837a93783d96f4cd9cd919662004f5e4`
-- **Follow-Up Refinement Commit:** `d16f90935ae564a514e02e8dd0b94666c2d97827`
-- **Final Protocol Protection Commit ($H_{\text{code}}$):** `cbe0a4e93c308bcc02e03d9132d8ab4458ee5823`
-- **Applicability Domain Terminology:**
-  - Standardized strictly to `IN_DOMAIN` ($D(q) \le D_{90}$), `BORDERLINE` ($D_{90} < D(q) \le D_{99}$), and `OUT_OF_DOMAIN` ($D(q) > D_{99}$).
-  - Random Forest tree-to-tree standard deviation designated formally as **ensemble disagreement**, not calibrated predictive uncertainty or confidence.
-- **Centralized Evaluation-Critical Inventory (`EVALUATION_CRITICAL_PATHS`):**
-  - Expanded to cover all existing modules and configurations including the evaluation protocol itself: `[".gsd/PLAN-4.4.md", "backend/ml/", "backend/cheminformatics/", "backend/preprocessing/", "backend/datasets/", "backend/core/", "tests/", "scripts/", "requirements.txt", "pytest.ini", "VERSION"]`.
-  - All scripts in `scripts/` and platform version `VERSION` are tracked in Git.
-- **Six-Point Provenance Verification Gate:**
-  - All 6 checks passing cleanly with zero uncommitted critical files and zero artifact mismatches.
-- **Artifact Integrity:**
-  - All canonical Phase 2/3 and Plan 4.2/4.3 data artifacts remain 100% bitwise immutable.
-- **Outer Test Isolation:**
-  - Outer test set ($N=1,131$) has NOT been accessed, predicted upon, or evaluated. No model has been trained on the outer training set.
+Plan 4.4 has completed all four sub-plans, deterministic recovery, and post-evaluation archival:
+- **Sub-Plan 4.4.1 ($H_{\text{code}}$ = `cbe0a4e93c308bcc02e03d9132d8ab4458ee5823`):** Implemented `backend/ml/{artifacts,domain,evaluation,explainability,freeze}.py` and unit tests.
+- **Sub-Plan 4.4.2 ($H_{\text{approval}}$ = `951fa255929bed4b7571c519c582076a55fbf725`):** Generated `data/ml/egfr/pre_test_freeze_manifest.json` (later extended to Python 3.13.17 via `data/ml/egfr/pre_test_freeze_manifest_py313_17.json`, SHA-256 `e5199681ad9fa9a966e10001062ef9032ab961740117fee15087adf32bdd1337`, commit `d0546f332a6da7cdfcc60bb9edcd016005c93104`).
+- **Sub-Plan 4.4.3 (Final RF Training & Deterministic Recovery):** Trained and verified `models/final_rf_model.joblib` (`9,178,894` bytes, SHA-256 `49b057feab819ef03e4795549ecbf975a3065286fa56a80b64fcf5cbf85c7b1d`, 100 trees, 2,048 bits, dual-fit & reload parity). Deterministically reproduced bit-for-bit after an IDE UTF-8 re-save corrupted the first file (`95cfb1da...`, quarantined outside `models/`).
+- **Sub-Plan 4.4.4 (Held-Out Outer-Test Evaluation, $N=1{,}131$ records, $1{,}105$ unique structures, $238$ scaffolds):**
+  - $\text{MAE}_w = 0.6793$ (95% CI `[0.5525, 0.7399]`), $\text{RMSE}_w = 0.8996$ (`[0.7295, 0.9676]`), $R^2_w = 0.5384$ (`[0.3954, 0.7199]`), $\text{MedAE}_s = 0.5305$, $r_w = 0.7347$, $\rho_s = 0.6972$ (`[0.6173, 0.8330]`).
+  - Outputs preserved in `data/predictions/egfr/outer_test_predictions.csv` (`093aadfa...`), `outer_test_evaluation_report.json` (`0119dcae...`), and `outer_test_evaluation_provenance.json` (`6e43dca7...`).
+  - Post-evaluation archival commits: `3902848ec596fd3cf908ef9e660405e68451b72e` (`runners/evaluate_outer_test.py`) and `cedcf3628926f5ce9f1ba1c249fb28bee47760b6` (`outer_test_evaluation_provenance.json`), explicitly documenting that `evaluate_outer_test.py` was untracked at execution time.
 
 ## Next Steps
 
-1. Await explicit user review and approval of the Sub-Plan 4.4.1 verification report.
-2. Upon approval, proceed to **Sub-Plan 4.4.2**: Generate pre-test freeze manifest on outer training set ($N=4,432$), calculate $H_{\text{manifest}}$, present for approval commit ($H_{\text{approval}}$), and fit final Random Forest model.
+1. Review and approve `.gsd/PLAN-4.5.md` (Model Serialization, Inference Service & FastAPI Prediction Endpoints).
+2. Upon approval, implement Plan 4.5 (`backend/ml/inference.py`, `backend/api/routers/predictions.py`, `backend/api/schemas/predictions.py`, and unit/API tests).
+3. Proceed to Phase 5 (Plans 5.1–5.4: candidate ranking, batch CSV export, and end-to-end tests).
 
 ## Active Decisions
 
