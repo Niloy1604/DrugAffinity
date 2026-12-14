@@ -2,8 +2,8 @@
 Pydantic Request and Response Schemas for Bioactivity Prediction REST Endpoints (Plan 4.5).
 """
 
-from typing import Dict, List, Optional
-from pydantic import BaseModel, Field
+from typing import Dict, List, Literal, Optional
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class SinglePredictionRequest(BaseModel):
@@ -102,3 +102,101 @@ class ModelStatusResponse(BaseModel):
     fingerprint_configuration: Dict[str, object]
     applicability_domain: ApplicabilityDomainSummary
     validity_notice: str
+
+
+# ---------------------------------------------------------------------------
+# Plan 5.3 — Batch Prediction & Export Schemas
+# ---------------------------------------------------------------------------
+
+
+class CandidateInputSchema(BaseModel):
+    """
+    Public API schema for a single candidate compound in a batch request.
+
+    `extra="forbid"` rejects unexpected fields (including client-supplied
+    `input_index`) with HTTP 422. `input_index` is generated exclusively inside
+    CandidatePredictionService from submission order.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    compound_id: Optional[str] = Field(
+        default=None,
+        description="Optional caller-provided compound identifier.",
+    )
+    smiles: str = Field(
+        ...,
+        description="Raw candidate SMILES string (invalid SMILES produce row-level FAILED records).",
+    )
+
+
+class BatchPredictionRequest(BaseModel):
+    """Request payload for JSON batch prediction and CSV export endpoints."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    candidates: List[CandidateInputSchema] = Field(
+        ...,
+        description="Ordered list of candidate compounds (maximum 1,000 per REST request).",
+    )
+    target_id: str = Field(
+        default="egfr",
+        description="Biological target identifier (currently only 'egfr' is supported).",
+    )
+    reference_smiles: Optional[str] = Field(
+        default=None,
+        description="Optional reference SMILES for Tanimoto similarity comparison.",
+    )
+    sort_by: Literal["predicted_pIC50", "tanimoto_similarity", "ad_distance"] = Field(
+        default="predicted_pIC50",
+        description="Automatic ranking criterion (predicted_pIC50 desc, tanimoto_similarity desc, ad_distance asc).",
+    )
+
+
+class RankedCandidatePredictionSchema(BaseModel):
+    """Single candidate prediction row in a batch response."""
+
+    input_index: int
+    rank: Optional[int] = None
+    compound_id: Optional[str] = None
+    original_smiles: str
+    canonical_smiles: Optional[str] = None
+    standardized_smiles: Optional[str] = None
+    standardization_status: Optional[str] = None
+    predicted_pIC50: Optional[float] = None
+    estimated_ic50_nM: Optional[float] = None
+    is_experimental_measurement: bool = False
+    reference_smiles: Optional[str] = None
+    tanimoto_similarity_to_reference: Optional[float] = None
+    ad_distance: Optional[float] = None
+    ad_status: Optional[str] = None
+    ensemble_disagreement: Optional[float] = None
+    disagreement_interpretation_note: Optional[str] = None
+    target_id: str
+    model_artifact_sha256: str
+    manifest_sha256: str
+    status: Literal["SUCCESS", "FAILED"]
+    error_message: Optional[str] = None
+
+
+class BatchPredictionSummarySchema(BaseModel):
+    """Global summary statistics and provenance for a batch prediction."""
+
+    total_submitted: int
+    succeeded: int
+    failed: int
+    in_domain: int
+    borderline: int
+    out_of_domain: int
+    sort_by: Literal["predicted_pIC50", "tanimoto_similarity", "ad_distance"]
+    sort_direction: Literal["descending", "ascending"]
+    reference_supplied: bool
+    model_artifact_sha256: str
+    manifest_sha256: str
+
+
+class BatchPredictionResponse(BaseModel):
+    """Complete JSON response for batch prediction endpoints."""
+
+    summary: BatchPredictionSummarySchema
+    results: List[RankedCandidatePredictionSchema]

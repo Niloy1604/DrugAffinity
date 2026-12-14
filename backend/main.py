@@ -5,10 +5,13 @@ Starts the REST API server, registers modular routers, enables CORS,
 and serves interactive Swagger UI documentation at /docs.
 """
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from backend.api.routers import health, predictions, preprocessing, similarity, targets
+from backend.api.schemas.similarity import ProblemDetail
 from backend.core.config import settings
 
 
@@ -42,6 +45,61 @@ def create_app() -> FastAPI:
     app.include_router(similarity.router, prefix=settings.api_prefix)
     app.include_router(predictions.router, prefix=settings.api_prefix)
 
+    predictions_prefix = f"{settings.api_prefix}/predictions"
+
+    @app.exception_handler(RequestValidationError)
+    async def prediction_validation_exception_handler(
+        request: Request,
+        exc: RequestValidationError,
+    ) -> JSONResponse:
+        if request.url.path.startswith(predictions_prefix):
+            problem = ProblemDetail(
+                type="https://drugaffinity.org/errors/request-validation-error",
+                title="Request Validation Error",
+                status=422,
+                detail=str(exc.errors()),
+                instance=str(request.url.path),
+                code="REQUEST_VALIDATION_ERROR",
+            )
+            return JSONResponse(
+                status_code=422,
+                content={"detail": problem.model_dump()},
+                media_type="application/problem+json",
+            )
+        return JSONResponse(
+            status_code=422,
+            content={"detail": exc.errors()},
+        )
+
+    @app.exception_handler(HTTPException)
+    async def prediction_http_exception_handler(
+        request: Request,
+        exc: HTTPException,
+    ) -> JSONResponse:
+        if request.url.path.startswith(predictions_prefix):
+            if isinstance(exc.detail, dict):
+                content = {"detail": exc.detail}
+            else:
+                problem = ProblemDetail(
+                    type="https://drugaffinity.org/errors/http-error",
+                    title="Request Error",
+                    status=exc.status_code,
+                    detail=str(exc.detail),
+                    instance=str(request.url.path),
+                    code=f"HTTP_{exc.status_code}",
+                )
+                content = {"detail": problem.model_dump()}
+            return JSONResponse(
+                status_code=exc.status_code,
+                content=content,
+                media_type="application/problem+json",
+            )
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": exc.detail},
+            headers=exc.headers,
+        )
+
     @app.get("/", tags=["Root"])
     def root():
         """Welcome endpoint linking to interactive API documentation."""
@@ -60,6 +118,9 @@ def create_app() -> FastAPI:
             "default_reference_url": f"{settings.api_prefix}/similarity/default-reference",
             "predictions_predict_url": f"{settings.api_prefix}/predictions/predict",
             "predictions_model_status_url": f"{settings.api_prefix}/predictions/model-status",
+            "predictions_batch_url": f"{settings.api_prefix}/predictions/batch",
+            "predictions_batch_csv_url": f"{settings.api_prefix}/predictions/batch-csv",
+            "predictions_export_url": f"{settings.api_prefix}/predictions/export",
         }
 
     return app
