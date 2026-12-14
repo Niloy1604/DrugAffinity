@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-14T14:44:00+05:30
+updated: 2026-12-14T15:22:00+05:30
 ---
 
 # Project State
@@ -7,9 +7,9 @@ updated: 2026-12-14T14:44:00+05:30
 ## Current Position
 
 **Milestone:** v1.0 — Python Backend & ML Pipeline
-**Phase:** Phase 4 — Machine Learning Bioactivity Pipeline & Generalization Evaluation
-**Status:** ✅ Plan 4.4 Complete & Archived | 📋 Plan 4.5 Planned (Awaiting User Review & Approval)
-**Plan:** Plan 4.5 (Model Serialization, Inference Service & FastAPI Prediction Endpoints)
+**Phase:** Phase 5 — Compound Prediction Engine, CSV Export & Complete REST API Suite
+**Status:** ✅ Phase 4 Complete (`5163d9d`) | ✅ Phase 5 Complete (Plans 5.1–5.4 Complete)
+**Plan:** Phase 5 Complete (Awaiting Final User Review)
 **Frozen Pre-Test Code Commit ($H_{\text{code}}$):** `cbe0a4e93c308bcc02e03d9132d8ab4458ee5823`
 **Pre-Test Approval Commit ($H_{\text{approval}}$):** `951fa255929bed4b7571c519c582076a55fbf725`
 **Python 3.13.17 Migration Commit:** `d0546f332a6da7cdfcc60bb9edcd016005c93104`
@@ -26,11 +26,17 @@ Plan 4.4 has completed all four sub-plans, deterministic recovery, and post-eval
   - Outputs preserved in `data/predictions/egfr/outer_test_predictions.csv` (`093aadfa...`), `outer_test_evaluation_report.json` (`0119dcae...`), and `outer_test_evaluation_provenance.json` (`6e43dca7...`).
   - Post-evaluation archival commits: `3902848ec596fd3cf908ef9e660405e68451b72e` (`runners/evaluate_outer_test.py`) and `cedcf3628926f5ce9f1ba1c249fb28bee47760b6` (`outer_test_evaluation_provenance.json`), explicitly documenting that `evaluate_outer_test.py` was untracked at execution time.
 
+## Last Action: Phase 5 Complete (Plans 5.1–5.4)
+
+- **Plan 4.5 (`5163d9d378850febe9d8829a5fd3577c0eaa9ca9`):** Implemented `backend/ml/inference.py`, `backend/api/schemas/predictions.py`, `backend/api/routers/predictions.py`, registered in `backend/main.py`, and passed `275/275` tests (`tests/test_ml_inference.py`, `tests/test_api_predictions.py`, and full regression suite) with all 10 pre-test freeze manifest artifacts verified unchanged.
+- **Plan 5.1 (`a23ccda80f0c0ba4de52f05168e62501ad944efc` / follow-up `65570008882c86f7cdb50985e03833e3c176c034`):** Implemented `backend/prediction/{__init__,models,service}.py` (`CandidatePredictionService`, `max_batch_size=1,000`, internal `input_index`, optional reference similarity, mixed-direction tie-breaking) and 12 unit/service tests (`287/287` full suite passing).
+- **Plan 5.2 (`57978c973917c2d5a435c9f982c9f9c93140ffc5`):** Implemented `backend/prediction/export.py` (`parse_candidate_csv`, `format_predictions_csv`, `predict_csv_in_chunks` with global consolidation and export-only formula-injection sanitization) and 6 Plan 5.2 tests (`18/18` in `tests/test_prediction.py`, `293/293` full suite passing, all 15 frozen Phase 4.4 / T001 artifacts verified unchanged).
+- **Plan 5.3 (`cff4d5d74be5f9e88bacfc03dc183f94ae0b46bd`):** Added `POST /api/predictions/batch`, `POST /api/predictions/batch-csv`, and `POST /api/predictions/export` with strict `extra="forbid"` schemas, consistent RFC-7807 `application/problem+json` handlers, `python-multipart==0.0.34`, and 7 new API tests (`10/10` in `tests/test_api_predictions.py`, `300/300` full suite passing, all 15 frozen artifacts verified unchanged).
+- **Plan 5.4 (Complete):** Added `tests/test_api.py` (4 cross-phase E2E, repeatability, OpenAPI, and 15-artifact integrity tests; `304/304` full pytest suite passing) and `scripts/validate_t001_full.py` (extended 5,568-row T001 validation: `total=5568`, `succeeded=5568`, `failed=0`, `in_domain=5241`, `borderline=319`, `out_of_domain=8`, repeatable CSV output, and all 15 frozen artifacts verified unchanged).
+
 ## Next Steps
 
-1. Review and approve `.gsd/PLAN-4.5.md` (Model Serialization, Inference Service & FastAPI Prediction Endpoints).
-2. Upon approval, implement Plan 4.5 (`backend/ml/inference.py`, `backend/api/routers/predictions.py`, `backend/api/schemas/predictions.py`, and unit/API tests).
-3. Proceed to Phase 5 (Plans 5.1–5.4: candidate ranking, batch CSV export, and end-to-end tests).
+1. Final user review and acceptance of Plan 5.4 / Phase 5 completion.
 
 ## Active Decisions
 

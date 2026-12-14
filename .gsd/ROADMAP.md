@@ -1,29 +1,29 @@
 ---
 milestone: v1.0
 version: 1.0.0
-updated: 2026-11-11T22:55:00+05:30
+updated: 2026-12-14T15:22:00+05:30
 ---
 
 # Roadmap — Milestone v1.0: Python Backend & ML Pipeline
 
-> **Current Phase:** Phase 4 - Machine Learning Bioactivity Pipeline & Generalization Evaluation
-> **Status:** 🔄 In Progress
+> **Current Phase:** Phase 5 - Compound Prediction Engine, CSV Export & Complete REST API Suite
+> **Status:** 📋 Planned (Plans 5.1–5.4 Awaiting User Approval)
 
 ---
 
 ## Must-Haves (from SPEC)
 
-- [ ] Python virtual environment (`.venv`) on Windows with verified RDKit, scikit-learn, OpenCV, and FastAPI compatibility.
-- [ ] Initial FastAPI application entrypoint with `/health` and `/api/targets` endpoints testable via Swagger UI (`/docs`).
-- [ ] Target-agnostic registry initialized with human EGFR (`P00533`, `CHEMBL203`).
-- [ ] Abstract `BaseStorageAdapter` interface with concrete `CSVStorageAdapter` for dataset and artifact persistence (MongoDB-ready design).
-- [ ] Ingestion and validation of TeachOpenCADD T001 EGFR dataset into `data/raw/egfr/`.
-- [ ] Data cleaning pipeline distinguishing assay records from unique compounds, stripping salts with change logging, and generating canonical SMILES while preserving original SMILES.
-- [ ] Bioactivity validation checking $\text{pIC}_{50} = 9 - \log_{10}(\text{IC}_{50}\text{ in nM})$ without silent averaging of incompatible measurements.
+- [x] Python virtual environment (`.venv`) on Windows with verified RDKit, scikit-learn, OpenCV, and FastAPI compatibility.
+- [x] Initial FastAPI application entrypoint with `/health` and `/api/targets` endpoints testable via Swagger UI (`/docs`).
+- [x] Target-agnostic registry initialized with human EGFR (`P00533`, `CHEMBL203`).
+- [x] Abstract `BaseStorageAdapter` interface with concrete `CSVStorageAdapter` for dataset and artifact persistence (MongoDB-ready design).
+- [x] Ingestion and validation of TeachOpenCADD T001 EGFR dataset into `data/raw/egfr/`.
+- [x] Data cleaning pipeline distinguishing assay records from unique compounds, stripping salts with change logging, and generating canonical SMILES while preserving original SMILES.
+- [x] Bioactivity validation checking $\text{pIC}_{50} = 9 - \log_{10}(\text{IC}_{50}\text{ in nM})$ without silent averaging of incompatible measurements.
 - [x] 2048-bit Morgan fingerprint generation (ECFP4) linked to compound identifiers and canonical SMILES.
 - [x] Tanimoto structural similarity screening against a user-selected reference compound (from dataset or custom SMILES; Gefitinib as default example).
-- [ ] Scaffold-aware train/validation/test splitting (Bemis-Murcko) preventing analog leakage.
-- [ ] Baseline Random Forest regression with cross-validation and evaluation on independent test set (MAE, RMSE, $R^2$, Pearson $r$, Plotly/Matplotlib plots).
+- [x] Scaffold-aware train/validation/test splitting (Bemis-Murcko) preventing analog leakage.
+- [x] Baseline Random Forest regression with cross-validation and evaluation on independent test set (MAE, RMSE, $R^2$, Pearson $r$, Plotly/Matplotlib plots).
 - [ ] Compound prediction engine outputting distinct fields for predicted pIC50, estimated IC50 (nM), and reference similarity while retaining original SMILES.
 - [ ] Prediction CSV export.
 
@@ -74,7 +74,7 @@ updated: 2026-11-11T22:55:00+05:30
 ---
 
 ### Phase 4: Machine Learning Bioactivity Pipeline & Generalization Evaluation
-**Status:** 🔄 In Progress
+**Status:** ✅ Complete
 **Objective:** Prepare feature matrix ($X$) from Morgan fingerprints and target vector ($y$) from experimental pIC50, enforce strict train/validation/test separation via Bemis-Murcko scaffold splitting to prevent analog leakage, train regression model hierarchy (Dummy, Ridge, Random Forest, Extra Trees, HistGradientBoosting) with scaffold-grouped cross-validation, evaluate generalization gap on independent scaffold test set (weighted MAE, RMSE, $R^2$, MedAE, Pearson, Spearman), analyze explainability and applicability domain, serialize the lead model artifact, and expose prediction endpoints.
 **Depends on:** Phase 3
 **Requirements:** REQ-10, REQ-11, REQ-12, NFR-02, NFR-04, NFR-06
@@ -84,21 +84,21 @@ updated: 2026-11-11T22:55:00+05:30
 - [x] Plan 4.2: ML Dataset Construction, Sample Weighting & Bemis–Murcko Scaffold Splitting (`backend/ml/dataset.py`, `backend/ml/scaffold.py`) — ✅ Complete
 - [x] Plan 4.3: Model Training Framework, Baseline Progression & Scaffold-Aware Cross-Validation (`backend/ml/models.py`, `backend/ml/training.py`) — 🎯 **CLOSED & APPROVED** (Commit `a56732e`)
 - [x] Plan 4.4: Held-Out Scaffold Test Evaluation, Model Selection, Explainability & Applicability Domain (`.gsd/PLAN-4.4.md`) — ✅ **COMPLETE & ARCHIVED** (Training `49b057fe...`, Eval `MAE_w=0.6793`, Archival `cedcf36`)
-- [ ] Plan 4.5: Model Serialization, Inference Service & FastAPI Prediction Endpoints (`.gsd/PLAN-4.5.md`, `backend/ml/inference.py`, `backend/api/routers/predictions.py`) — 📋 **PLANNED (Awaiting Approval)**
+- [x] Plan 4.5: Model Serialization, Inference Service & FastAPI Prediction Endpoints (`.gsd/PLAN-4.5.md`, `backend/ml/inference.py`, `backend/api/routers/predictions.py`) — ✅ **COMPLETE** (Commit `5163d9d`, 275/275 tests passing)
 
 ---
 
 ### Phase 5: Compound Prediction Engine, CSV Export & Complete REST API Suite
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete (Plans 5.1–5.4 Complete)
 **Objective:** Build compound prediction service for single SMILES and candidate CSV libraries, outputting distinct fields for predicted pIC50, estimated IC50 ($\text{nM} = 10^{9 - \text{pIC50}}$), and reference Tanimoto similarity while retaining original SMILES; provide CSV export; complete FastAPI REST API suite with Swagger UI (`/docs`); and conduct end-to-end test verification.
 **Depends on:** Phase 4
 **Requirements:** REQ-13, REQ-14, REQ-15, NFR-02, NFR-04, NFR-06, CON-01, CON-05
 
 **Plans:**
-- [ ] Plan 5.1: Compound Prediction Service & Candidate Ranker with Distinct Fields (`backend/prediction/`)
-- [ ] Plan 5.2: Prediction CSV Export & Formatting (`backend/prediction/export.py`)
-- [ ] Plan 5.3: Complete Prediction REST Endpoints & API Integration (`backend/api/`)
-- [ ] Plan 5.4: Comprehensive End-to-End System Test Suite (`tests/`)
+- [x] Plan 5.1: Compound Prediction Service & Candidate Ranker with Distinct Fields (`.gsd/PLAN-5.1.md`, `backend/prediction/`) — ✅ **COMPLETE** (Commits `a23ccda`, `6557000`)
+- [x] Plan 5.2: Prediction CSV Export & Formatting (`.gsd/PLAN-5.2.md`, `backend/prediction/export.py`) — ✅ **COMPLETE** (Commit `57978c9`, 293/293 tests passing)
+- [x] Plan 5.3: Complete Prediction REST Endpoints & API Integration (`.gsd/PLAN-5.3.md`, `backend/api/`) — ✅ **COMPLETE** (Commit `cff4d5d`, 300/300 tests passing)
+- [x] Plan 5.4: Comprehensive End-to-End System Test Suite (`.gsd/PLAN-5.4.md`, `tests/test_api.py`, `scripts/validate_t001_full.py`) — ✅ **COMPLETE** (`304/304` pytest + 5,568-row T001 validation)
 
 ---
 
@@ -109,8 +109,8 @@ updated: 2026-11-11T22:55:00+05:30
 | 1: Foundation, Target Registry, CSV Storage & Initial FastAPI | ✅ | 5/5 | 100% |
 | 2: Data Cleaning, Standardization & Activity | ✅ | 4/4 | 100% |
 | 3: Fingerprinting & Tanimoto Similarity | ✅ | 4/4 | 100% |
-| 4: Machine Learning Pipeline & Evaluation | 🔄 | 4/5 | 80% |
-| 5: Prediction Service, CSV Export & Complete API | ⬜ | 0/4 | 0% |
+| 4: Machine Learning Pipeline & Evaluation | ✅ | 5/5 | 100% |
+| 5: Prediction Service, CSV Export & Complete API | ✅ | 4/4 | 100% |
 
 ---
 
