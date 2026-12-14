@@ -10,7 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from backend.api.routers import health, predictions, preprocessing, similarity, targets
+from backend.api.routers import health, predictions, preprocessing, screening, similarity, targets
 from backend.api.schemas.similarity import ProblemDetail
 from backend.core.config import settings
 
@@ -44,15 +44,17 @@ def create_app() -> FastAPI:
     app.include_router(preprocessing.router, prefix=settings.api_prefix)
     app.include_router(similarity.router, prefix=settings.api_prefix)
     app.include_router(predictions.router, prefix=settings.api_prefix)
+    app.include_router(screening.router, prefix=settings.api_prefix)
 
     predictions_prefix = f"{settings.api_prefix}/predictions"
+    screening_prefix = f"{settings.api_prefix}/screening"
 
     @app.exception_handler(RequestValidationError)
     async def prediction_validation_exception_handler(
         request: Request,
         exc: RequestValidationError,
     ) -> JSONResponse:
-        if request.url.path.startswith(predictions_prefix):
+        if request.url.path.startswith(predictions_prefix) or request.url.path.startswith(screening_prefix):
             problem = ProblemDetail(
                 type="https://drugaffinity.org/errors/request-validation-error",
                 title="Request Validation Error",
@@ -76,7 +78,7 @@ def create_app() -> FastAPI:
         request: Request,
         exc: HTTPException,
     ) -> JSONResponse:
-        if request.url.path.startswith(predictions_prefix):
+        if request.url.path.startswith(predictions_prefix) or request.url.path.startswith(screening_prefix):
             if isinstance(exc.detail, dict):
                 content = {"detail": exc.detail}
             else:
@@ -121,6 +123,8 @@ def create_app() -> FastAPI:
             "predictions_batch_url": f"{settings.api_prefix}/predictions/batch",
             "predictions_batch_csv_url": f"{settings.api_prefix}/predictions/batch-csv",
             "predictions_export_url": f"{settings.api_prefix}/predictions/export",
+            "screening_targets_url": f"{settings.api_prefix}/screening/targets",
+            "screening_run_url": f"{settings.api_prefix}/screening/run",
         }
 
     return app

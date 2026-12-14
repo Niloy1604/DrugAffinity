@@ -1,26 +1,41 @@
-# Virtual environment
+# Virtual environments
 .venv/
+venv/
 env/
 ENV/
 
-# Python cache & artifacts
+# Python cache & test artifacts
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
+*.egg-info/
 .pytest_cache/
+.tests/
+.coverage
+htmlcov/
 
-# Data artifacts & local runs (keep raw data tracked or clean)
-data/processed/*
-data/predictions/*
-!data/processed/.gitkeep
-!data/predictions/.gitkeep
-models/*
-!models/.gitkeep
+# GSD & agent workspace metadata
+.gsd/
+.agent/
+.agents/
+.gemini/
+GSD-STYLE.md
+DRUGAFFINITY_PRD.md
+PROJECT_RULES.md
+
+# Extra README files (keep root README.md only)
+**/README*.md
+!/README.md
+
+# Unimported / local scripts, version file & notebook checkpoints
+adapters/
+scripts/
+VERSION
+notebooks/.ipynb_checkpoints/
 
 # IDE & OS
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
-

@@ -1,0 +1,875 @@
+{
+  "plan_version": "6.7.0-v1.3.0",
+  "source_predictions": "data/predictions/egfr/outer_test_predictions.csv",
+  "relevance_definition": {
+    "weak_lt_6": 0,
+    "intermediate_6_to_8": 1,
+    "high_ge_8": 2,
+    "gain_function": "2^rel - 1"
+  },
+  "weighting_note": "Phase 4.4 defines sample_weight for mae_w/rmse_w/r2_w and structure-level groupby('hash').mean() for spearman_rho_s; ranking metrics (spearman_rho, kendall_tau_b, ndcg_at_k, precision_at_k) are evaluated at the unique structure_hash level with (draw_idx, structure_hash) bootstrap multiplicity.",
+  "strata": {
+    "overall": {
+      "n_records": 1131,
+      "n_unique_structures": 1105,
+      "n_scaffolds": 238,
+      "k_availability": {
+        "at_10": "AVAILABLE",
+        "at_20": "AVAILABLE",
+        "at_50": "AVAILABLE",
+        "at_100": "AVAILABLE"
+      },
+      "random_baseline": null,
+      "structure_aware_bootstrap": {
+        "kendall_tau_b": {
+          "point_estimate": 0.5142431201581963,
+          "ci_95_low": 0.4818556653921587,
+          "ci_95_high": 0.5454579506745522,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "spearman_rho": {
+          "point_estimate": 0.6972332337712694,
+          "ci_95_low": 0.6581769318860825,
+          "ci_95_high": 0.7323812439277233,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_10": {
+          "point_estimate": 1.0,
+          "ci_95_low": 0.9537125187088151,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_10": {
+          "point_estimate": 1.0,
+          "ci_95_low": 1.0,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_10": {
+          "point_estimate": 1.0,
+          "ci_95_low": 0.9,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_20": {
+          "point_estimate": 0.9763266600610571,
+          "ci_95_low": 0.8610699240743865,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_20": {
+          "point_estimate": 1.0,
+          "ci_95_low": 1.0,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_20": {
+          "point_estimate": 0.95,
+          "ci_95_low": 0.7,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_50": {
+          "point_estimate": 0.8901294971934646,
+          "ci_95_low": 0.8145380715904869,
+          "ci_95_high": 0.9497198892112382,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_50": {
+          "point_estimate": 0.98,
+          "ci_95_low": 0.9,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_50": {
+          "point_estimate": 0.8,
+          "ci_95_low": 0.68,
+          "ci_95_high": 0.9,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_100": {
+          "point_estimate": 0.8133197283635007,
+          "ci_95_low": 0.7486644513900009,
+          "ci_95_high": 0.8748475739343796,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_100": {
+          "point_estimate": 0.96,
+          "ci_95_low": 0.92,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_100": {
+          "point_estimate": 0.68,
+          "ci_95_low": 0.58,
+          "ci_95_high": 0.78,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        }
+      },
+      "scaffold_aware_sensitivity": {
+        "kendall_tau_b": {
+          "point_estimate": 0.5142431201581963,
+          "ci_95_low": 0.42524143941724685,
+          "ci_95_high": 0.6490910354741792,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "spearman_rho": {
+          "point_estimate": 0.6972332337712694,
+          "ci_95_low": 0.5888644831596921,
+          "ci_95_high": 0.8415467679490214,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_10": {
+          "point_estimate": 1.0,
+          "ci_95_low": 0.9134166588977729,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_10": {
+          "point_estimate": 1.0,
+          "ci_95_low": 1.0,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_10": {
+          "point_estimate": 1.0,
+          "ci_95_low": 0.8,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_20": {
+          "point_estimate": 0.9763266600610571,
+          "ci_95_low": 0.8486915167899115,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_20": {
+          "point_estimate": 1.0,
+          "ci_95_low": 1.0,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_20": {
+          "point_estimate": 0.95,
+          "ci_95_low": 0.7,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_50": {
+          "point_estimate": 0.8901294971934646,
+          "ci_95_low": 0.7914893449493249,
+          "ci_95_high": 0.9527155389314578,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_50": {
+          "point_estimate": 0.98,
+          "ci_95_low": 0.9,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_50": {
+          "point_estimate": 0.8,
+          "ci_95_low": 0.62,
+          "ci_95_high": 0.92,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_100": {
+          "point_estimate": 0.8133197283635007,
+          "ci_95_low": 0.7304903587788577,
+          "ci_95_high": 0.8835119604991108,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_100": {
+          "point_estimate": 0.96,
+          "ci_95_low": 0.93,
+          "ci_95_high": 0.99,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_100": {
+          "point_estimate": 0.68,
+          "ci_95_low": 0.5,
+          "ci_95_high": 0.81,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        }
+      },
+      "level4_ensemble_disagreement_abs_error_pearson": 0.2886387177363032,
+      "level4_mean_abs_error": 0.680894775209519,
+      "level4_mean_ensemble_disagreement": 0.7934192900100722
+    },
+    "IN_DOMAIN": {
+      "n_records": 805,
+      "n_unique_structures": 783,
+      "n_scaffolds": 189,
+      "k_availability": {
+        "at_10": "AVAILABLE",
+        "at_20": "AVAILABLE",
+        "at_50": "AVAILABLE",
+        "at_100": "AVAILABLE"
+      },
+      "random_baseline": null,
+      "structure_aware_bootstrap": {
+        "kendall_tau_b": {
+          "point_estimate": 0.5047962658720787,
+          "ci_95_low": 0.46433484174883455,
+          "ci_95_high": 0.5454991181162624,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "spearman_rho": {
+          "point_estimate": 0.6759210228143528,
+          "ci_95_low": 0.6271864558057472,
+          "ci_95_high": 0.721422308126209,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_10": {
+          "point_estimate": 1.0,
+          "ci_95_low": 0.9536469737061054,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_10": {
+          "point_estimate": 1.0,
+          "ci_95_low": 1.0,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_10": {
+          "point_estimate": 1.0,
+          "ci_95_low": 0.9,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_20": {
+          "point_estimate": 0.9547677992955106,
+          "ci_95_low": 0.8586560340136797,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_20": {
+          "point_estimate": 1.0,
+          "ci_95_low": 1.0,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_20": {
+          "point_estimate": 0.9,
+          "ci_95_low": 0.7,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_50": {
+          "point_estimate": 0.9081341466302968,
+          "ci_95_low": 0.8351619848695212,
+          "ci_95_high": 0.957999428164688,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_50": {
+          "point_estimate": 0.98,
+          "ci_95_low": 0.92,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_50": {
+          "point_estimate": 0.84,
+          "ci_95_low": 0.72,
+          "ci_95_high": 0.92,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_100": {
+          "point_estimate": 0.8215350612752571,
+          "ci_95_low": 0.764243973514235,
+          "ci_95_high": 0.8745849173141707,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_100": {
+          "point_estimate": 0.97,
+          "ci_95_low": 0.93,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_100": {
+          "point_estimate": 0.69,
+          "ci_95_low": 0.6,
+          "ci_95_high": 0.78,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        }
+      },
+      "scaffold_aware_sensitivity": {
+        "kendall_tau_b": {
+          "point_estimate": 0.5047962658720787,
+          "ci_95_low": 0.41069591155273016,
+          "ci_95_high": 0.6715302690855668,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "spearman_rho": {
+          "point_estimate": 0.6759210228143528,
+          "ci_95_low": 0.56464569784964,
+          "ci_95_high": 0.8503241845502001,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_10": {
+          "point_estimate": 1.0,
+          "ci_95_low": 0.9134166588977729,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_10": {
+          "point_estimate": 1.0,
+          "ci_95_low": 1.0,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_10": {
+          "point_estimate": 1.0,
+          "ci_95_low": 0.8,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_20": {
+          "point_estimate": 0.9547677992955106,
+          "ci_95_low": 0.8380197063586973,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_20": {
+          "point_estimate": 1.0,
+          "ci_95_low": 1.0,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_20": {
+          "point_estimate": 0.9,
+          "ci_95_low": 0.65,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_50": {
+          "point_estimate": 0.9081341466302968,
+          "ci_95_low": 0.7767755278440899,
+          "ci_95_high": 0.9602090379884368,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_50": {
+          "point_estimate": 0.98,
+          "ci_95_low": 0.92,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_50": {
+          "point_estimate": 0.84,
+          "ci_95_low": 0.6,
+          "ci_95_high": 0.92,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_100": {
+          "point_estimate": 0.8215350612752571,
+          "ci_95_low": 0.748055635334231,
+          "ci_95_high": 0.9092015264759115,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_100": {
+          "point_estimate": 0.97,
+          "ci_95_low": 0.93,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_100": {
+          "point_estimate": 0.69,
+          "ci_95_low": 0.49,
+          "ci_95_high": 0.85,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        }
+      },
+      "level4_ensemble_disagreement_abs_error_pearson": 0.2682675375489198,
+      "level4_mean_abs_error": 0.6245313170852432,
+      "level4_mean_ensemble_disagreement": 0.7442767713597537
+    },
+    "BORDERLINE": {
+      "n_records": 319,
+      "n_unique_structures": 315,
+      "n_scaffolds": 63,
+      "k_availability": {
+        "at_10": "AVAILABLE",
+        "at_20": "AVAILABLE",
+        "at_50": "AVAILABLE",
+        "at_100": "AVAILABLE"
+      },
+      "random_baseline": null,
+      "structure_aware_bootstrap": {
+        "kendall_tau_b": {
+          "point_estimate": 0.48234287480882126,
+          "ci_95_low": 0.4357235913932306,
+          "ci_95_high": 0.5270991748424287,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "spearman_rho": {
+          "point_estimate": 0.6902493478093717,
+          "ci_95_low": 0.6332679760837969,
+          "ci_95_high": 0.7378115626784856,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_10": {
+          "point_estimate": 0.6336013911213988,
+          "ci_95_low": 0.32298902009616054,
+          "ci_95_high": 0.8340611153182703,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_10": {
+          "point_estimate": 0.9,
+          "ci_95_low": 0.7,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_10": {
+          "point_estimate": 0.5,
+          "ci_95_low": 0.1,
+          "ci_95_high": 0.7,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_20": {
+          "point_estimate": 0.6183713624288613,
+          "ci_95_low": 0.42485729632191926,
+          "ci_95_high": 0.7856986110420885,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_20": {
+          "point_estimate": 0.95,
+          "ci_95_low": 0.85,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_20": {
+          "point_estimate": 0.45,
+          "ci_95_low": 0.25,
+          "ci_95_high": 0.7,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_50": {
+          "point_estimate": 0.6147726341991643,
+          "ci_95_low": 0.513292441874198,
+          "ci_95_high": 0.7190501815579532,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_50": {
+          "point_estimate": 0.96,
+          "ci_95_low": 0.9,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_50": {
+          "point_estimate": 0.44,
+          "ci_95_low": 0.28,
+          "ci_95_high": 0.56,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_100": {
+          "point_estimate": 0.7335730936399679,
+          "ci_95_low": 0.6454425457833045,
+          "ci_95_high": 0.8060108419965476,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_100": {
+          "point_estimate": 0.95,
+          "ci_95_low": 0.88,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_100": {
+          "point_estimate": 0.31,
+          "ci_95_low": 0.22,
+          "ci_95_high": 0.41,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        }
+      },
+      "scaffold_aware_sensitivity": {
+        "kendall_tau_b": {
+          "point_estimate": 0.48234287480882126,
+          "ci_95_low": 0.360947713232034,
+          "ci_95_high": 0.5462977494049924,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "spearman_rho": {
+          "point_estimate": 0.6902493478093717,
+          "ci_95_low": 0.529698673657635,
+          "ci_95_high": 0.7536244416993321,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_10": {
+          "point_estimate": 0.6336013911213988,
+          "ci_95_low": 0.28084369391618874,
+          "ci_95_high": 0.7877736340270854,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_10": {
+          "point_estimate": 0.9,
+          "ci_95_low": 0.7,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_10": {
+          "point_estimate": 0.5,
+          "ci_95_low": 0.0,
+          "ci_95_high": 0.6,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_20": {
+          "point_estimate": 0.6183713624288613,
+          "ci_95_low": 0.40786006958949134,
+          "ci_95_high": 0.7719736781328577,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_20": {
+          "point_estimate": 0.95,
+          "ci_95_low": 0.8,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_20": {
+          "point_estimate": 0.45,
+          "ci_95_low": 0.2,
+          "ci_95_high": 0.5,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_50": {
+          "point_estimate": 0.6147726341991643,
+          "ci_95_low": 0.5026869565762343,
+          "ci_95_high": 0.8589075141985836,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_50": {
+          "point_estimate": 0.96,
+          "ci_95_low": 0.8,
+          "ci_95_high": 1.0,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_50": {
+          "point_estimate": 0.44,
+          "ci_95_low": 0.18,
+          "ci_95_high": 0.48,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_100": {
+          "point_estimate": 0.7335730936399679,
+          "ci_95_low": 0.553612831045486,
+          "ci_95_high": 0.8935932739740383,
+          "n_valid": 1998,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge6_at_100": {
+          "point_estimate": 0.95,
+          "ci_95_low": 0.51,
+          "ci_95_high": 0.98,
+          "n_valid": 1998,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "precision_ge8_at_100": {
+          "point_estimate": 0.31,
+          "ci_95_low": 0.1,
+          "ci_95_high": 0.45,
+          "n_valid": 1998,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        }
+      },
+      "level4_ensemble_disagreement_abs_error_pearson": 0.23247136189131148,
+      "level4_mean_abs_error": 0.8179642074000046,
+      "level4_mean_ensemble_disagreement": 0.9126718367342702
+    },
+    "OUT_OF_DOMAIN": {
+      "n_records": 7,
+      "n_unique_structures": 7,
+      "n_scaffolds": 4,
+      "k_availability": {
+        "at_10": "UNAVAILABLE_GROUP_SMALLER_THAN_K",
+        "at_20": "UNAVAILABLE_GROUP_SMALLER_THAN_K",
+        "at_50": "UNAVAILABLE_GROUP_SMALLER_THAN_K",
+        "at_100": "UNAVAILABLE_GROUP_SMALLER_THAN_K"
+      },
+      "random_baseline": null,
+      "structure_aware_bootstrap": {
+        "kendall_tau_b": {
+          "point_estimate": -0.4285714285714286,
+          "ci_95_low": -1.0,
+          "ci_95_high": 0.29411764705882354,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "spearman_rho": {
+          "point_estimate": -0.642857142857143,
+          "ci_95_low": -1.0,
+          "ci_95_high": 0.2075471698113208,
+          "n_valid": 2000,
+          "n_replicates": 2000,
+          "ci_status": "AVAILABLE"
+        },
+        "ndcg_at_10": {
+          "point_estimate": null,
+          "ci_95_low": null,
+          "ci_95_high": null,
+          "n_valid": 0,
+          "n_replicates": 2000,
+          "ci_status": "UNAVAILABLE"
+        },
+        "precision_ge6_at_10": {
+          "point_estimate": null,
+          "ci_95_low": null,
+          "ci_95_high": null,
+          "n_valid": 0,
+          "n_replicates": 2000,
+          "ci_status": "UNAVAILABLE"
+        },
+        "precision_ge8_at_10": {
+          "point_estimate": null,
+          "ci_95_low": null,
+          "ci_95_high": null,
+          "n_valid": 0,
+          "n_replicates": 2000,
+          "ci_status": "UNAVAILABLE"
+        },
+        "ndcg_at_20": {
+          "point_estimate": null,
+          "ci_95_low": null,
+          "ci_95_high": null,
+          "n_valid": 0,
+          "n_replicates": 2000,
+          "ci_status": "UNAVAILABLE"
+        },
+        "precision_ge6_at_20": {
+          "point_estimate": null,
+          "ci_95_low": null,
+          "ci_95_high": null,
+          "n_valid": 0,
+          "n_replicates": 2000,
+          "ci_status": "UNAVAILABLE"
+        },
+        "precision_ge8_at_20": {
+          "point_estimate": null,
+          "ci_95_low": null,
+          "ci_95_high": null,
+          "n_valid": 0,
+          "n_replicates": 2000,
+          "ci_status": "UNAVAILABLE"
+        },
+        "ndcg_at_50": {
+          "point_estimate": null,
+          "ci_95_low": null,
+          "ci_95_high": null,
+          "n_valid": 0,
+          "n_replicates": 2000,
+          "ci_status": "UNAVAILABLE"
+        },
+        "precision_ge6_at_50": {
+          "point_estimate": null,
+          "ci_95_low": null,
+          "ci_95_high": null,
+          "n_valid": 0,
+          "n_replicates": 2000,
+          "ci_status": "UNAVAILABLE"
+        },
+        "precision_ge8_at_50": {
+          "point_estimate": null,
+          "ci_95_low": null,
+          "ci_95_high": null,
+          "n_valid": 0,
+          "n_replicates": 2000,
+          "ci_status": "UNAVAILABLE"
+        },
+        "ndcg_at_100": {
+          "point_estimate": null,
+          "ci_95_low": null,
+          "ci_95_high": null,
+          "n_valid": 0,
+          "n_replicates": 2000,
+          "ci_status": "UNAVAILABLE"
+        },
+        "precision_ge6_at_100": {
+          "point_estimate": null,
+          "ci_95_low": null,
+          "ci_95_high": null,
+          "n_valid": 0,
+          "n_replicates": 2000,
+          "ci_status": "UNAVAILABLE"
+        },
+        "precision_ge8_at_100": {
+          "point_estimate": null,
+          "ci_95_low": null,
+          "ci_95_high": null,
+          "n_valid": 0,
+          "n_replicates": 2000,
+          "ci_status": "UNAVAILABLE"
+        }
+      },
+      "scaffold_aware_sensitivity": {
+        "status": "UNAVAILABLE_FEWER_THAN_10_SCAFFOLDS",
+        "n_scaffolds": 4
+      },
+      "level4_ensemble_disagreement_abs_error_pearson": 0.5877053971609338,
+      "level4_mean_abs_error": 0.9162426211062371,
+      "level4_mean_ensemble_disagreement": 1.0103000197939571
+    }
+  }
+}

@@ -1,0 +1,333 @@
+{
+  "plan_version": "Plan 6.5 v2.1.2",
+  "generated_at_utc": "2026-12-14T18:57:32.540471+00:00",
+  "preclinical_suitability_status": "NOT_ESTIMABLE",
+  "endpoint_operational_counts": {
+    "RETAIN_PROMOTED": 9,
+    "INFORMATIONAL_REVIEW_ONLY": 7,
+    "EXPERIMENTAL_LOOKUP_ONLY": 6
+  },
+  "candidate_accounting": {
+    "total_supplied": 20,
+    "included": 20,
+    "excluded": 0,
+    "selection_ordering": "caller_supplied_order",
+    "excluded_candidate_ids": [],
+    "exclusion_reason": null
+  },
+  "blockers": [
+    "V4 bin-by-bin reliability curves BLOCKED: no persisted per-sample train/calibration/held_out_test split-membership or reliability-bin artifact exists on disk for Plan 6.3 endpoints; split_scaffold_disjoint is prohibited."
+  ],
+  "embedded_visualization_figures": [
+    "V1a",
+    "V1b",
+    "V2",
+    "V3",
+    "V4",
+    "V5_binary",
+    "V5_regression",
+    "V6",
+    "V7",
+    "V8",
+    "V9"
+  ],
+  "individual_structures": [
+    {
+      "candidate_index": 1,
+      "compound_id": "05ce6ca84a8c55cf90ad0f5f040952725220acc51f04d9c13ac83c8198c4289c",
+      "structure_hash": "405341967c172d2e76ae8ae844899a8ff2dfcab9ad17111ca67f850ad372531f",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0001_405341967c17.svg",
+      "svg_sha256": "bf05a690e353cdea92db569b76b9241da9d5dbf9e8767294a16d00bb6f740ec5",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0001_405341967c17.png",
+      "png_sha256": "50d3c546590007c828af2616649c5f7d90da49a32bfc86a9ccd6778f742aee33",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 2,
+      "compound_id": "8f7a274c6f718a59fbbbf69511d8ee2f010a9648ca51a7b7bdcb9182267d9002",
+      "structure_hash": "2170b2abde3fd364a3b05ee8bacc65395d3de386037f57a75829adbee0db44ed",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0002_2170b2abde3f.svg",
+      "svg_sha256": "df8a07c5b213eea696c41e2e985aea6fc2d9886b14ba2d5a138ce1f10ffd5952",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0002_2170b2abde3f.png",
+      "png_sha256": "265d7e4fb7046861c849e7d655c502ac06f4132a001fdfc41209bfd2abf01f34",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 3,
+      "compound_id": "a951219cb6bacc70be35e255cd678261d9b6caecee30306ef65ae74dc667bbe0",
+      "structure_hash": "e89e6bf5afd9621df508f058f4621998f15cf647be179491a898e55d71ddc0d6",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0003_e89e6bf5afd9.svg",
+      "svg_sha256": "88ea7e5517fc6a900e3ffcd2c9e31b6baf1b1c485d562a1fb2dcc35fbefc6bd4",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0003_e89e6bf5afd9.png",
+      "png_sha256": "7f435bc0748cb1d5cda44ef190ced887f92236c8b64b570c70f450bed9859c9f",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 4,
+      "compound_id": "97f55df250f1a7d03811c143c003dec967ce8684151341ceb1e97a0a0231c9d1",
+      "structure_hash": "205f9f36b331b372fa854d79bf4b292c58215e6705ca10e2ac48bc1dab748048",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0004_205f9f36b331.svg",
+      "svg_sha256": "c678e6eafdc50c74c900b51b77504e87b61c38ff7884f13a4b2ec007ae3ac31c",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0004_205f9f36b331.png",
+      "png_sha256": "88d393cdcfa76c4ff14791bebf07035120ea6f3bf26d7617beb5c607e0e1889a",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 5,
+      "compound_id": "27a50c5b45d11046665b4d74605ac1ad4f7fcd8315b0e85daddcdbc6e7d7c434",
+      "structure_hash": "faab6a73cd5755fc8e5891d54ce52e44a894b3c173ed8b3ba82c2bb706a3dcca",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0005_faab6a73cd57.svg",
+      "svg_sha256": "f42ff3e692c1eabdd47acbd410cdfa37b0793a74a927fd2e411b08cf8a025efc",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0005_faab6a73cd57.png",
+      "png_sha256": "05f018407c0f795dfe9310d74e6a23583ecff3c633e27482399ec70c4b373267",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 6,
+      "compound_id": "b541d50652da8d7415bd41fe0a6a6fb81bca00de4a68fa748f0bb3be04284f72",
+      "structure_hash": "81b0ba0562de2a3fcf0b5923e4a761ed96c0ecec739195f7a8a77b4c6b38d1af",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0006_81b0ba0562de.svg",
+      "svg_sha256": "40f14797f2a124ed730862703cf89359467a93d8efedb80d9b7e87d441db9225",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0006_81b0ba0562de.png",
+      "png_sha256": "e45088f14db25c849968f22770cefa25fd052d0b09acefa95ebee206cc5b62a8",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 7,
+      "compound_id": "89dbd4a61b8cfe376df1ee1c4b1624bd1852abbd95a36a3dd661d9cbcf2bfb69",
+      "structure_hash": "63a471777ad357bbf6aa5c3a2fa0fd40ef8a80fc96f0b9cf60696b0016371bf1",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0007_63a471777ad3.svg",
+      "svg_sha256": "8d6a1055d2d81570c3d4e1c462a0a61f9dec4948ad5aa8c462b497ca40212a63",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0007_63a471777ad3.png",
+      "png_sha256": "42592846c9151912f799c0cf98e27b594b3b8cdbc1d05174d237160a81925100",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 8,
+      "compound_id": "9a62c9948182f99344aac096cc4437140b6fe05ef17901b8555a9534727ce8ea",
+      "structure_hash": "85a304e93021dff66cd862c24b1caa4c4b322bc2626411754e2a6b29ed54e835",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0008_85a304e93021.svg",
+      "svg_sha256": "12b38232bdf4c300fb42eced3c89033943d43879e08d272d826ad7b40737caac",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0008_85a304e93021.png",
+      "png_sha256": "3c5e53e40a0c201f8a2bd6883a2b6336fb1713bedeeac19728903fb17309a14b",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 9,
+      "compound_id": "c7644b4605515389c1bb4200a665f267a91725bf217be5673e065c9ab033df55",
+      "structure_hash": "be946b6da954ea58af3d9c704b5e05130df5109ba974f8fcab5c1a152bd558f0",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0009_be946b6da954.svg",
+      "svg_sha256": "06db5200bd4653812f20a5193e09d2ecd1f07376be5c16977070544526fa8f4b",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0009_be946b6da954.png",
+      "png_sha256": "8cf18148b88de4a9ad74bcd3fffc3328555cf8c88e9030da759df6ecc47fa115",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 10,
+      "compound_id": "f18c3dd8f54b4b9de401f5b141492b4ccb70c0be02ba8daee919144950ec8344",
+      "structure_hash": "0ce957055c9612f8ad5ace04f82ab1d86f5687277af09dfd6fb8c51093b6ba69",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0010_0ce957055c96.svg",
+      "svg_sha256": "0c70db020831b2181ef756a1f5153b274a5b3f44bf84aa3f32abb0699622a0e5",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0010_0ce957055c96.png",
+      "png_sha256": "07fe642d49dff9eaf4f535075c5f8f448b742a852995925f2512ba241718a004",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 11,
+      "compound_id": "2739b11af0adf1623b9d3ce67fd8c854f7256d1e11093c0375cf1a42af13bab9",
+      "structure_hash": "aa7b2a7fd7ef311d98e2879696214d6a7ff0f1efbfface36f4adc97131e06234",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0011_aa7b2a7fd7ef.svg",
+      "svg_sha256": "5c70ad6ac7489af9df2187421f574346e780623a606b05dfb18fec0273f72c64",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0011_aa7b2a7fd7ef.png",
+      "png_sha256": "698f115fc14e676a1c91eef14b555e14ece807b7adcfec13e48b1907f62684c7",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 12,
+      "compound_id": "a4d8438fb280c68e363d399e7585a1ea312fa6df18c9bc973e86efabb6405cb3",
+      "structure_hash": "8dd3a552736454e78e017db95f25269b5b59f36ef6537c5c1e95efca2c94e127",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0012_8dd3a5527364.svg",
+      "svg_sha256": "7d602783afc0d6daa4454cde9e099e9fb5ab673329e095a59fae85032a92e10c",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0012_8dd3a5527364.png",
+      "png_sha256": "b2f3d9afe00c124f352437af13e99cd77928e44a549c0b6eb8ab19d88f504b6a",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 13,
+      "compound_id": "b597e90af8828f50e78e52625d3389990fc9f46edc14954e682348058e708bb5",
+      "structure_hash": "f4c10e2e7a2302ab01c3a51b99aa004b50940688f35055e17a4b9a629407aeca",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0013_f4c10e2e7a23.svg",
+      "svg_sha256": "0bbb3a5b9bf9b328d70b28156a59933d13059d6143eef0b517f76203f983904a",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0013_f4c10e2e7a23.png",
+      "png_sha256": "c2aabb1df7405ff7afa98ed89ad8a76cfbb56e9cf3978a3b5d6f797f08dae009",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 14,
+      "compound_id": "794eb0eb2e4c3be09deedbcbeeb201700d3f3f96459ca972c81f5acc5ffe48df",
+      "structure_hash": "5c6d6594ca050de069a28e31e16f2373fdbe81d25640e55e4ef5760334b6b2ab",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0014_5c6d6594ca05.svg",
+      "svg_sha256": "fd852e262f334e0ee9ee357407a5041e097b09973406ccd54f37f9d6e4d8c276",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0014_5c6d6594ca05.png",
+      "png_sha256": "aab94a128135e4b82898ebd2709a857ae5cdbba83596769ffbd46b88990ffd10",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 15,
+      "compound_id": "71e230fd70e179db6bad8916c13679b4e209ebc5aa6dcb284df312d94d9b440d",
+      "structure_hash": "219607e5b53ae2b90af3e01e823143635e4990238a01b25167295ffb407393a5",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0015_219607e5b53a.svg",
+      "svg_sha256": "12f7475638ec6f2c06de4aa0091f0eae199650cbf15840e3618071a1fb96957a",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0015_219607e5b53a.png",
+      "png_sha256": "409f1806f68a38934771eae86d3a6f8cf022cc948770a555092884e9100d15e7",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 16,
+      "compound_id": "8e04e7534b5e18a76abac74f39c95e3ea821335ca6e5c3ebd20224e9b9a9d521",
+      "structure_hash": "9984284fd9fabffa24486c842dd3a443e8ddca07d4c112e6533b66ebc36b36dd",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0016_9984284fd9fa.svg",
+      "svg_sha256": "d1b11d857803eba846a7ac8f9ba91525fa15e6be0912393accaf5b139bc0b5a2",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0016_9984284fd9fa.png",
+      "png_sha256": "bab791d9bf36d239763c7ba5bde36153493fd49255799e51266011fb7333e1ef",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 17,
+      "compound_id": "2798196f4c15403e7988949e75de7d7797eca4d8d0bb2d780e196f1e7e7702e4",
+      "structure_hash": "4282ff9282b0295db9b0c0d13f5652804ed5cdd26337eb8cf0513089ef373604",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0017_4282ff9282b0.svg",
+      "svg_sha256": "4c1874ae64951e1a7b385a4d90c287c3c6ce2a3cc7649c901d3909c41d973e7f",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0017_4282ff9282b0.png",
+      "png_sha256": "87a8d95e46fe2dceff9638730308fca8988120cc6036f074356ce2afbece396e",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 18,
+      "compound_id": "2a0e1f1a9e68777a15a39f10fc6b4bc0ecde483f8656cca776650f334cc6d95b",
+      "structure_hash": "0d3718c117bdda53e9c2d9f5967bce249aae56ef9d29dd2b3b35106ecfd0ba46",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0018_0d3718c117bd.svg",
+      "svg_sha256": "3f9169fbd88be45561a9dde9548886f3c8426178e49b6fd5ad384dd8cc374e45",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0018_0d3718c117bd.png",
+      "png_sha256": "989d0bec4179d253156283909466fcb8d179dcd0b84e6655701456e7b65c97bb",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 19,
+      "compound_id": "483a7d71f4dd552b0ca1a62f50fa24532f56e7d7593596c0179b0163a2db42be",
+      "structure_hash": "24f5f3265ee7e458c1a5f8d5b545221c8a5ec2f4c1cea112b328f10efb7b2849",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0019_24f5f3265ee7.svg",
+      "svg_sha256": "e13b710c4d5625681cf6e56e8b65ffa1836ced8b442f0a0409c4cbb3093448af",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0019_24f5f3265ee7.png",
+      "png_sha256": "c46ab4b5fb1c1e5b49260482c899f367c5821aaae83994caea2b96e20eee2e7c",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 20,
+      "compound_id": "82c3cb35e541218bbaadd031cac7f5185809109f0fb694f25b9ca62d450f8a70",
+      "structure_hash": "aed5837c74265968f5eb56b093e2565f04d278be5af0b45801224b6ced839541",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0020_aed5837c7426.svg",
+      "svg_sha256": "456fa81b4ee82a5e4c1faf7b503a854496fd5577f52efadbcfcee4d132fdcb18",
+      "png_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\structures\\0020_aed5837c7426.png",
+      "png_sha256": "f6293f6655572a13bca4db245909dd48315254a023765bcfa9ffb6c2159842dd",
+      "width_px": 360,
+      "height_px": 260
+    }
+  ],
+  "gallery_pages": [
+    {
+      "page_index": 1,
+      "file_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\gallery_page_001.png",
+      "sha256": "877a3514d7627d41999cc2064a1cf52fcf8e46b35fe91faaf33538e680c255ab",
+      "width_px": 1685,
+      "height_px": 2060,
+      "tile_count": 20,
+      "failed_depiction_count": 0
+    }
+  ],
+  "artifacts": [
+    {
+      "artifact_id": "screening_report_pdf",
+      "format": "pdf",
+      "file_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\screening_report.pdf",
+      "sha256": "d2fd5bb1e9c752b0d5a2f3063e942a788e94cfe006fd0e8d623b240cf2f1b998",
+      "size_bytes": 2289527,
+      "page_count": 33
+    },
+    {
+      "artifact_id": "candidates_report_json",
+      "format": "json",
+      "file_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\candidates_report.json",
+      "sha256": "9bdcffd4c97524a1f6897190cdc5963b4f24596b4ce00c4b3e9a6772905ecf63",
+      "size_bytes": 494764,
+      "page_count": null
+    },
+    {
+      "artifact_id": "candidates_report_csv",
+      "format": "csv",
+      "file_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\candidates_report.csv",
+      "sha256": "21b4507ed84877b2186ce711929691ded149541624e4a6c45c14e76cf45e72f3",
+      "size_bytes": 46352,
+      "page_count": null
+    }
+  ]
+}

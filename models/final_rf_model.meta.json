@@ -1,0 +1,91 @@
+{
+  "manifest_version": "1.0",
+  "generated_at_utc": "2026-12-14T08:44:03.176588+00:00",
+  "model_name": "RandomForestRegressor",
+  "model_artifact": "models/final_rf_model.joblib",
+  "model_artifact_sha256": "49b057feab819ef03e4795549ecbf975a3065286fa56a80b64fcf5cbf85c7b1d",
+  "model_artifact_size_bytes": 9178894,
+  "target": "EGFR",
+  "chembl_target_id": "CHEMBL203",
+  "uniprot_id": "P00533",
+  "hyperparameters": {
+    "bootstrap": true,
+    "ccp_alpha": 0.0,
+    "criterion": "squared_error",
+    "max_depth": null,
+    "max_features": 1.0,
+    "max_leaf_nodes": null,
+    "max_samples": null,
+    "min_impurity_decrease": 0.0,
+    "min_samples_leaf": 1,
+    "min_samples_split": 2,
+    "min_weight_fraction_leaf": 0.0,
+    "monotonic_cst": null,
+    "n_estimators": 100,
+    "n_jobs": 1,
+    "oob_score": false,
+    "random_state": 42,
+    "verbose": 0,
+    "warm_start": false
+  },
+  "training_counts": {
+    "n_training_records": 4432,
+    "n_unique_structures": 4423,
+    "n_singleton_structures": 4414,
+    "n_duplicate_structures": 9,
+    "total_sample_weight": 4423.0
+  },
+  "training_array_hashes": {
+    "training_records_uid_checksum": "f6019ff53960bc55058ed3a81e18edecb33b7c584a76e566c2807440d28401a6",
+    "training_structure_hashes_checksum": "9da71bdee791cff366c1f23a844bda3a235426fa8d8794d79bafa4498e780129",
+    "X_train_uint8_sha256": "20a0f8cfa58c2c1bba7d4b19bac657e1c54415a02b0da8286541719a0f134798",
+    "X_train_rf_float32_sha256": "ebb5819661910bfece3c0403525ff0b8ff08a9586c6515348555a9f4b38786e8",
+    "y_train_float64_sha256": "611bea84bb99d9dfac9f3ccf88780ff3fdac3b56d6eb8905f0d1c20f43391451",
+    "w_train_float64_sha256": "5826c646348921beddd48cd8e75076af7fa95ff367d660d40b844d5b1cda3148"
+  },
+  "fingerprint_configuration": {
+    "type": "Morgan",
+    "radius": 2,
+    "n_bits": 2048,
+    "bit_ordering": "little",
+    "source_column": "fp_bytes_b64"
+  },
+  "dataset_and_split_references": {
+    "standardized_csv_path": "data/processed/egfr/EGFR_compounds_standardized.csv",
+    "standardized_csv_sha256": "e90468a7f56d3ad31b94dc0b3fc95cd5351766ff65449682949651915df01792",
+    "fingerprint_csv_path": "data/fingerprints/egfr/EGFR_compounds_fingerprints.csv",
+    "fingerprint_csv_sha256": "7e012c0cb5938ffc6a5d589892399e11134e0dc0e0cd4ef302912380eadbc702",
+    "split_indices_path": "data/ml/egfr/scaffold_split_indices.json",
+    "split_indices_sha256": "5fc7e2ba8bf10a01e1ba78058f12b393f88d9b7c165721d20c1aa0736e73d10e",
+    "record_map_csv_path": "data/fingerprints/egfr/EGFR_compounds_record_map.csv",
+    "record_map_csv_sha256": "3c15e1e4634273ecc016f97ff81047a4f69704eadf5b52cf194ba51b82e8d402"
+  },
+  "environment_reference": {
+    "manifest_path": "data/ml/egfr/pre_test_freeze_manifest_py313_17.json",
+    "manifest_sha256": "e5199681ad9fa9a966e10001062ef9032ab961740117fee15087adf32bdd1337",
+    "python_version": "3.13.17",
+    "scikit_learn_version": "1.9.1",
+    "numpy_version": "2.5.4",
+    "pandas_version": "3.1.1",
+    "rdkit_version": "2026.9.2",
+    "scipy_version": "1.18.1",
+    "joblib_version": "1.6.0"
+  },
+  "reproducibility": {
+    "dual_fit_verified": true,
+    "trees_compared": 100,
+    "tree_attributes_compared": [
+      "children_left",
+      "children_right",
+      "feature",
+      "threshold",
+      "value",
+      "n_node_samples",
+      "weighted_n_node_samples",
+      "impurity"
+    ],
+    "tree_attributes_parity": true,
+    "reload_prediction_parity_verified": true
+  },
+  "outer_test_isolation_statement": "Split indices (N=1,131) and structure_hash row mapping were used only to construct skiprows exclusions; zero outer-test calculated_pIC50 labels were parsed, zero outer-test fp_bytes_b64 payloads were decoded, and zero outer-test predictions or test-derived summaries were generated. Outer-test evaluation is deferred entirely to Sub-Plan 4.4.4."
+}

@@ -1,0 +1,85 @@
+{
+  "endpoint_id": "AqSolDB_aqueous_solubility",
+  "task_type": "regression",
+  "promotion_status": "PROMOTED",
+  "downgrade_reason": null,
+  "selected_model_family": "RandomForestRegressor",
+  "calibration_method": null,
+  "base_estimator_unmodified_verified": null,
+  "ece_n_bins": 10,
+  "bootstrap_replicates": 2000,
+  "bootstrap_seed": 42,
+  "bootstrap_min_valid": 1000,
+  "split_counts": {
+    "train": {
+      "n_total": 5618,
+      "n_scaffolds": 2678,
+      "n_empty_scaffold_structures": 1492,
+      "n_positive": null,
+      "n_negative": null
+    },
+    "calibration": {
+      "n_total": 1873,
+      "n_scaffolds": 898,
+      "n_empty_scaffold_structures": 497,
+      "n_positive": null,
+      "n_negative": null
+    },
+    "held_out_test": {
+      "n_total": 1873,
+      "n_scaffolds": 899,
+      "n_empty_scaffold_structures": 498,
+      "n_positive": null,
+      "n_negative": null
+    }
+  },
+  "zero_scaffold_and_hash_leakage_verified": true,
+  "held_out_metrics": {
+    "mae": {
+      "value": 1.197192454083447,
+      "ci_low": 1.0241728589820078,
+      "ci_high": 1.3814341650629833,
+      "n_valid": 2000,
+      "n_total": 2000,
+      "ci_status": "AVAILABLE"
+    },
+    "rmse": {
+      "value": 1.6101903927274388,
+      "ci_low": 1.3927873943433546,
+      "ci_high": 1.8276616114946604,
+      "n_valid": 2000,
+      "n_total": 2000,
+      "ci_status": "AVAILABLE"
+    },
+    "r2": {
+      "value": 0.5842050440409772,
+      "ci_low": 0.5263771182650535,
+      "ci_high": 0.6301466989917117,
+      "n_valid": 2000,
+      "n_total": 2000,
+      "ci_status": "AVAILABLE"
+    },
+    "spearman_rho": {
+      "value": 0.7999811383284002,
+      "ci_low": 0.7493954943826416,
+      "ci_high": 0.840183772506351,
+      "n_valid": 2000,
+      "n_total": 2000,
+      "ci_status": "AVAILABLE"
+    }
+  },
+  "trivial_baseline_metrics": {
+    "dummy_mae": 2.044892611738334,
+    "dummy_rmse": 2.574828195329429,
+    "dummy_r2": -0.06321542030236382
+  },
+  "ad_d90": 0.6333333333333333,
+  "ad_d99": 0.8,
+  "ad_n_train_ref": 5618,
+  "residual_intervals": {
+    "q80_abs_residual": 2.139765291236199,
+    "q95_abs_residual": 3.747719994581597,
+    "n_calibration": 1873,
+    "uncertainty_method": "EMPIRICAL_VALIDATION_RESIDUAL_INTERVAL"
+  }
+}

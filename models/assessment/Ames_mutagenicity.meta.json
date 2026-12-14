@@ -1,0 +1,110 @@
+{
+  "model_version": "1.0.0",
+  "plan_version": "Plan 6.3 v2.0.8",
+  "endpoint_id": "Ames_mutagenicity",
+  "dataset_name": "ames",
+  "task_type": "binary",
+  "units": "binary_label",
+  "bundle_sha256": "31d80af152215bd3f8b3d910cccb43de13d3e6f8d70983482433def35beb1ae9",
+  "fingerprint_configuration": {
+    "algorithm": "Morgan (ECFP4)",
+    "radius": 2,
+    "n_bits": 2048,
+    "include_chirality": true,
+    "use_bond_types": true,
+    "include_ring_membership": true
+  },
+  "applicability_domain": {
+    "d90_threshold": 0.6139553429027114,
+    "d99_threshold": 0.7592827586206891,
+    "n_train_reference_structures": 4353
+  },
+  "validation_metrics_and_bootstrap": {
+    "endpoint_id": "Ames_mutagenicity",
+    "task_type": "binary",
+    "promotion_status": "PROMOTED",
+    "downgrade_reason": null,
+    "selected_model_family": "RandomForestClassifier",
+    "calibration_method": "isotonic",
+    "base_estimator_unmodified_verified": true,
+    "ece_n_bins": 10,
+    "bootstrap_replicates": 2000,
+    "bootstrap_seed": 42,
+    "bootstrap_min_valid": 1000,
+    "split_counts": {
+      "train": {
+        "n_total": 4353,
+        "n_scaffolds": 1725,
+        "n_empty_scaffold_structures": 757,
+        "n_positive": 2370,
+        "n_negative": 1983
+      },
+      "calibration": {
+        "n_total": 1451,
+        "n_scaffolds": 638,
+        "n_empty_scaffold_structures": 252,
+        "n_positive": 790,
+        "n_negative": 661
+      },
+      "held_out_test": {
+        "n_total": 1451,
+        "n_scaffolds": 645,
+        "n_empty_scaffold_structures": 251,
+        "n_positive": 791,
+        "n_negative": 660
+      }
+    },
+    "zero_scaffold_and_hash_leakage_verified": true,
+    "held_out_metrics": {
+      "roc_auc": {
+        "value": 0.8590535570624066,
+        "ci_low": 0.8327594582912676,
+        "ci_high": 0.882275401527718,
+        "n_valid": 2000,
+        "n_total": 2000,
+        "ci_status": "AVAILABLE"
+      },
+      "pr_auc": {
+        "value": 0.8653268509691379,
+        "ci_low": 0.8267629623719412,
+        "ci_high": 0.8943881269722496,
+        "n_valid": 2000,
+        "n_total": 2000,
+        "ci_status": "AVAILABLE"
+      },
+      "brier_score": {
+        "value": 0.15155392155930997,
+        "ci_low": 0.13690362606001116,
+        "ci_high": 0.16708552847926425,
+        "n_valid": 2000,
+        "n_total": 2000,
+        "ci_status": "AVAILABLE"
+      },
+      "ece": {
+        "value": 0.016881667325257133,
+        "ci_low": 0.018243325483866077,
+        "ci_high": 0.06059583937449241,
+        "n_valid": 2000,
+        "n_total": 2000,
+        "ci_status": "AVAILABLE"
+      },
+      "log_loss": {
+        "value": 0.4907480607126999,
+        "ci_low": 0.44180073037837236,
+        "ci_high": 0.5448355951846895,
+        "n_valid": 2000,
+        "n_total": 2000,
+        "ci_status": "AVAILABLE"
+      }
+    },
+    "trivial_baseline_metrics": {
+      "dummy_roc_auc": 0.5,
+      "dummy_pr_auc": 0.5451412818745692,
+      "dummy_brier_score": 0.24796273963962212
+    },
+    "ad_d90": 0.6139553429027114,
+    "ad_d99": 0.7592827586206891,
+    "ad_n_train_ref": 4353,
+    "residual_intervals": null
+  }
+}

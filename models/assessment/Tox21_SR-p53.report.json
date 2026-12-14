@@ -1,0 +1,88 @@
+{
+  "endpoint_id": "Tox21_SR-p53",
+  "task_type": "binary",
+  "promotion_status": "PROMOTED",
+  "downgrade_reason": null,
+  "selected_model_family": "RandomForestClassifier",
+  "calibration_method": "isotonic",
+  "base_estimator_unmodified_verified": true,
+  "ece_n_bins": 10,
+  "bootstrap_replicates": 2000,
+  "bootstrap_seed": 42,
+  "bootstrap_min_valid": 1000,
+  "split_counts": {
+    "train": {
+      "n_total": 3950,
+      "n_scaffolds": 2102,
+      "n_empty_scaffold_structures": 955,
+      "n_positive": 248,
+      "n_negative": 3702
+    },
+    "calibration": {
+      "n_total": 1317,
+      "n_scaffolds": 733,
+      "n_empty_scaffold_structures": 318,
+      "n_positive": 83,
+      "n_negative": 1234
+    },
+    "held_out_test": {
+      "n_total": 1317,
+      "n_scaffolds": 737,
+      "n_empty_scaffold_structures": 320,
+      "n_positive": 83,
+      "n_negative": 1234
+    }
+  },
+  "zero_scaffold_and_hash_leakage_verified": true,
+  "held_out_metrics": {
+    "roc_auc": {
+      "value": 0.7466804006951631,
+      "ci_low": 0.6653387318479042,
+      "ci_high": 0.8235026429515465,
+      "n_valid": 2000,
+      "n_total": 2000,
+      "ci_status": "AVAILABLE"
+    },
+    "pr_auc": {
+      "value": 0.19551426130594937,
+      "ci_low": 0.12366697218334392,
+      "ci_high": 0.3060719898725434,
+      "n_valid": 2000,
+      "n_total": 2000,
+      "ci_status": "AVAILABLE"
+    },
+    "brier_score": {
+      "value": 0.05680343291616159,
+      "ci_low": 0.041509161859971624,
+      "ci_high": 0.07475216922131883,
+      "n_valid": 2000,
+      "n_total": 2000,
+      "ci_status": "AVAILABLE"
+    },
+    "ece": {
+      "value": 0.013006741208151144,
+      "ci_low": 0.006875045575588561,
+      "ci_high": 0.03354906938674191,
+      "n_valid": 2000,
+      "n_total": 2000,
+      "ci_status": "AVAILABLE"
+    },
+    "log_loss": {
+      "value": 0.2675040560456861,
+      "ci_low": 0.1867660161934449,
+      "ci_high": 0.36750998854246664,
+      "n_valid": 2000,
+      "n_total": 2000,
+      "ci_status": "AVAILABLE"
+    }
+  },
+  "trivial_baseline_metrics": {
+    "dummy_roc_auc": 0.5,
+    "dummy_pr_auc": 0.0630220197418375,
+    "dummy_brier_score": 0.05905030103789851
+  },
+  "ad_d90": 0.6833333333333333,
+  "ad_d99": 0.8,
+  "ad_n_train_ref": 3950,
+  "residual_intervals": null
+}

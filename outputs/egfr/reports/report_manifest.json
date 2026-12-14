@@ -1,0 +1,99 @@
+{
+  "plan_version": "Plan 6.5 v2.1.2",
+  "generated_at_utc": "2026-12-14T17:45:28.928442+00:00",
+  "preclinical_suitability_status": "NOT_ESTIMABLE",
+  "endpoint_operational_counts": {
+    "RETAIN_PROMOTED": 9,
+    "INFORMATIONAL_REVIEW_ONLY": 7,
+    "EXPERIMENTAL_LOOKUP_ONLY": 6
+  },
+  "candidate_accounting": {
+    "total_supplied": 2,
+    "included": 2,
+    "excluded": 0,
+    "selection_ordering": "screening_cohort_rank_order",
+    "excluded_candidate_ids": [],
+    "exclusion_reason": null
+  },
+  "blockers": [
+    "V4 bin-by-bin reliability curves BLOCKED: no persisted per-sample train/calibration/held_out_test split-membership or reliability-bin artifact exists on disk for Plan 6.3 endpoints; split_scaffold_disjoint is prohibited."
+  ],
+  "embedded_visualization_figures": [
+    "V1a",
+    "V1b",
+    "V2",
+    "V3",
+    "V4",
+    "V5_binary",
+    "V5_regression",
+    "V6",
+    "V7",
+    "V8",
+    "V9"
+  ],
+  "individual_structures": [
+    {
+      "candidate_index": 1,
+      "compound_id": "Cand_2",
+      "structure_hash": "77d4485f70c50d10ee53750bc6e6949527bf3fe693edb693884d1a94de30c51a",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "outputs\\egfr\\reports\\structures\\0001_77d4485f70c5.svg",
+      "svg_sha256": "d924fc1ca73bb85b37dc356b7e1e7684c25b539d6d4f3a1b471d9a34db5c84f8",
+      "png_path": "outputs\\egfr\\reports\\structures\\0001_77d4485f70c5.png",
+      "png_sha256": "a207891194b1c57ddb085d0ae03cecd17b18392a317123e6056fe55af144b573",
+      "width_px": 360,
+      "height_px": 260
+    },
+    {
+      "candidate_index": 2,
+      "compound_id": "Cand_2",
+      "structure_hash": "77d4485f70c50d10ee53750bc6e6949527bf3fe693edb693884d1a94de30c51a",
+      "depiction_status": "SUCCESS",
+      "error_message": null,
+      "svg_path": "outputs\\egfr\\reports\\structures\\0002_77d4485f70c5.svg",
+      "svg_sha256": "d924fc1ca73bb85b37dc356b7e1e7684c25b539d6d4f3a1b471d9a34db5c84f8",
+      "png_path": "outputs\\egfr\\reports\\structures\\0002_77d4485f70c5.png",
+      "png_sha256": "a207891194b1c57ddb085d0ae03cecd17b18392a317123e6056fe55af144b573",
+      "width_px": 360,
+      "height_px": 260
+    }
+  ],
+  "gallery_pages": [
+    {
+      "page_index": 1,
+      "file_path": "outputs\\egfr\\reports\\gallery_page_001.png",
+      "sha256": "96d44896f99c0a8461ac2230348a075296249b0a8baa4e9b2494f97acd4210de",
+      "width_px": 2247,
+      "height_px": 2747,
+      "tile_count": 2,
+      "failed_depiction_count": 0
+    }
+  ],
+  "artifacts": [
+    {
+      "artifact_id": "screening_report_pdf",
+      "format": "pdf",
+      "file_path": "outputs\\egfr\\reports\\screening_report.pdf",
+      "sha256": "208408941e03ba05fa1d9a940e07cce2dfadda1322fe0960a02a3a95fbc77055",
+      "size_bytes": 1283398,
+      "page_count": 15
+    },
+    {
+      "artifact_id": "candidates_report_json",
+      "format": "json",
+      "file_path": "outputs\\egfr\\reports\\candidates_report.json",
+      "sha256": "b371e1a5b0df577fd689f83c1bc6648f40db02c52e36ebe4d6aea1b465bbf180",
+      "size_bytes": 49408,
+      "page_count": null
+    },
+    {
+      "artifact_id": "candidates_report_csv",
+      "format": "csv",
+      "file_path": "outputs\\egfr\\reports\\candidates_report.csv",
+      "sha256": "1116b43423f0e1c33dea376895b01f61829148ccdb88ca6d0fa6cd632adf705d",
+      "size_bytes": 7339,
+      "page_count": null
+    }
+  ]
+}

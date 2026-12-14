@@ -1,0 +1,38 @@
+{
+  "target_id": "egfr",
+  "filename": "EGFR_compounds.csv",
+  "total_records": 5568,
+  "unique_compounds": 5568,
+  "duplicate_compound_ids": 0,
+  "columns": [
+    "Unnamed: 0",
+    "molecule_chembl_id",
+    "IC50",
+    "units",
+    "smiles",
+    "pIC50"
+  ],
+  "missing_values": {
+    "Unnamed: 0": 0,
+    "molecule_chembl_id": 0,
+    "IC50": 0,
+    "units": 0,
+    "smiles": 0,
+    "pIC50": 0
+  },
+  "units": [
+    "nM"
+  ],
+  "ic50_min_nM": 0.003,
+  "ic50_max_nM": 25000000.0,
+  "pic50_min": 1.6020599913279625,
+  "pic50_max": 11.522878745280337,
+  "valid_rdkit_molecules": 5568,
+  "invalid_rdkit_molecules": 0,
+  "pic50_consistency_matches": 5568,
+  "ingested_at": "2026-12-14T20:22:54.586454+00:00",
+  "is_valid": true,
+  "validation_messages": [
+    "Verified 5568 records: 5568 valid RDKit structures, 5568/5568 pIC50 consistency matches."
+  ]
+}

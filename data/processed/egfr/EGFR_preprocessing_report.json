@@ -1,0 +1,140 @@
+{
+  "provenance_and_metadata": {
+    "target": "EGFR",
+    "dataset_filename": "EGFR_compounds.csv",
+    "raw_file_sha256_pre_execution": "58205d3f80e2a3157a00ff4cfcca3a8a05e7d0e662c99e701497deb486b34016",
+    "raw_file_sha256_post_execution": "58205d3f80e2a3157a00ff4cfcca3a8a05e7d0e662c99e701497deb486b34016",
+    "raw_file_integrity_verified": true,
+    "processed_timestamp": "2026-11-11T19:37:40.054371+00:00",
+    "source_metadata_available": [
+      "molecule_chembl_id",
+      "IC50",
+      "units",
+      "smiles",
+      "pIC50"
+    ],
+    "source_metadata_absent_limitations": [
+      "assay_id not provided in source CSV",
+      "assay_description not provided in source CSV",
+      "document_chembl_id not provided in source CSV",
+      "target_variant (wild-type vs mutant construct) not provided in source CSV"
+    ],
+    "assay_comparability_notice": "Because assay IDs and construct variants are absent from the source release, replicate measurements cannot be assumed to originate from identical assay protocols."
+  },
+  "dataset_reconciliation": {
+    "total_input_records": 5568,
+    "total_output_records": 5568,
+    "records_reconciled": true,
+    "structure_validation_breakdown": {
+      "successfully_standardized_structures": 5568,
+      "failed_structures": 0,
+      "reconciled": true
+    },
+    "activity_validation_breakdown": {
+      "valid_exact_ic50_records": 5468,
+      "valid_with_warnings_exact_records": 100,
+      "qualified_censored_records": 0,
+      "invalid_activity_records": 0,
+      "reconciled": true
+    },
+    "composite_model_eligibility": {
+      "model_ready_records": 5568,
+      "model_ready_percentage": 100.0,
+      "excluded_from_model_records": 0,
+      "reconciled": true
+    },
+    "pipeline_status_distribution": {
+      "READY_FOR_MODELING": 5446,
+      "READY_WITH_WARNINGS": 122
+    }
+  },
+  "stereochemistry_audit": {
+    "records_with_potential_stereocenters": 1267,
+    "records_with_defined_stereocenters": 759,
+    "records_with_undefined_stereocenters_only": 508,
+    "records_with_defined_geometric_stereocenters": 896
+  },
+  "duplicate_structure_audit": {
+    "unique_standardized_parent_structures": 5531,
+    "unique_duplicate_parent_structures": 37,
+    "total_records_in_duplicate_groups": 74,
+    "duplicate_variance_thresholds_applied": {
+      "low_variance_fold_threshold": 3.0,
+      "high_variance_fold_threshold": 10.0
+    },
+    "duplicate_groups_by_variance_tier": {
+      "LOW_VARIATION": 58,
+      "MODERATE_VARIATION": 12,
+      "SUBSTANTIAL_DISCREPANCY": 4
+    },
+    "substantial_discrepancy_count": 2,
+    "substantial_discrepancy_details": [
+      {
+        "duplicate_group_id": "f4b877127ce4",
+        "structure_hash": "f4b877127ce4b7d8ea0abbe1c8f4ce043783ece1ae88204a5d379d224fc03389",
+        "standardized_smiles": "CCOc1cc2ncnc(Nc3cccc(Br)c3)c2cc1OCC",
+        "replicate_count": 2,
+        "eligible_exact_count": 2,
+        "chembl_ids": [
+          "CHEMBL35820",
+          "CHEMBL1204199"
+        ],
+        "ic50_nm_values": [
+          0.006,
+          0.41
+        ],
+        "pic50_values": [
+          11.222,
+          9.387
+        ],
+        "fold_range": 68.33,
+        "delta_pic50": 1.835,
+        "variance_screening_tier": "SUBSTANTIAL_DISCREPANCY"
+      },
+      {
+        "duplicate_group_id": "54742dcd53e7",
+        "structure_hash": "54742dcd53e7a3a4a2fb556b3d64375784c09ca708f21b15d99afd4a1117b049",
+        "standardized_smiles": "COc1cc2ncnc(Nc3cccc(Br)c3)c2cc1OC",
+        "replicate_count": 2,
+        "eligible_exact_count": 2,
+        "chembl_ids": [
+          "CHEMBL29197",
+          "CHEMBL1204168"
+        ],
+        "ic50_nm_values": [
+          0.025,
+          0.66
+        ],
+        "pic50_values": [
+          10.602,
+          9.18
+        ],
+        "fold_range": 26.4,
+        "delta_pic50": 1.422,
+        "variance_screening_tier": "SUBSTANTIAL_DISCREPANCY"
+      }
+    ]
+  },
+  "bioactivity_distribution_metrics": {
+    "statistics_ic50_nM_model_ready": {
+      "count": 5568,
+      "min": 0.003,
+      "q1_25pct": 19.0,
+      "median": 200.0,
+      "mean": 24255.7889,
+      "q3_75pct": 2735.0,
+      "max": 25000000.0,
+      "std": 447060.334
+    },
+    "statistics_calculated_pIC50_model_ready": {
+      "count": 5568,
+      "min": 1.6021,
+      "q1_25pct": 5.563,
+      "median": 6.699,
+      "mean": 6.6568,
+      "q3_75pct": 7.7212,
+      "max": 11.5229,
+      "std": 1.4036
+    }
+  }
+}
