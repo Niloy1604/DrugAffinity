@@ -1,6 +1,6 @@
 {
   "plan_version": "Plan 6.5 v2.1.2",
-  "generated_at_utc": "2026-12-14T18:57:32.540471+00:00",
+  "generated_at_utc": "2026-12-15T16:03:39.900545+00:00",
   "preclinical_suitability_status": "NOT_ESTIMABLE",
   "endpoint_operational_counts": {
     "RETAIN_PROMOTED": 9,
@@ -309,16 +309,16 @@
       "artifact_id": "screening_report_pdf",
       "format": "pdf",
       "file_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\screening_report.pdf",
-      "sha256": "d2fd5bb1e9c752b0d5a2f3063e942a788e94cfe006fd0e8d623b240cf2f1b998",
-      "size_bytes": 2289527,
+      "sha256": "0c9866186cc4029af55d470ded62c583c30398469a5d867522fa0ae899305cc9",
+      "size_bytes": 2289528,
       "page_count": 33
     },
     {
       "artifact_id": "candidates_report_json",
       "format": "json",
       "file_path": "N:\\DrugAffinity\\outputs\\egfr\\interactive_run\\reports\\candidates_report.json",
-      "sha256": "9bdcffd4c97524a1f6897190cdc5963b4f24596b4ce00c4b3e9a6772905ecf63",
-      "size_bytes": 494764,
+      "sha256": "8250e506b1a130ebb710f27fc3c578831db7715892522f7fb7aaf19722263beb",
+      "size_bytes": 799619,
       "page_count": null
     },
     {
