@@ -1,0 +1,71 @@
+{
+  "egfr": {
+    "endpoint_id": "egfr",
+    "alpha_80": 0.2,
+    "alpha_95": 0.05,
+    "global_q80": 1.0239788735071613,
+    "global_q95": 1.7258150161954404,
+    "stratum_q80": {
+      "IN_DOMAIN": 1.0239788735071613,
+      "BORDERLINE": 1.0239788735071613,
+      "OUT_OF_DOMAIN": 1.0239788735071613
+    },
+    "stratum_q95": {
+      "IN_DOMAIN": 1.7258150161954404,
+      "BORDERLINE": 1.7258150161954404,
+      "OUT_OF_DOMAIN": 1.7258150161954404
+    },
+    "stratum_cal_counts": {
+      "IN_DOMAIN": 884,
+      "BORDERLINE": 0,
+      "OUT_OF_DOMAIN": 0
+    },
+    "min_stratum_size": 20
+  },
+  "aqsoldb": {
+    "endpoint_id": "aqsoldb",
+    "alpha_80": 0.2,
+    "alpha_95": 0.05,
+    "global_q80": 1.7792892456054688,
+    "global_q95": 3.2962470054626465,
+    "stratum_q80": {
+      "IN_DOMAIN": 1.7792892456054688,
+      "BORDERLINE": 2.0423941612243652,
+      "OUT_OF_DOMAIN": 1.6913156509399414
+    },
+    "stratum_q95": {
+      "IN_DOMAIN": 3.2962470054626465,
+      "BORDERLINE": 3.988307237625122,
+      "OUT_OF_DOMAIN": 3.1280031204223633
+    },
+    "stratum_cal_counts": {
+      "IN_DOMAIN": 9,
+      "BORDERLINE": 424,
+      "OUT_OF_DOMAIN": 1440
+    },
+    "min_stratum_size": 20
+  },
+  "caco2": {
+    "endpoint_id": "caco2",
+    "alpha_80": 0.2,
+    "alpha_95": 0.05,
+    "global_q80": 1.5770010948181152,
+    "global_q95": 2.353564500808716,
+    "stratum_q80": {
+      "IN_DOMAIN": 1.5770010948181152,
+      "BORDERLINE": 0.7494010925292969,
+      "OUT_OF_DOMAIN": 1.894202709197998
+    },
+    "stratum_q95": {
+      "IN_DOMAIN": 2.353564500808716,
+      "BORDERLINE": 1.2933917045593262,
+      "OUT_OF_DOMAIN": 2.5083088874816895
+    },
+    "stratum_cal_counts": {
+      "IN_DOMAIN": 3,
+      "BORDERLINE": 35,
+      "OUT_OF_DOMAIN": 143
+    },
+    "min_stratum_size": 20
+  }
+}

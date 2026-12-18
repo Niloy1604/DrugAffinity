@@ -1,0 +1,89 @@
+{
+  "backend": "cuda",
+  "epochs": 30,
+  "metrics": {
+    "egfr": {
+      "held_out_mae": 0.7661203798203032,
+      "held_out_spearman_rho": 0.669999306075729
+    },
+    "aqsoldb": {
+      "held_out_mae": 1.1211034059524536,
+      "held_out_spearman_rho": 0.8174039662475593
+    },
+    "caco2": {
+      "held_out_mae": 0.6630513072013855,
+      "held_out_spearman_rho": 0.47795232968991413
+    },
+    "herg": {
+      "held_out_roc_auc": 0.8326426680010841
+    }
+  },
+  "conformal_held_out_coverage": {
+    "egfr": {
+      "overall": {
+        "n": 1105.0,
+        "coverage_80": 0.7131221719457014,
+        "coverage_95": 0.9212669683257918
+      },
+      "IN_DOMAIN": {
+        "n": 783.0,
+        "coverage_80": 0.7369093231162197,
+        "coverage_95": 0.929757343550447
+      },
+      "BORDERLINE": {
+        "n": 315.0,
+        "coverage_80": 0.6603174603174603,
+        "coverage_95": 0.9015873015873016
+      },
+      "OUT_OF_DOMAIN": {
+        "n": 7.0,
+        "coverage_80": 0.42857142857142855,
+        "coverage_95": 0.8571428571428571
+      }
+    },
+    "aqsoldb": {
+      "overall": {
+        "n": 1873.0,
+        "coverage_80": 0.813134009610251,
+        "coverage_95": 0.9604911906033102
+      },
+      "IN_DOMAIN": {
+        "n": 2.0,
+        "coverage_80": 0.5,
+        "coverage_95": 0.5
+      },
+      "BORDERLINE": {
+        "n": 568.0,
+        "coverage_80": 0.8397887323943662,
+        "coverage_95": 0.9823943661971831
+      },
+      "OUT_OF_DOMAIN": {
+        "n": 1303.0,
+        "coverage_80": 0.8019953952417498,
+        "coverage_95": 0.9516500383729855
+      }
+    },
+    "caco2": {
+      "overall": {
+        "n": 181.0,
+        "coverage_80": 0.8729281767955801,
+        "coverage_95": 0.9779005524861878
+      },
+      "IN_DOMAIN": {
+        "n": 5.0,
+        "coverage_80": 0.8,
+        "coverage_95": 1.0
+      },
+      "BORDERLINE": {
+        "n": 54.0,
+        "coverage_80": 0.7037037037037037,
+        "coverage_95": 0.9259259259259259
+      },
+      "OUT_OF_DOMAIN": {
+        "n": 122.0,
+        "coverage_80": 0.9508196721311475,
+        "coverage_95": 1.0
+      }
+    }
+  }
+}

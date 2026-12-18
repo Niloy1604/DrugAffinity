@@ -187,7 +187,22 @@ class ApplicabilityDomain:
             raise RuntimeError("ApplicabilityDomain must be calibrated via fit() before computing distance")
 
         X_q = np.asarray(X_query > 0, dtype=np.float64)
-        sim_matrix = compute_tanimoto_similarity_matrix(X_q, self.X_train_ref)
+        # Cache transposed float64 reference matrix and bit counts once per instance
+        # to avoid re-allocating large (N, 2048) float64 arrays on every single query.
+        cached_ref_id = getattr(self, "_cached_ref_id", None)
+        if cached_ref_id != id(self.X_train_ref):
+            ref_bool = np.asarray(self.X_train_ref > 0, dtype=np.float64)
+            self._cached_train_bool_T = np.ascontiguousarray(ref_bool.T)
+            self._cached_train_sums = np.sum(ref_bool, axis=1, keepdims=True).T
+            self._cached_ref_id = id(self.X_train_ref)
+
+        intersection = np.dot(X_q, self._cached_train_bool_T)
+        a_sums = np.sum(X_q, axis=1, keepdims=True)
+        denominator = a_sums + self._cached_train_sums - intersection
+        sim_matrix = np.zeros_like(intersection, dtype=np.float64)
+        nonzero_mask = denominator > 0
+        sim_matrix[nonzero_mask] = intersection[nonzero_mask] / denominator[nonzero_mask]
+        sim_matrix = np.clip(sim_matrix, 0.0, 1.0)
         max_sims = np.max(sim_matrix, axis=1)
         distances = 1.0 - max_sims
         return np.clip(distances, 0.0, 1.0)

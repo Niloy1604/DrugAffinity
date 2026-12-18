@@ -10,7 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from backend.api.routers import biology, datasets, design, health, multitask, predictions, preprocessing, representations, screening, similarity, targets
+from backend.api.routers import biology, datasets, design, diversity, health, multitask, predictions, preprocessing, representations, screening, similarity, targets, v3_pipeline, validation
 from backend.api.schemas.similarity import ProblemDetail
 from backend.core.config import settings
 
@@ -50,6 +50,9 @@ def create_app() -> FastAPI:
     app.include_router(representations.router, prefix=settings.api_prefix)
     app.include_router(biology.router, prefix=settings.api_prefix)
     app.include_router(multitask.router, prefix=settings.api_prefix)
+    app.include_router(validation.router, prefix=settings.api_prefix)
+    app.include_router(diversity.router, prefix=settings.api_prefix)
+    app.include_router(v3_pipeline.router, prefix=settings.api_prefix)
 
     predictions_prefix = f"{settings.api_prefix}/predictions"
     screening_prefix = f"{settings.api_prefix}/screening"
@@ -157,6 +160,10 @@ def create_app() -> FastAPI:
             "biology_egfr_profile_url": f"{settings.api_prefix}/biology/egfr/profile",
             "multitask_status_url": f"{settings.api_prefix}/multitask/status",
             "multitask_predict_url": f"{settings.api_prefix}/multitask/predict",
+            "validation_reliability_url": f"{settings.api_prefix}/validation/reliability-bins",
+            "validation_prospective_url": f"{settings.api_prefix}/validation/prospective-outcomes",
+            "v3_pipeline_run_url": f"{settings.api_prefix}/v3/pipeline/run",
+            "v3_pipeline_benchmarks_url": f"{settings.api_prefix}/v3/pipeline/benchmarks",
         }
 
     return app

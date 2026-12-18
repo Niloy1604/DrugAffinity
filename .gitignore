@@ -29,8 +29,9 @@ PROJECT_RULES.md
 **/README*.md
 !/README.md
 
-# Unimported / local scripts, version file & notebook checkpoints
+# Unimported / local scripts, kaggle training scripts, version file & notebook checkpoints
 adapters/
+kaggle/
 scripts/
 VERSION
 notebooks/.ipynb_checkpoints/
