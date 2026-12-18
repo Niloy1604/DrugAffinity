@@ -51,27 +51,19 @@ class TorchMolecularGNN(nn.Module):
 
 
 def _load_split_graphs(repo_root: Path) -> Tuple[List[tuple], List[tuple]]:
+    from backend.ml.dataset import EXCLUDED_STRUCTURE_HASHES
+
     std_df = pd.read_csv(repo_root / "data" / "processed" / "egfr" / "EGFR_compounds_standardized.csv")
-    raw_df = pd.read_csv(repo_root / "data" / "raw" / "egfr" / "EGFR_compounds.csv")
-    if "pIC50" not in std_df.columns and "pIC50" in raw_df.columns:
-        std_df = std_df.merge(
-            raw_df[["molecule_chembl_id", "pIC50"]].drop_duplicates(),
-            on="molecule_chembl_id",
-            how="left",
-        )
+    ot_df = pd.read_csv(repo_root / "data" / "predictions" / "egfr" / "outer_test_predictions.csv")
+    test_hashes = set(ot_df["structure_hash"].astype(str))
+    excluded = set(EXCLUDED_STRUCTURE_HASHES)
+
     std_df = std_df.dropna(subset=["standardized_smiles", "structure_hash", "pIC50"])
+    std_df = std_df[~std_df["structure_hash"].isin(excluded)]
 
-    # Aggregate to unique structure_hash (matching Phase 4.4)
-    agg = (
-        std_df.groupby("structure_hash", as_index=False)
-        .agg({"standardized_smiles": "first", "pIC50": "mean"})
+    agg = std_df.groupby("structure_hash", as_index=False).agg(
+        {"standardized_smiles": "first", "pIC50": "mean"}
     )
-
-    split_path = repo_root / "data" / "ml" / "egfr" / "scaffold_split_indices.json"
-    split_data = json.loads(split_path.read_text(encoding="utf-8"))
-    train_hashes = set(split_data.get("outer_train_structure_hashes", []))
-    test_hashes = set(split_data.get("outer_test_structure_hashes", []))
-
     train_items: List[tuple] = []
     test_items: List[tuple] = []
     for sh, smi, y in zip(agg["structure_hash"], agg["standardized_smiles"], agg["pIC50"]):
@@ -80,10 +72,10 @@ def _load_split_graphs(repo_root: Path) -> Tuple[List[tuple], List[tuple]]:
         except Exception:
             continue
         item = (g.node_features, g.adj_norm, float(y))
-        if sh in train_hashes:
-            train_items.append(item)
-        elif sh in test_hashes:
+        if sh in test_hashes:
             test_items.append(item)
+        else:
+            train_items.append(item)
     return train_items, test_items
 
 
