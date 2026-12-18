@@ -10,7 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from backend.api.routers import datasets, design, health, predictions, preprocessing, representations, screening, similarity, targets
+from backend.api.routers import biology, datasets, design, health, multitask, predictions, preprocessing, representations, screening, similarity, targets
 from backend.api.schemas.similarity import ProblemDetail
 from backend.core.config import settings
 
@@ -48,11 +48,15 @@ def create_app() -> FastAPI:
     app.include_router(design.router, prefix=settings.api_prefix)
     app.include_router(datasets.router, prefix=settings.api_prefix)
     app.include_router(representations.router, prefix=settings.api_prefix)
+    app.include_router(biology.router, prefix=settings.api_prefix)
+    app.include_router(multitask.router, prefix=settings.api_prefix)
 
     predictions_prefix = f"{settings.api_prefix}/predictions"
     screening_prefix = f"{settings.api_prefix}/screening"
     design_prefix = f"{settings.api_prefix}/design"
     repr_prefix = f"{settings.api_prefix}/representations"
+    bio_prefix = f"{settings.api_prefix}/biology"
+    mt_prefix = f"{settings.api_prefix}/multitask"
 
     @app.exception_handler(RequestValidationError)
     async def prediction_validation_exception_handler(
@@ -64,6 +68,8 @@ def create_app() -> FastAPI:
             or request.url.path.startswith(screening_prefix)
             or request.url.path.startswith(design_prefix)
             or request.url.path.startswith(repr_prefix)
+            or request.url.path.startswith(bio_prefix)
+            or request.url.path.startswith(mt_prefix)
         ):
             problem = ProblemDetail(
                 type="https://drugaffinity.org/errors/request-validation-error",
@@ -93,6 +99,8 @@ def create_app() -> FastAPI:
             or request.url.path.startswith(screening_prefix)
             or request.url.path.startswith(design_prefix)
             or request.url.path.startswith(repr_prefix)
+            or request.url.path.startswith(bio_prefix)
+            or request.url.path.startswith(mt_prefix)
         ):
             if isinstance(exc.detail, dict):
                 content = {"detail": exc.detail}
@@ -145,6 +153,10 @@ def create_app() -> FastAPI:
             "datasets_audit_url": f"{settings.api_prefix}/datasets/audit",
             "datasets_library_summary_url": f"{settings.api_prefix}/datasets/library-summary",
             "representations_analyze_url": f"{settings.api_prefix}/representations/analyze",
+            "biology_egfr_structures_url": f"{settings.api_prefix}/biology/egfr/structures",
+            "biology_egfr_profile_url": f"{settings.api_prefix}/biology/egfr/profile",
+            "multitask_status_url": f"{settings.api_prefix}/multitask/status",
+            "multitask_predict_url": f"{settings.api_prefix}/multitask/predict",
         }
 
     return app

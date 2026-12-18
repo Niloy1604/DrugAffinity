@@ -1,0 +1,11 @@
+{
+  "backend": "cuda",
+  "n_train": 4423,
+  "n_outer_test": 1105,
+  "epochs": 40,
+  "outer_test_mae": 0.9424211914183328,
+  "outer_test_rmse": 1.1837665563525321,
+  "outer_test_spearman_rho": 0.41876457153179375,
+  "ecfp4_rf_baseline_mae_unweighted": 0.6809,
+  "ecfp4_rf_baseline_spearman_rho": 0.6972
+}
