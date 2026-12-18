@@ -1,0 +1,8 @@
+{
+  "backend": "cuda",
+  "world_size": 2,
+  "n_train_smiles": 5531,
+  "vocab_size": 47,
+  "epochs": 25,
+  "final_loss": 0.38240414316003973
+}
