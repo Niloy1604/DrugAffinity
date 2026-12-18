@@ -162,6 +162,33 @@ def load_persisted_reliability_bins(
         return None
     raw = json.loads(target.read_text(encoding="utf-8"))
     parsed: Dict[str, List[ReliabilityBinPoint]] = {}
+
+    # Support v3.0.0 nested schema: {"endpoints": {endpoint_id: {"reliability": {...}}}}
+    if isinstance(raw, dict) and "endpoints" in raw and isinstance(raw["endpoints"], dict):
+        for endpoint_id, ep_obj in raw["endpoints"].items():
+            rel = ep_obj.get("reliability") if isinstance(ep_obj, dict) else None
+            if not isinstance(rel, dict):
+                continue
+            counts = rel.get("bin_counts") or []
+            mean_p = rel.get("mean_predicted_prob") or []
+            emp_f = rel.get("empirical_pos_fraction") or []
+            pts: List[ReliabilityBinPoint] = []
+            for b_idx, (cnt, mp, ef) in enumerate(zip(counts, mean_p, emp_f)):
+                if mp is None or ef is None:
+                    continue
+                pts.append(
+                    ReliabilityBinPoint(
+                        bin_index=b_idx,
+                        mean_predicted=float(mp),
+                        fraction_positive=float(ef),
+                        count=int(cnt),
+                    )
+                )
+            if pts:
+                parsed[endpoint_id] = pts
+        return parsed or None
+
     for endpoint_id, bins in raw.items():
-        parsed[endpoint_id] = [ReliabilityBinPoint(**b) for b in bins]
-    return parsed
+        if isinstance(bins, list):
+            parsed[endpoint_id] = [ReliabilityBinPoint(**b) for b in bins]
+    return parsed or None

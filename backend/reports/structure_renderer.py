@@ -218,7 +218,7 @@ class PaginatedStructureGalleryRenderer:
                     fontweight="bold",
                 )
                 fig.supxlabel(
-                    "DrugAffinity Plan 6.5 (v2.1.2) | RDKit 2D Depictions | Missing evidence != safety | preclinical_suitability_status = NOT_ESTIMABLE",
+                    "DrugAffinity v3.0.0 | RDKit 2D Depictions | Missing evidence != safety | preclinical_suitability_status = NOT_ESTIMABLE",
                     fontsize=7.2,
                     color="#444444",
                     style="italic",

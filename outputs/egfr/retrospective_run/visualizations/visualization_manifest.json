@@ -1,0 +1,179 @@
+{
+  "plan_version": "DrugAffinity v3.0.0",
+  "generated_at_utc": "2026-12-18T18:27:56.141856+00:00",
+  "preclinical_suitability_status": "NOT_ESTIMABLE",
+  "endpoint_operational_counts": {
+    "RETAIN_PROMOTED": 9,
+    "INFORMATIONAL_REVIEW_ONLY": 7,
+    "EXPERIMENTAL_LOOKUP_ONLY": 6
+  },
+  "blockers": [],
+  "figures": [
+    {
+      "figure_id": "V1a",
+      "title": "EGFR Outer-Test Predicted vs. Experimental pIC50 & Residuals",
+      "file_path": "N:\\DrugAffinity\\outputs\\egfr\\retrospective_run\\visualizations\\v1a_egfr_outer_test_diagnostics.png",
+      "svg_path": null,
+      "sha256": "161c36f271e5a738e229b2e9450f557864890671e11f86d8bf7cdfbfbc9d447d",
+      "width_px": 2471,
+      "height_px": 1111,
+      "sample_counts": {
+        "n_plotted": 1131,
+        "n_excluded": 0
+      },
+      "blockers": [],
+      "notes": []
+    },
+    {
+      "figure_id": "V1b",
+      "title": "Candidate Cohort Potency & Provisional Ranking Profile",
+      "file_path": "N:\\DrugAffinity\\outputs\\egfr\\retrospective_run\\visualizations\\v1b_candidate_potency_ranking.png",
+      "svg_path": null,
+      "sha256": "2d17c4cb0c78a089b5b8999b015f3b0ba2dd922583c31fdf0e0d0501597ee6a9",
+      "width_px": 2249,
+      "height_px": 1111,
+      "sample_counts": {
+        "n_plotted": 25,
+        "n_excluded": 3
+      },
+      "blockers": [],
+      "notes": []
+    },
+    {
+      "figure_id": "V2",
+      "title": "Toxicity Endpoint-Wise Experimental Matches vs. Predicted Probabilities",
+      "file_path": "N:\\DrugAffinity\\outputs\\egfr\\retrospective_run\\visualizations\\v2_toxicity_endpoints.png",
+      "svg_path": null,
+      "sha256": "21ccf09198f87161415d35a1a16e818d416e9f07c071ce49808e1f499a69ab9a",
+      "width_px": 2771,
+      "height_px": 1511,
+      "sample_counts": {
+        "n_candidates": 25,
+        "n_endpoints": 16
+      },
+      "blockers": [],
+      "notes": []
+    },
+    {
+      "figure_id": "V3",
+      "title": "ADMET Multi-Dimensional & Physicochemical Visualization",
+      "file_path": "N:\\DrugAffinity\\outputs\\egfr\\retrospective_run\\visualizations\\v3_admet_multidimensional.png",
+      "svg_path": null,
+      "sha256": "50a5defac864c8edf06fe1afaea4f014ce8861933020229be1900ef53bf12ba5",
+      "width_px": 2569,
+      "height_px": 1791,
+      "sample_counts": {
+        "n_candidates": 25
+      },
+      "blockers": [],
+      "notes": []
+    },
+    {
+      "figure_id": "V4",
+      "title": "Probability Calibration Summary Diagnostics (Held-Out Test)",
+      "file_path": "N:\\DrugAffinity\\outputs\\egfr\\retrospective_run\\visualizations\\v4_calibration_diagnostics.png",
+      "svg_path": null,
+      "sha256": "c15fd61651134e3e2b4e72c56aeb1c5bfc2dbac05193abad638161e4416262b8",
+      "width_px": 3871,
+      "height_px": 1771,
+      "sample_counts": {
+        "n_binary_bundles": 15
+      },
+      "blockers": [],
+      "notes": [
+        "Tox21_NR-AR-LBD displayed for historical audit only [EXPERIMENTAL_LOOKUP_ONLY]."
+      ]
+    },
+    {
+      "figure_id": "V5_binary",
+      "title": "Binary Endpoints Metric Forest Comparison (15 Persisted Bundles)",
+      "file_path": "N:\\DrugAffinity\\outputs\\egfr\\retrospective_run\\visualizations\\v5_binary_metric_forest.png",
+      "svg_path": null,
+      "sha256": "893eec94ae3bd0066dda988af3e85cca5813f629ae40f6dfbd25628fb81d0740",
+      "width_px": 3616,
+      "height_px": 1551,
+      "sample_counts": {
+        "n_binary_bundles": 15
+      },
+      "blockers": [],
+      "notes": [
+        "No persisted model bundle (UNAVAILABLE / Lookup Only): DILI_hepatotoxicity, ClinTox_CT_TOX, PPBR_plasma_protein_binding, Clearance_hepatocyte, Clearance_microsome"
+      ]
+    },
+    {
+      "figure_id": "V5_regression",
+      "title": "Regression ADMET Metric Forest Comparison (AqSolDB & Caco-2 Only)",
+      "file_path": "N:\\DrugAffinity\\outputs\\egfr\\retrospective_run\\visualizations\\v5_regression_metric_forest.png",
+      "svg_path": null,
+      "sha256": "092d8a8129155ffae32874e969cba2ad8f8db2343cddae6a0b389e4cc50463a7",
+      "width_px": 2849,
+      "height_px": 831,
+      "sample_counts": {
+        "n_regression_bundles": 2
+      },
+      "blockers": [],
+      "notes": [
+        "PPBR_plasma_protein_binding, Clearance_hepatocyte, and Clearance_microsome remain lookup-only/unavailable."
+      ]
+    },
+    {
+      "figure_id": "V6",
+      "title": "Applicability-Domain Distance & RF Ensemble Disagreement",
+      "file_path": "N:\\DrugAffinity\\outputs\\egfr\\retrospective_run\\visualizations\\v6_applicability_domain.png",
+      "svg_path": null,
+      "sha256": "a33bed38627f9e8f867f37ab710d20d32067305bbaa884248dc15b2e7bd708c2",
+      "width_px": 3311,
+      "height_px": 1031,
+      "sample_counts": {
+        "n_egfr_ad": 25
+      },
+      "blockers": [],
+      "notes": []
+    },
+    {
+      "figure_id": "V7",
+      "title": "Experimental Evidence vs. Computational Prediction Distinction",
+      "file_path": "N:\\DrugAffinity\\outputs\\egfr\\retrospective_run\\visualizations\\v7_experimental_vs_predicted.png",
+      "svg_path": null,
+      "sha256": "eebd37499072bc1fa276288ed41104d9e72b7f50d6e801eff9c70199831e3a2b",
+      "width_px": 2397,
+      "height_px": 1151,
+      "sample_counts": {
+        "n_paired": 25,
+        "n_no_experimental": 0
+      },
+      "blockers": [],
+      "notes": []
+    },
+    {
+      "figure_id": "V8",
+      "title": "Missing-Data & 22-Endpoint Availability Heatmap",
+      "file_path": "N:\\DrugAffinity\\outputs\\egfr\\retrospective_run\\visualizations\\v8_missing_data_heatmap.png",
+      "svg_path": null,
+      "sha256": "c72441b0ad677cf8e1c451ca547defeb311c9da222ede45ab33b9c501d418c97",
+      "width_px": 2971,
+      "height_px": 2251,
+      "sample_counts": {
+        "n_candidates": 25,
+        "n_endpoints": 22,
+        "n_not_evaluated_cells": 173
+      },
+      "blockers": [],
+      "notes": []
+    },
+    {
+      "figure_id": "V9",
+      "title": "Candidate-Level Multi-Dimensional Comparison Scorecard",
+      "file_path": "N:\\DrugAffinity\\outputs\\egfr\\retrospective_run\\visualizations\\v9_candidate_comparison.png",
+      "svg_path": null,
+      "sha256": "54268408f22969a635952e76367c885d0fe87c956817667bb49e9980d139a2e8",
+      "width_px": 3171,
+      "height_px": 2571,
+      "sample_counts": {
+        "n_candidates": 25
+      },
+      "blockers": [],
+      "notes": []
+    }
+  ]
+}

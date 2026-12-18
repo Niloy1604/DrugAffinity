@@ -1,17 +1,11 @@
-"""
-Phase 8 — 3D Pose Preparation, Molecular Docking Adapter & GaMD/Active-Learning Interface.
-
-Prepares deterministic 3D conformers via Phase 3 ETKDGv3 and invokes external
-AutoDock Vina / Smina / GNINA binaries if installed; otherwise reports
-BINARY_UNAVAILABLE_FALLBACK honestly without fabricating kcal/mol docking scores.
-"""
+"""Legacy Phase 8 Docking Adapter (preserved for 100% backward compatibility)."""
 
 from __future__ import annotations
 
 import shutil
 from typing import List, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from backend.cheminformatics.conformers import compute_3d_conformer_descriptors
 from backend.physics.sa_score import SyntheticAccessibilityResult, compute_sa_score

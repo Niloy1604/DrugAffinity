@@ -52,7 +52,7 @@ STATUS_COLORS: Dict[str, str] = {
 }
 
 MANDATORY_SUITABILITY_FOOTER = (
-    "DrugAffinity Plan 6.4 (v2.1.3) | Read-Only Scientific Dashboard | "
+    "DrugAffinity v3.0.0 | Read-Only Scientific Dashboard | "
     "preclinical_suitability_status = NOT_ESTIMABLE | Missing evidence != safety"
 )
 
@@ -64,17 +64,17 @@ def configure_matplotlib_defaults() -> None:
             "figure.facecolor": "white",
             "axes.facecolor": "white",
             "axes.edgecolor": "#333333",
-            "axes.linewidth": 0.8,
+            "axes.linewidth": 0.9,
             "axes.grid": True,
             "grid.alpha": 0.25,
             "grid.linestyle": "--",
-            "font.size": 9,
-            "axes.titlesize": 10.5,
-            "axes.labelsize": 9.5,
-            "xtick.labelsize": 8.5,
-            "ytick.labelsize": 8.5,
-            "legend.fontsize": 8,
-            "figure.titlesize": 12,
+            "font.size": 10,
+            "axes.titlesize": 11.5,
+            "axes.labelsize": 10.5,
+            "xtick.labelsize": 9.5,
+            "ytick.labelsize": 9.5,
+            "legend.fontsize": 8.8,
+            "figure.titlesize": 13,
         }
     )
 
@@ -84,7 +84,7 @@ def add_scientific_footer(fig: Figure, extra: Optional[str] = None) -> None:
     text = MANDATORY_SUITABILITY_FOOTER if not extra else f"{MANDATORY_SUITABILITY_FOOTER} | {extra}"
     fig.supxlabel(
         text,
-        fontsize=7.2,
+        fontsize=8.2,
         color="#444444",
         style="italic",
     )
@@ -99,12 +99,12 @@ def save_figure(
 ) -> Tuple[int, int, str, Optional[str]]:
     """Save figure deterministically, compute SHA-256 and pixel dimensions, and close."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(output_path, dpi=dpi, bbox_inches="tight", pad_inches=0.18)
+    fig.savefig(output_path, dpi=dpi, bbox_inches="tight", pad_inches=0.22)
 
     svg_path_str: Optional[str] = None
     if export_svg:
         svg_path = output_path.with_suffix(".svg")
-        fig.savefig(svg_path, bbox_inches="tight", pad_inches=0.18)
+        fig.savefig(svg_path, bbox_inches="tight", pad_inches=0.22)
         svg_path_str = str(svg_path)
 
     plt.close(fig)

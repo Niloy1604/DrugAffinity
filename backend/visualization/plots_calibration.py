@@ -57,7 +57,17 @@ def plot_v4_calibration_diagnostics(
     if reliability_bins is None:
         blockers.append(SPLIT_MEMBERSHIP_BLOCKER)
 
-    fig, axes = plt.subplots(1, 3, figsize=(15.0, max(5.4, 0.36 * max(len(binary_summaries), 4) + 2.0)), sharey=True, constrained_layout=True)
+    has_bins = bool(reliability_bins)
+    n_cols = 4 if has_bins else 3
+    fig_w = 19.0 if has_bins else 15.5
+    fig, axes = plt.subplots(
+        1,
+        n_cols,
+        figsize=(fig_w, max(6.0, 0.42 * max(len(binary_summaries), 4) + 2.2)),
+        sharey=False,
+        constrained_layout=True,
+    )
+    summary_axes = axes[:3]
 
     if not binary_summaries:
         for ax in axes:
@@ -69,9 +79,9 @@ def plot_v4_calibration_diagnostics(
         colors = [_status_color(r) for r in binary_summaries]
 
         specs = [
-            (axes[0], "ece", "ece_ci_low", "ece_ci_high", None, "ECE (10 bins; lower is better)"),
-            (axes[1], "brier_score", "brier_ci_low", "brier_ci_high", "dummy_brier_score", "Brier Score (lower is better)"),
-            (axes[2], "log_loss", "log_loss_ci_low", "log_loss_ci_high", None, "Log-Loss (lower is better)"),
+            (summary_axes[0], "ece", "ece_ci_low", "ece_ci_high", None, "ECE (10 bins; lower is better)"),
+            (summary_axes[1], "brier_score", "brier_ci_low", "brier_ci_high", "dummy_brier_score", "Brier Score (lower is better)"),
+            (summary_axes[2], "log_loss", "log_loss_ci_low", "log_loss_ci_high", None, "Log-Loss (lower is better)"),
         ]
 
         for ax, val_k, lo_k, hi_k, base_k, title in specs:
@@ -102,11 +112,43 @@ def plot_v4_calibration_diagnostics(
             ax.set_title(title)
             ax.set_xlabel("Held-Out Test Metric (95% Bootstrap CI)")
 
-        axes[0].set_yticks(y_pos)
-        axes[0].set_yticklabels(labels, fontsize=8.0)
-        axes[0].invert_yaxis()
+        summary_axes[0].set_yticks(y_pos)
+        summary_axes[0].set_yticklabels(labels, fontsize=9.0)
+        summary_axes[0].invert_yaxis()
+        for ax in summary_axes[1:]:
+            ax.set_yticks(y_pos)
+            ax.set_yticklabels([])
+            ax.invert_yaxis()
         if any(r.dummy_brier_score is not None for r in binary_summaries):
-            axes[1].legend(loc="lower right", fontsize=7.5)
+            summary_axes[1].legend(loc="lower right", fontsize=8.5)
+
+        if has_bins and reliability_bins is not None:
+            ax_rel = axes[3]
+            ax_rel.plot([0, 1], [0, 1], "--", color=PALETTE["black"], linewidth=1.2, label="Perfect Calibration")
+            curve_colors = [PALETTE["blue"], PALETTE["green"], PALETTE["vermillion"], PALETTE["purple"], PALETTE["orange"], PALETTE["sky"]]
+            plotted_eps = 0
+            for idx, (ep_id, pts) in enumerate(reliability_bins.items()):
+                if not pts or plotted_eps >= 6:
+                    continue
+                xs = [p.mean_predicted for p in pts]
+                ys = [p.fraction_positive for p in pts]
+                ax_rel.plot(
+                    xs,
+                    ys,
+                    marker="o",
+                    markersize=4,
+                    linewidth=1.5,
+                    color=curve_colors[idx % len(curve_colors)],
+                    label=ep_id.replace("_", " ")[:24],
+                    alpha=0.9,
+                )
+                plotted_eps += 1
+            ax_rel.set_xlim(0.0, 1.0)
+            ax_rel.set_ylim(0.0, 1.0)
+            ax_rel.set_xlabel("Mean Predicted Probability")
+            ax_rel.set_ylabel("Empirical Positive Fraction")
+            ax_rel.set_title(f"Reliability Curves (Top {plotted_eps} of {len(reliability_bins)} Endpoints)")
+            ax_rel.legend(loc="upper left", fontsize=7.5, frameon=True)
 
     subtitle = (
         "Persisted *.report.json summary mode | Bin-by-bin reliability curves BLOCKED "

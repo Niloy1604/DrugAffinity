@@ -164,7 +164,7 @@ def plot_v3_admet_multidimensional(
             ax_aq.text(0.5, 0.5, "No AqSolDB predictions available", ha="center", va="center", transform=ax_aq.transAxes)
         ax_aq.set_xlabel("Candidate Index")
         ax_aq.set_ylabel("Predicted Solubility (log mol/L)")
-        ax_aq.set_title("Panel A1 — AqSolDB Solubility (EMPIRICAL_VALIDATION_RESIDUAL_INTERVAL)")
+        ax_aq.set_title("Panel A1 — AqSolDB Solubility\n(EMPIRICAL_VALIDATION_RESIDUAL_INTERVAL)")
 
         # Panel A2: Caco2_permeability ONLY (native units log(10^-6 cm/s))
         ca_x, ca_y, ca_q80, ca_q95 = [], [], [], []
@@ -183,7 +183,7 @@ def plot_v3_admet_multidimensional(
             ax_caco.text(0.5, 0.5, "No Caco-2 predictions available", ha="center", va="center", transform=ax_caco.transAxes)
         ax_caco.set_xlabel("Candidate Index")
         ax_caco.set_ylabel("Predicted Permeability (log(10^-6 cm/s))")
-        ax_caco.set_title("Panel A2 — Caco-2 Permeability (EMPIRICAL_VALIDATION_RESIDUAL_INTERVAL)")
+        ax_caco.set_title("Panel A2 — Caco-2 Permeability\n(EMPIRICAL_VALIDATION_RESIDUAL_INTERVAL)")
 
         # Panel B: Lookup-Only ADMET Coverage (PPBR, Clearance_hepatocyte, Clearance_microsome)
         lookup_eps = ["PPBR_plasma_protein_binding", "Clearance_hepatocyte", "Clearance_microsome"]
@@ -256,10 +256,12 @@ def plot_v8_missing_data_heatmap(
     ]
     status_to_idx = {st: i for i, st in enumerate(status_order)}
 
+    max_rows = 30
+    shown_assessments = assessments[:max_rows]
     fig, (ax_mat, ax_bar) = plt.subplots(
         1,
         2,
-        figsize=(14.5, max(4.8, 0.32 * max(len(assessments), 4) + 2.2)),
+        figsize=(14.5, min(12.5, max(5.2, 0.34 * max(len(shown_assessments), 4) + 2.4))),
         gridspec_kw={"width_ratios": [4.2, 1.0]},
         constrained_layout=True,
     )
@@ -270,17 +272,22 @@ def plot_v8_missing_data_heatmap(
         ax_mat.set_axis_off()
         ax_bar.set_axis_off()
     else:
-        grid = np.full((len(assessments), len(all_ep_ids)), status_to_idx["NOT_EVALUATED"], dtype=int)
+        for res in assessments:
+            for ep_id in all_ep_ids:
+                ep = _find_endpoint(res, ep_id)
+                st = ep.status if ep is not None else "NOT_EVALUATED"
+                if st in ("NOT_EVALUATED", "EXPERIMENTAL_LOOKUP_ONLY"):
+                    not_eval_total += 1
+
+        grid = np.full((len(shown_assessments), len(all_ep_ids)), status_to_idx["NOT_EVALUATED"], dtype=int)
         evaluated_counts: List[int] = []
-        for r_idx, res in enumerate(assessments):
+        for r_idx, res in enumerate(shown_assessments):
             ev_cnt = 0
             for c_idx, ep_id in enumerate(all_ep_ids):
                 ep = _find_endpoint(res, ep_id)
                 st = ep.status if ep is not None else "NOT_EVALUATED"
                 grid[r_idx, c_idx] = status_to_idx.get(st, status_to_idx["NOT_EVALUATED"])
-                if st in ("NOT_EVALUATED", "EXPERIMENTAL_LOOKUP_ONLY"):
-                    not_eval_total += 1
-                else:
+                if st not in ("NOT_EVALUATED", "EXPERIMENTAL_LOOKUP_ONLY"):
                     ev_cnt += 1
             evaluated_counts.append(ev_cnt)
 
@@ -289,16 +296,17 @@ def plot_v8_missing_data_heatmap(
         cmap = ListedColormap([STATUS_COLORS[st] for st in status_order])
         ax_mat.imshow(grid, aspect="auto", cmap=cmap, vmin=0, vmax=len(status_order) - 1)
         ax_mat.set_xticks(np.arange(len(all_ep_ids)))
-        ax_mat.set_xticklabels(all_ep_ids, rotation=55, ha="right", fontsize=7.2)
-        ax_mat.set_yticks(np.arange(len(assessments)))
-        ax_mat.set_yticklabels([f"#{i + 1} ({res.structure_hash[:8]})" for i, res in enumerate(assessments)], fontsize=7.8)
-        ax_mat.set_title("22-Endpoint Evidence Availability Matrix (Missing != Safe)")
+        ax_mat.set_xticklabels(all_ep_ids, rotation=55, ha="right", fontsize=8.0)
+        ax_mat.set_yticks(np.arange(len(shown_assessments)))
+        ax_mat.set_yticklabels([f"#{i + 1} ({res.structure_hash[:8]})" for i, res in enumerate(shown_assessments)], fontsize=8.2)
+        title_suffix = f" (showing {len(shown_assessments)} of {len(assessments)})" if len(assessments) > max_rows else ""
+        ax_mat.set_title(f"22-Endpoint Evidence Availability Matrix{title_suffix} (Missing != Safe)")
         ax_mat.grid(False)
 
         patches = [mpatches.Patch(color=STATUS_COLORS[st], label=st) for st in status_order]
-        ax_mat.legend(handles=patches, loc="upper center", bbox_to_anchor=(0.5, 1.24), ncol=4, fontsize=7.2, frameon=True)
+        ax_mat.legend(handles=patches, loc="upper center", bbox_to_anchor=(0.5, 1.24), ncol=4, fontsize=7.8, frameon=True)
 
-        y_pos = np.arange(len(assessments))
+        y_pos = np.arange(len(shown_assessments))
         ax_bar.barh(y_pos, evaluated_counts, color=PALETTE["blue"])
         ax_bar.set_yticks(y_pos)
         ax_bar.set_yticklabels([])
@@ -365,7 +373,7 @@ def plot_v9_candidate_comparison(
         cell_text: List[List[str]] = []
         for idx, cand in enumerate(rows):
             res = by_hash.get(cand.structure_hash)
-            cid = cand.primary_compound_id or cand.structure_hash[:10]
+            cid = (cand.primary_compound_id or cand.structure_hash)[:12]
             p_pic50 = f"{cand.predicted_pIC50:.2f}" if cand.predicted_pIC50 is not None else "N/A (Not Eval)"
             tan = f"{cand.tanimoto_similarity_to_reference:.2f}" if cand.tanimoto_similarity_to_reference is not None else "N/A"
             ad_st = cand.ad_status or "N/A"

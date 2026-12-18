@@ -99,7 +99,7 @@ class FigureArtifact(BaseModel):
 class VisualizationManifest(BaseModel):
     """Canonical manifest written to outputs/egfr/visualizations/visualization_manifest.json."""
 
-    plan_version: str = "Plan 6.4 v2.1.3"
+    plan_version: str = "DrugAffinity v3.0.0"
     generated_at_utc: str
     preclinical_suitability_status: str = "NOT_ESTIMABLE"
     endpoint_operational_counts: Dict[str, int] = Field(default_factory=dict)

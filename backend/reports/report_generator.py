@@ -95,7 +95,7 @@ class CandidateReportExporter:
         reference_metadata: Optional[ReferenceLigandMetadata] = None,
     ) -> ReportArtifact:
         payload = {
-            "plan_version": "Plan 6.5 v2.1.2",
+            "plan_version": "DrugAffinity v3.0.0",
             "generated_at_utc": datetime.now(timezone.utc).isoformat(),
             "preclinical_suitability_status": "NOT_ESTIMABLE",
             "endpoint_operational_counts": op_counts,
@@ -296,6 +296,7 @@ class CandidateReportExporter:
         *,
         target_metadata: Optional[ResolvedTargetMetadata] = None,
         reference_metadata: Optional[ReferenceLigandMetadata] = None,
+        v3_report_context: Optional[Dict[str, Any]] = None,
     ) -> Tuple[ReportArtifact, List[str], List[str]]:
         """Compile multi-page screening_report.pdf and return (artifact, embedded_figs, blockers)."""
         output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -311,7 +312,7 @@ class CandidateReportExporter:
             t_label = f"{target_metadata.target_name} ({target_metadata.chembl_id})" if target_metadata else "Human EGFR (CHEMBL203)"
             r_label = f"{reference_metadata.reference_name or 'Gefitinib'} ({reference_metadata.reference_compound_id or 'CHEMBL939'})" if reference_metadata else "Gefitinib (CHEMBL939)"
             cover_lines = [
-                "DrugAffinity — Multi-Dimensional Candidate Screening Report (Plan 6.5 v2.1.2)",
+                "DrugAffinity v3.0.0 — Multi-Dimensional Candidate Screening & Benchmark Report",
                 "",
                 f"Generated (UTC): {datetime.now(timezone.utc).isoformat()}",
                 f"Target: {t_label}",
@@ -319,15 +320,16 @@ class CandidateReportExporter:
                 f"Approved Operational Matrix: {op_counts.get('RETAIN_PROMOTED', 0)} RETAIN_PROMOTED / "
                 f"{op_counts.get('INFORMATIONAL_REVIEW_ONLY', 0)} INFORMATIONAL_REVIEW_ONLY / "
                 f"{op_counts.get('EXPERIMENTAL_LOOKUP_ONLY', 0)} EXPERIMENTAL_LOOKUP_ONLY",
-                f"Candidate Accounting: supplied={accounting.total_supplied}, included={accounting.included}, "
+                f"Report Candidate Accounting: supplied={accounting.total_supplied}, included={accounting.included}, "
                 f"excluded={accounting.excluded} (ordering={accounting.selection_ordering})",
-                f"Exclusion Reason: {accounting.exclusion_reason or 'None (100% of supplied candidates included)'}",
+                f"Report Exclusion Reason: {accounting.exclusion_reason or 'None (all supplied/shortlisted candidates included)'}",
                 "",
                 "Governance & Scientific Limitations:",
                 "- preclinical_suitability_status = NOT_ESTIMABLE (no arbitrary composite candidate score).",
                 "- Missing toxicity/ADMET evidence (NOT_EVALUATED) is NEVER evidence of safety.",
                 "- PAINS/Brenk alerts are PHYSICOCHEMICAL_HEURISTIC only, never confirmed toxicity.",
-                "- Tox21 endpoints are in-vitro pathway alerts only, never aggregated.",
+                "- Tox21 endpoints are in-vitro pathway alerts only, never aggregated or clinical toxicity.",
+                "- In-silico retrospective metrics are NOT wet-lab or clinical validation.",
             ]
             if vis_blockers:
                 cover_lines.append("")
@@ -340,11 +342,41 @@ class CandidateReportExporter:
             plt.close(fig)
             page_count += 1
 
-            # 2. Plan 6.4 Dashboard Figures (V1a–V9)
+            # 1b. v3.0.0 Benchmark, Shortlist Selection & Analytical Modules Summary Pages
+            if v3_report_context:
+                for page_title, lines in v3_report_context.get("summary_pages", []):
+                    fig = plt.figure(figsize=(11.0, 8.5))
+                    ax = fig.add_axes([0.05, 0.05, 0.90, 0.90])
+                    ax.set_axis_off()
+                    ax.text(
+                        0.01,
+                        0.98,
+                        page_title,
+                        va="top",
+                        ha="left",
+                        fontsize=12.5,
+                        fontweight="bold",
+                        color="#1A1A1A",
+                    )
+                    ax.text(
+                        0.01,
+                        0.92,
+                        "\n".join(lines),
+                        va="top",
+                        ha="left",
+                        fontsize=8.8,
+                        family="monospace",
+                        color="#222222",
+                    )
+                    pdf.savefig(fig, dpi=200)
+                    plt.close(fig)
+                    page_count += 1
+
+            # 2. Diagnostic Dashboard Figures (V1a–V9)
             for fid in PLAN_6_4_FIGURE_ORDER:
                 fig_path = discovered_figs.get(fid)
-                fig = plt.figure(figsize=(11.0, 8.5))
-                ax = fig.add_axes([0.04, 0.04, 0.92, 0.90])
+                fig = plt.figure(figsize=(11.5, 8.5))
+                ax = fig.add_axes([0.03, 0.03, 0.94, 0.94])
                 ax.set_axis_off()
                 if fig_path is not None:
                     with Image.open(fig_path) as im:
@@ -354,14 +386,14 @@ class CandidateReportExporter:
                     ax.text(
                         0.5,
                         0.5,
-                        f"[UNAVAILABLE / MISSING PLAN 6.4 FIGURE: {fid}]\nNo stale figure substitution performed.",
+                        f"[UNAVAILABLE / MISSING FIGURE: {fid}]\nNo stale figure substitution performed.",
                         ha="center",
                         va="center",
                         fontsize=12,
                         color="#B00020",
                         transform=ax.transAxes,
                     )
-                pdf.savefig(fig)
+                pdf.savefig(fig, dpi=200)
                 plt.close(fig)
                 page_count += 1
 

@@ -35,8 +35,18 @@ OBJECTIVE_DIRECTIONS: Tuple[Tuple[str, int], ...] = (
 )
 
 
+def _coverage_count(v: ParetoObjectiveVector) -> int:
+    return sum(1 for field, _ in OBJECTIVE_DIRECTIONS if getattr(v, field) is not None)
+
+
 def _dominates(a: ParetoObjectiveVector, b: ParetoObjectiveVector) -> bool:
-    """Return True if candidate `a` Pareto-dominates `b` on shared non-None objectives."""
+    """
+    Return True if candidate `a` Pareto-dominates `b` on shared non-None objectives,
+    requiring `a` to have at least as many evaluated objectives as `b` so missing
+    endpoints never create an unfair Pareto advantage.
+    """
+    if _coverage_count(a) < _coverage_count(b):
+        return False
     strictly_better = False
     shared_count = 0
     for field, sign in OBJECTIVE_DIRECTIONS:

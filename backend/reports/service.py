@@ -67,8 +67,10 @@ class CandidateReportService:
         screening_result: Optional[ScreeningResult] = None,
         candidates: Optional[List[ProvisionalCandidate]] = None,
         assessments: Optional[List[MultiDimensionalAssessmentResult]] = None,
+        selection_ordering_override: Optional[str] = None,
+        v3_report_context: Optional[Dict[str, Any]] = None,
     ) -> ReportManifest:
-        """Build all configured Plan 6.5 outputs and write report_manifest.json."""
+        """Build all configured report outputs and write report_manifest.json."""
         cfg = self._config
         out_dir = cfg.output_dir
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -78,19 +80,19 @@ class CandidateReportService:
         ref_meta: Optional[ReferenceLigandMetadata] = None
         if candidates is not None:
             supplied = list(candidates)
-            selection_ordering = "caller_supplied_order"
+            selection_ordering = selection_ordering_override or "caller_supplied_order"
         elif screening_result is not None:
             supplied = (
                 list(screening_result.prospective_shortlist)
                 + list(screening_result.retrospective_outer_test)
                 + list(screening_result.borderline_review)
             )
-            selection_ordering = "screening_cohort_rank_order"
+            selection_ordering = selection_ordering_override or "screening_cohort_rank_order"
             target_meta = screening_result.summary.target_metadata
             ref_meta = screening_result.summary.reference_metadata
         else:
             supplied = []
-            selection_ordering = "empty_input"
+            selection_ordering = selection_ordering_override or "empty_input"
 
         if cfg.max_candidates is not None and len(supplied) > cfg.max_candidates:
             included = supplied[: cfg.max_candidates]
@@ -207,6 +209,7 @@ class CandidateReportService:
                 out_dir / "screening_report.pdf",
                 target_metadata=target_meta,
                 reference_metadata=ref_meta,
+                v3_report_context=v3_report_context,
             )
             artifacts.append(pdf_art)
             blockers.extend(vis_blockers)

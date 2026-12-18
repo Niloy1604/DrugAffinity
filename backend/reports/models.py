@@ -154,7 +154,7 @@ class ReportArtifact(BaseModel):
 class ReportManifest(BaseModel):
     """Canonical manifest written to outputs/egfr/reports/report_manifest.json."""
 
-    plan_version: str = "Plan 6.5 v2.1.2"
+    plan_version: str = "DrugAffinity v3.0.0"
     generated_at_utc: str
     preclinical_suitability_status: Literal["NOT_ESTIMABLE"] = "NOT_ESTIMABLE"
     endpoint_operational_counts: Dict[str, int] = Field(default_factory=dict)

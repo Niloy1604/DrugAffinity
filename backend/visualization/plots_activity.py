@@ -64,7 +64,8 @@ def plot_v1a_outer_test_diagnostics(
         f"N = {len(valid)} records ({m.get('n_unique_structures', '?')} unique)\n"
         f"MAE_w = {mae_w:.4f} {ci_str} (lower better)\n"
         f"RMSE_w = {rmse_w:.4f} (lower better)\n"
-        f"R2_w = {r2_w:.4f} (higher better) | rho_s = {rho_s:.4f} (higher better)"
+        f"R2_w = {r2_w:.4f} (higher better) | rho_s = {rho_s:.4f}\n"
+        f"R2_w = 1 - sum[wi(yi-y_hat)^2]/sum[wi(yi-y_bar_w)^2]"
     )
     ax1.text(
         0.03,
@@ -182,9 +183,9 @@ def plot_v1b_candidate_potency_ranking(
         ax.text(
             0.02,
             0.04,
-            f"Excluded / Failed (not plotted): {n_excluded}",
+            f"T001 NEITHER / Dataset Excluded (not in cohort): {n_excluded}",
             transform=ax.transAxes,
-            fontsize=8,
+            fontsize=8.5,
             bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor="#CCCCCC"),
         )
 
@@ -260,13 +261,20 @@ def plot_v6_applicability_domain(
             pts = [c for c in valid if c.ad_status == status_key and c.ensemble_disagreement is not None]
             if not pts:
                 continue
+            lbl = (
+                f"{status_key} (n={len(pts)}; INSUFFICIENT_SAMPLE <10)"
+                if len(pts) < 10
+                else f"{status_key} (n={len(pts)})"
+            )
             ax2.scatter(
                 [c.ad_distance for c in pts],
                 [c.ensemble_disagreement for c in pts],
                 color=AD_COLORS.get(status_key, PALETTE["gray"]),
-                label=f"{status_key} (n={len(pts)})",
-                s=30,
-                alpha=0.8,
+                label=lbl,
+                s=34 if len(pts) >= 10 else 56,
+                alpha=0.85,
+                edgecolors=PALETTE["black"] if len(pts) < 10 else "none",
+                linewidths=0.6 if len(pts) < 10 else 0.0,
             )
         ax2.axvline(d90, color=PALETTE["green"], linestyle="--", linewidth=1.1)
         ax2.axvline(d99, color=PALETTE["vermillion"], linestyle="--", linewidth=1.1)
